@@ -54,17 +54,7 @@ def _flags(e: dict) -> int:
     f = 0
     if e["grade"] is not None and e["grade"] > 8.33:
         f |= FLAGS["steep"]
-    if (
-        e["highway"] in routing.ROADS
-        and e["footway"] is None
-        and (e.get("sidewalk") or "")
-        in (
-            "",
-            "no",
-            "none",
-            "separate",
-        )
-    ):
+    if routing.no_sidewalk_mapped(e):
         f |= FLAGS["roadNoSidewalk"]
     if e["steps"]:
         f |= FLAGS["stairs"]
@@ -123,7 +113,8 @@ def build(region: str) -> dict:
 
 
 def write(region: str, out_dir: Path = OUT_DIR) -> dict:
-    routing_evidence.build(region)  # city curb-ramp evidence first: routing.network() reads it
+    routing_evidence.build(region)  # city evidence first: routing.network() reads it
+    routing_evidence.build_sidewalks(region)
     out_dir.mkdir(parents=True, exist_ok=True)
     data = build(region)
     raw = json.dumps(data, separators=(",", ":"), allow_nan=False).encode()

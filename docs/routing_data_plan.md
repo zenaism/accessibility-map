@@ -1,6 +1,6 @@
 # Routing with city data: implementation plan
 
-**Status:** phases 0 to 2 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
+**Status:** phases 0 to 3 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
 **Goal:** make the walking router use everything we already collect that affects a wheelchair or blind traveller's route, not only OpenStreetMap (OSM) tags and one elevation model. Cost stays $0 and nothing is checked by hand (trust is scored automatically, see [system_overview.md](system_overview.md) section 4).
 
 How routing works today: [routing_usage.md](routing_usage.md). Code: `src/atlas/routing.py` (rules), `export_routing.py` (graph file), `web/routing.js` (search), `web/directions.js` (wording), `web/map/nav.js` (live navigation).
@@ -387,6 +387,52 @@ So the router now steers around about a third of the "no ramp on file" crossings
 
 Still open from phase 2: the panel does not yet say "ramp on file" or "no ramp on file" for each crossing. That wording is phase 9 (it needs per-crossing data in the graph file).
 
+## Phase 3 results (sidewalks)
+
+Built as planned (`routing_evidence.build_sidewalks`, `routing.sidewalk_factor`). Settings are in `config/routing_evidence.yaml` and were chosen by checking the city polygons against OSM's own sidewalk tags, so no hand review was needed:
+
+| Sample points offset from the road | City sidewalk found where OSM says `sidewalk=both/yes` (4,340 edges) | City sidewalk found where OSM says `sidewalk=no` (1,277 edges) |
+|---|---|---|
+| 5 m, radius 4 m | 79% | 22% |
+| **7 m, radius 4 m (used)** | **91%** | **26%** |
+| 7 m, radius 5 m | 94% | 29% |
+| 9 m, radius 6 m | 97% | 34% |
+
+Larger settings find more real sidewalks but also "find" more next to roads OSM says have none, so I stopped at 7 m / 4 m. The 26% of `sidewalk=no` roads that the city shows a sidewalk beside are either stale OSM tags or the city polygons of a neighbouring street; the rule treats them as a conflict (x1.4, not x3).
+
+Verdicts for Cincinnati's 119,120 road edges: sidewalk on both sides 41,446, one side 30,131, none 43,878, unknown (no city sidewalk within 150 m) 3,665.
+
+Prices of a road edge (`config/routing_evidence.yaml` and `sidewalk_factor()`):
+
+| OSM tag | City verdict | Price | Was |
+|---|---|---|---|
+| none | both or one side | x1.0 | x1.4 |
+| none | none beside it | x2.5 on residential, tertiary, secondary, primary, trunk, unclassified, road; x1.4 on service roads, alleys, living streets and tracks | x1.4 |
+| none | unknown (a hole in the layer) | x1.4 | x1.4 |
+| `separate` | both or one side | x1.0 | x1.4 |
+| `no` | none or unknown | x3 | x3 |
+| `no` | both or one side | x1.4 (OSM may be stale) | x3 |
+| `both`, `yes`, `left`, `right` | any | x1.0 (a person drew it) | x1.0 |
+
+Tier B sources move the price only half way from the old one. `wheelchair=yes` on the road still clears the guess. A road the city shows a sidewalk beside no longer says "no sidewalk mapped here" in the directions, and the graph's `roadNoSidewalk` flag follows (`routing.no_sidewalk_mapped`), so JavaScript needed no change.
+
+**The `width` tag check from phase 1:** 1,598 footways carry an OSM width under 1.2 m. For each, the area of city sidewalk polygons within 3 m of it, divided by its length, estimates the real width. For 642 of them (40%) the city polygons are 1.5 m wide or more, so the OSM tag is ignored for those edges (the original is kept as `width_osm`). This removed the suspicious bulk-edited widths from routing without a hand check.
+
+Effect on the 352 routable pairs, routes with the city sidewalk pricing compared with the same graph priced the old way:
+
+| | Without | With |
+|---|---|---|
+| Mean metres on a road with no sidewalk beside it (city aware) | 74 | **61** (-18%) |
+| Routes with 100 m or more of it | 56 | **39** |
+| Routes that changed | | 333 of 352 (almost every price moved) |
+| Route length, median change | | -0.3% |
+| Route length, 90th / 99th percentile change | | +2.0% / +15.3% |
+| Longest single detour | | +1,649 m (a near tie in cost, not a bug: the old route costs only 1.7% more under the new prices) |
+
+In the 500-pair regression run (against the phase 0 baseline) the road-without-sidewalk figure per route fell from 717 ft to 199 ft, most of that because the measure now sees the city sidewalks. Reachable pairs stay at 70.4% and the median route grows 1.8%. Python and JavaScript agree on 300 random pairs per city.
+
+Not done (optional step in the original plan): using city sidewalk polygons as walkable edges where OSM has no sidewalk line. The regression shows no pairs cut off by it (reachable pairs did not change), so it stays off the list unless phase 5 or a later run says otherwise.
+
 ## Progress and to-do
 
 | Phase | Status | Notes |
@@ -395,7 +441,7 @@ Still open from phase 2: the panel does not yet say "ramp on file" or "no ramp o
 | 0 Cincinnati on, baseline | Done 2026-11-29 (on branch `routing/phase0-cincinnati-baseline`, not committed) | Cincinnati added to `ROUTING_REGIONS`; graph and pages rebuilt; `scripts/routing_regression.py` and baseline written; crash in `routing.route()` fixed; stale tests and `routing_usage.md` updated. Graph still needs `git add -f` to publish. Results below |
 | 1 OSM tags | Done 2026-11-29 (branch `routing/phase0-cincinnati-baseline`, not committed) | Rules in `routing.penalty()`; new edge columns `smoothness`, `width`, `island` (rebuilt from cache, no new download); 34 unit tests; regression shows no loss. Left for phase 9: `button_operated`, `lit` (words, need a wider flag field). Results below |
 | 2 Curb ramps | Done 2026-11-29 | `config/routing_evidence.yaml`, `src/atlas/routing_evidence.py`, `routing.network()`; results below. The DC code path is written and unit-tested but DC has no walking network yet |
-| 3 Sidewalks | To do | |
+| 3 Sidewalks | Done 2026-11-29 | `routing_evidence.build_sidewalks`, `sidewalk_factor`, width cross-check; results above. Sidewalk-only walkable edges not built (not needed so far) |
 | 4 Signals | To do | read `PUSHBUTTON_TYPE` values first |
 | 5 Stairs and barriers | To do | read DC `ASSET_TYPE` values first |
 | 6 311 hazards | To do | |

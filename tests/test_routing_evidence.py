@@ -5,6 +5,7 @@ import math
 import pandas as pd
 import pytest
 import shapely
+from shapely.strtree import STRtree
 
 from atlas import routing
 from atlas import routing_evidence as ev
@@ -142,3 +143,96 @@ def test_untrusted_source_removes_stale_evidence(tmp_path, monkeypatch):
 
 def test_regions_without_an_inventory_are_unchanged():
     assert ev.layer_config("oxford") is None and ev.load("oxford") is None
+
+
+# ------------------------------------------------------------------------ sidewalks (phase 3)
+
+EXPECT = ["residential", "tertiary"]
+
+
+@pytest.mark.parametrize(
+    "cl,cr,hole,state",
+    [
+        (0.9, 0.9, False, "both"),
+        (0.9, 0.2, False, "one"),
+        (0.2, 0.9, False, "one"),
+        (0.4, 0.4, False, "none"),
+        (0.5, 0.0, False, "one"),
+        (1, 1, True, "unknown"),
+    ],
+)
+def test_sidewalk_state(cl, cr, hole, state):
+    assert ev.sidewalk_state(cl, cr, 0.5, hole) == state
+
+
+def test_sidewalk_state_counts_two_sides_with_numpy_values():
+    import numpy as np
+
+    assert ev.sidewalk_state(np.float64(0.9), np.float64(0.9), 0.5, np.False_) == "both"
+
+
+@pytest.mark.parametrize(
+    "osm,city,hw,price",
+    [
+        (None, "both", "residential", 1.0),  # city shows a sidewalk: no guess any more
+        (None, "one", "residential", 1.0),
+        (None, "none", "residential", 2.5),  # city has sidewalks nearby, none here
+        (None, "none", "service", 1.4),  # alleys and service roads are not expected to have one
+        (None, "unknown", "residential", 1.4),  # a hole in the city layer: the old guess
+        ("separate", "both", "residential", 1.0),
+        ("separate", "none", "residential", 1.4),
+        ("no", "none", "residential", 3.0),
+        ("no", "unknown", "residential", 3.0),
+        ("no", "both", "residential", 1.4),  # OSM may be stale
+        ("both", "none", "residential", 1.0),  # a person drew it: keep OSM
+        ("yes", "unknown", "tertiary", 1.0),
+    ],
+)
+def test_sidewalk_factor_tier_a(osm, city, hw, price):
+    assert routing.sidewalk_factor(osm, city, hw, EXPECT, 2.5, 1.0) == pytest.approx(price)
+
+
+def test_sidewalk_factor_tier_b_moves_half_way_and_no_trust_changes_nothing():
+    assert routing.sidewalk_factor(None, "none", "residential", EXPECT, 2.5, 0.5) == pytest.approx(1.95)
+    assert routing.sidewalk_factor(None, "both", "residential", EXPECT, 2.5, 0.5) == pytest.approx(1.2)
+    assert routing.sidewalk_factor(None, "none", "residential", EXPECT, 2.5, 0.0) == pytest.approx(1.4)
+
+
+def test_no_sidewalk_mapped_follows_the_city():
+    road = {"highway": "residential", "footway": None, "sidewalk": None}
+    assert routing.no_sidewalk_mapped(road)
+    assert not routing.no_sidewalk_mapped({**road, "sidewalk_city": "one"})
+    assert routing.no_sidewalk_mapped({**road, "sidewalk_city": "none"})
+    assert not routing.no_sidewalk_mapped({**road, "sidewalk": "both"})
+    assert not routing.no_sidewalk_mapped({**road, "highway": "footway"})
+
+
+def test_penalty_uses_the_sidewalk_factor_unless_wheelchair_yes():
+    road = {
+        "steps": False,
+        "grade": None,
+        "highway": "residential",
+        "footway": None,
+        "sidewalk": None,
+        "surface": None,
+        "raised_kerb": False,
+    }
+    assert routing.penalty({**road, "sidewalk_factor": 2.5}) == 2.5
+    assert routing.penalty(road) == 1.4
+    assert routing.penalty({**road, "sidewalk_factor": 2.5, "wheelchair": "yes"}) == 1.0
+
+
+def test_sidewalk_coverage_finds_polygons_on_each_side():
+    # a 40 m east-west road at y=0; a sidewalk strip 6 to 8 m north of it, nothing to the south
+    tree = STRtree([shapely.box(-5, 6, 45, 8)])
+    import numpy as np
+
+    left, right = ev.sidewalk_coverage(
+        tree, np.array([0.0]), np.array([0.0]), np.array([40.0]), np.array([0.0]), 7, 4, 8
+    )
+    assert left[0] == 1.0 and right[0] == 0.0
+    # the same road reversed swaps left and right
+    left, right = ev.sidewalk_coverage(
+        tree, np.array([40.0]), np.array([0.0]), np.array([0.0]), np.array([0.0]), 7, 4, 8
+    )
+    assert left[0] == 0.0 and right[0] == 1.0

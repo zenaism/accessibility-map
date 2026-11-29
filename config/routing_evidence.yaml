@@ -20,3 +20,22 @@ curb_ramps:
       source: dc_ada_curb_ramps
       radius_m: 6
       condition_field: CONDITION                    # value 'Non-Compliant' = fails the ADA check
+
+sidewalks:
+  # A road edge with no sidewalk tag is priced by whether the city's sidewalk polygons run beside it.
+  # Sample points every step_m along the edge, side_offset_m to the left and right of it; a side is covered when
+  # a polygon lies within radius_m of the point on at least min_cover of the samples. Calibrated on OSM roads
+  # tagged sidewalk=both/yes (91% found) and sidewalk=no (26% wrongly covered), docs/routing_data_plan.md phase 3.
+  factors:
+    road_none: 2.5          # the city has sidewalks nearby but none beside this road, and OSM is silent
+  expect_sidewalk: [residential, unclassified, tertiary, secondary, primary, trunk, road]  # alleys, service roads, living streets and tracks keep the old x1.4
+  regions:
+    cincinnati:
+      source: cagis_sidewalks
+      side_offset_m: 7
+      radius_m: 4
+      step_m: 8
+      min_cover: 0.5
+      hole_m: 150           # no polygon within this distance of the edge = the layer has a hole here: unknown
+      narrow_width_m: 1.2   # an OSM width tag below this is checked against the polygons
+      wide_city_width_m: 1.5  # the city polygons beside the path average at least this wide: the tag is ignored

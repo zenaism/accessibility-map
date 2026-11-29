@@ -6,6 +6,7 @@ Cost of an edge = its length times a penalty:
   5% - 8.33%                    x 1.6   (ADA walkway limit is 5%)
   road with sidewalk=no         x 3
   road, sidewalk not mapped     x 1.4   (we do not know a sidewalk exists)
+    with the city's sidewalk polygons (Cincinnati): sidewalk beside it x 1, none beside it x 2.5
   unpaved / rough surface       x 2
   raised kerb at either end     x 4
   wheelchair=no / limited       x 20 / x 2.5   (OSM tag; yes or designated also clears the sidewalk guess)
@@ -118,8 +119,11 @@ def penalty(e: dict) -> float:
     elif wc == "limited":
         p *= 2.5
     if e["highway"] in ROADS and e["footway"] is None and wc not in ("yes", "designated"):
-        sw = (e.get("sidewalk") or "").lower()
-        p *= 3 if sw in ("no", "none") else 1.4 if sw in ("", "separate") else 1
+        if e.get("sidewalk_factor") is not None:  # judged with the city's sidewalk polygons (network())
+            p *= e["sidewalk_factor"]
+        else:
+            sw = (e.get("sidewalk") or "").lower()
+            p *= 3 if sw in ("no", "none") else 1.4 if sw in ("", "separate") else 1
     if (e.get("surface") or "") in ROUGH:
         p *= 2
     p *= SMOOTHNESS.get((_clean(e.get("smoothness")) or "").lower(), 1)
@@ -161,6 +165,36 @@ def blind_penalty(e: dict) -> float:
     return p * (0.9 if (_clean(e.get("island")) or "") == "yes" else 1.0)  # an island is a safe halfway stop
 
 
+def no_sidewalk_mapped(e: dict) -> bool:
+    """A road with no sidewalk mapped beside it: OSM has none (or only marks it as separate) and the city's
+    sidewalk polygons, where we have them, do not run beside it either."""
+    return (
+        e["highway"] in ROADS
+        and e["footway"] is None
+        and (e.get("sidewalk") or "") in ("", "no", "none", "separate")
+        and e.get("sidewalk_city") not in ("both", "one")
+    )
+
+
+def sidewalk_factor(
+    osm, city: str | None, highway: str, expect: list[str], none_factor: float, strength: float
+):
+    """Price of a road edge from its OSM sidewalk tag and the city's verdict (both / one / none / unknown).
+    The city moves the old price (x3 no, x1.4 unmapped or separate) by `strength` (tier A 1, tier B 0.5)."""
+    osm = (osm or "").lower()
+    legacy = 3.0 if osm in ("no", "none") else 1.4 if osm in ("", "separate") else 1.0
+    present = city in ("both", "one")
+    if osm in ("no", "none"):
+        new = 1.4 if present else 3.0  # OSM may be stale where the city shows a sidewalk
+    elif osm == "":
+        new = 1.0 if present else none_factor if city == "none" and highway in expect else 1.4
+    elif osm == "separate":
+        new = 1.0 if present else 1.4
+    else:
+        new = 1.0  # OSM says there is one: a person drew it, keep it
+    return legacy + (new - legacy) * strength
+
+
 def kerb_state(kerb, ramp: dict | None) -> str:
     """What we know about the ramp at one kerb end of a crossing: OSM kerb tag plus the city's ramp record."""
     if ramp is not None and ramp.get("ramp_cond") == "non_compliant":
@@ -196,8 +230,11 @@ def network(region: str):
     ends = routing_evidence.kerb_end_nodes(edges, ROADS) if ev else set()
     kerb_of = dict(zip(nodes.node_id, nodes.kerb.where(nodes.kerb.notna(), None), strict=True))
     ramps = ev["ramps"].to_dict("index") if ev else {}
+    sw = routing_evidence.load_sidewalks(
+        region, len(edges)
+    )  # city sidewalk polygons, when the region has them
     g = nx.Graph()
-    for e in edges.to_dict("records"):
+    for row, e in enumerate(edges.to_dict("records")):
         e["raised_kerb"] = e["u"] in raised or e["v"] in raised
         e["lowered_kerb"] = e["u"] in lowered or e["v"] in lowered
         # slope from the elevation model; where it is missing (bridges, no tiles) use the OSM incline tag
@@ -218,6 +255,21 @@ def network(region: str):
             # a detectable warning on the ramp (the value may be a numpy bool, hence `in`)
             if e["tactile"] is not True and any(x and x.get("ramp_tactile") in (True,) for x in r):
                 e["tactile"] = True
+        if sw and row in sw["state"]:  # a road edge with a city verdict
+            e["sidewalk_city"] = sw["state"][row]
+            e["sidewalk_factor"] = sidewalk_factor(
+                e.get("sidewalk"),
+                e["sidewalk_city"],
+                e["highway"],
+                sw["cfg"]["expect_sidewalk"],
+                sw["cfg"]["factors"]["road_none"],
+                routing_evidence.strength(sw["tier"]),
+            )
+        if sw and sw["width"].get(row, 0) >= sw["cfg"]["wide_city_width_m"]:
+            e["width_osm"], e["width"] = (
+                e["width"],
+                None,
+            )  # the OSM width tag looks wrong beside city sidewalks this wide
         cost = e["length_m"] * penalty(e)
         if g.has_edge(e["u"], e["v"]) and g[e["u"]][e["v"]]["cost"] <= cost:
             continue
@@ -304,11 +356,7 @@ def _legs(g, nodes_xy: dict, path: list[int]) -> list[dict]:
             legs.append(leg)
         leg["length_m"] += e["length_m"]
         leg["end_bearing"] = brg
-        if (
-            e["highway"] in ROADS
-            and e["footway"] is None
-            and (e.get("sidewalk") or "") in ("", "no", "none", "separate")
-        ):
+        if no_sidewalk_mapped(e):
             leg["road_m"] = leg.get("road_m", 0.0) + e["length_m"]
         if name == "the crosswalk":
             c = leg.setdefault("cross", {"signals": False, "audible": False, "tactile": False, "kind": None})
@@ -390,13 +438,7 @@ def _summary(g, path: list[int]) -> dict:
         "steep_sections": sum(gr > 8.33 for gr in grades),
         "steps": sum(bool(e["steps"]) for e in es),
         "road_without_sidewalk_m": round(
-            sum(
-                e["length_m"]
-                for e in es
-                if e["highway"] in ROADS
-                and e["footway"] is None
-                and (e.get("sidewalk") or "") in ("", "no", "none", "separate")
-            ),
+            sum(e["length_m"] for e in es if no_sidewalk_mapped(e)),
             1,
         ),
         "raised_kerbs": sum(bool(e.get("raised_kerb")) for e in es),

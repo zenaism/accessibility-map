@@ -1,10 +1,15 @@
-"""City data the walking router uses besides OpenStreetMap (docs/routing_data_plan.md, phase 2: curb ramps).
+"""City data the walking router uses besides OpenStreetMap (docs/routing_data_plan.md, phases 2 and 3).
 
 build(region) matches each KERB END of a crossing (a crossing node that also touches a footway or path) to the
 region's curb-ramp inventory and writes, in data/processed/<region>/:
   walk_evidence.parquet   one row per kerb end that has a ramp within radius_m:
                           node_id, ramp_dist_m, ramp_cond (compliant / non_compliant / None), ramp_tactile
   walk_evidence.json      what was used: source, trust tier, radius, counts
+
+build_sidewalks(region) does the same for ROAD edges and the city sidewalk polygons, writing
+  walk_sidewalks.parquet  edge_row (position in walk_edges.parquet), sw_city (both / one / none / unknown),
+                          cover_l, cover_r, city_width_m (only footways whose OSM width tag looks too narrow)
+  walk_sidewalks.json     what was used and the numbers
 
 routing.network() reads these files; with no config for the region (Oxford) nothing changes.
 Only the sources whose trust tier is A or B are used (config/trust.yaml; B counts at half strength).
@@ -29,11 +34,11 @@ from .core import PROCESSED, ROOT, config, log, now
 M_PER_DEG = 111_320
 
 
-def layer_config(region: str) -> dict | None:
-    """Curb-ramp settings for a region (factors + the region's source), or None when it has no inventory."""
-    cfg = config("routing_evidence")["curb_ramps"]
+def layer_config(region: str, layer: str = "curb_ramps") -> dict | None:
+    """Settings of one evidence layer for a region (the layer's shared keys + the region's own), or None."""
+    cfg = config("routing_evidence")[layer]
     r = cfg["regions"].get(region)
-    return {"factors": cfg["factors"], **r} if r else None
+    return {**{k: v for k, v in cfg.items() if k != "regions"}, **r} if r else None
 
 
 def trust_tier(region: str, source: str) -> str | None:
@@ -153,6 +158,152 @@ def load(region: str) -> dict | None:
     }
 
 
+# ---------------------------------------------------------------------------------------------- sidewalks
+
+
+def sidewalk_state(cover_l: float, cover_r: float, min_cover: float, hole: bool) -> str:
+    """both / one / none from the share of samples with a city sidewalk beside the road; unknown in a hole."""
+    if hole:
+        return "unknown"
+    n = int(cover_l >= min_cover) + int(cover_r >= min_cover)
+    return "both" if n == 2 else "one" if n == 1 else "none"
+
+
+def _xy(geoms, lat0):
+    return shapely.transform(
+        geoms, lambda a: np.c_[a[:, 0] * math.cos(lat0) * M_PER_DEG, a[:, 1] * M_PER_DEG]
+    )
+
+
+def sidewalk_coverage(tree, x1, y1, x2, y2, off: float, rad: float, step: float):
+    """Per segment: share of samples whose left / right offset point is within rad metres of a polygon."""
+    length = np.hypot(x2 - x1, y2 - y1)
+    n = np.maximum(1, np.ceil(length / step)).astype(int)
+    idx = np.repeat(np.arange(len(x1)), n)
+    k = np.concatenate([(np.arange(c) + 0.5) / c for c in n]) if len(n) else np.array([])
+    dx, dy = (x2 - x1)[idx], (y2 - y1)[idx]
+    norm = np.maximum(1e-6, np.hypot(dx, dy))
+    px, py = x1[idx] + dx * k, y1[idx] + dy * k
+    out = []
+    for sign in (1, -1):
+        pts = shapely.points(px + sign * off * -dy / norm, py + sign * off * dx / norm)
+        hit = np.zeros(len(pts), bool)
+        hit[np.unique(tree.query(pts, predicate="dwithin", distance=rad)[0])] = True
+        out.append(np.bincount(idx, weights=hit, minlength=len(x1)) / n)
+    return out[0], out[1]
+
+
+def sidewalk_evidence(region: str, cfg: dict, edges: pd.DataFrame, nodes: pd.DataFrame) -> pd.DataFrame:
+    """Row per road edge with a sidewalk verdict, plus city sidewalk width by narrow-tagged footways."""
+    from .routing import ROADS, parse_width  # late: routing imports this module
+
+    ent = pd.read_parquet(PROCESSED / region / f"{cfg['source']}.entities.parquet")
+    lat0 = math.radians(nodes.lat.mean())
+    polys = _xy(shapely.from_wkb(ent.geometry.values), lat0)
+    tree = STRtree(polys)
+    x = (nodes.set_index("node_id").lon * math.cos(lat0) * M_PER_DEG).to_dict()
+    y = (nodes.set_index("node_id").lat * M_PER_DEG).to_dict()
+
+    road = edges[edges.highway.isin(ROADS) & edges.footway.isna()]
+    x1, y1 = road.u.map(x).values, road.u.map(y).values
+    x2, y2 = road.v.map(x).values, road.v.map(y).values
+    cl, cr = sidewalk_coverage(tree, x1, y1, x2, y2, cfg["side_offset_m"], cfg["radius_m"], cfg["step_m"])
+    mid = shapely.points((x1 + x2) / 2, (y1 + y2) / 2)
+    near = tree.query_nearest(mid, max_distance=cfg["hole_m"], return_distance=False, all_matches=False)
+    has_near = np.zeros(len(mid), bool)
+    has_near[near[0]] = True
+    state = [sidewalk_state(a, b, cfg["min_cover"], not h) for a, b, h in zip(cl, cr, has_near, strict=True)]
+    out = pd.DataFrame(
+        {
+            "edge_row": road.index.values,
+            "sw_city": state,
+            "cover_l": cl.round(2),
+            "cover_r": cr.round(2),
+            "city_width_m": np.nan,
+        }
+    )
+
+    # footways whose OSM width tag says too narrow: how wide are the city polygons beside them?
+    w = edges.width.map(parse_width)
+    foot = edges[(w < cfg["narrow_width_m"]) & ~edges.highway.isin(ROADS) & (edges.length_m >= 5)]
+    rows = []
+    for i, e in foot.iterrows():
+        line = shapely.linestrings([[x[e.u], y[e.u]], [x[e.v], y[e.v]]])
+        band = shapely.buffer(line, 3.0)
+        cand = tree.query(band)
+        area = float(shapely.area(shapely.intersection(polys[cand], band)).sum()) if len(cand) else 0.0
+        rows.append(
+            {
+                "edge_row": i,
+                "sw_city": None,
+                "cover_l": np.nan,
+                "cover_r": np.nan,
+                "city_width_m": round(area / e.length_m, 2),
+            }
+        )
+    return pd.concat([out, pd.DataFrame(rows)], ignore_index=True)
+
+
+def build_sidewalks(region: str, out_dir: Path | None = None) -> dict | None:
+    out = out_dir or PROCESSED / region
+    meta_path, data_path = out / "walk_sidewalks.json", out / "walk_sidewalks.parquet"
+    cfg = layer_config(region, "sidewalks")
+    tier = trust_tier(region, cfg["source"]) if cfg else None
+    if not cfg or not strength(tier) or not (out / f"{cfg['source']}.entities.parquet").exists():
+        for p in (meta_path, data_path):
+            p.unlink(missing_ok=True)
+        if cfg:
+            log.warning("[%s] sidewalks not used: source %s tier %s", region, cfg["source"], tier)
+        return None
+    edges = pd.read_parquet(out / "walk_edges.parquet")
+    nodes = pd.read_parquet(out / "walk_nodes.parquet")
+    ev = sidewalk_evidence(region, cfg, edges, nodes)
+    ev.to_parquet(data_path, index=False)
+    road = ev[ev.sw_city.notna()]
+    narrow = ev[ev.sw_city.isna()]
+    info = {
+        "built": now(),
+        "source": cfg["source"],
+        "tier": tier,
+        "edges_in_file": len(edges),
+        "road_edges": len(road),
+        "states": road.sw_city.value_counts().to_dict(),
+        "narrow_tagged_footways": len(narrow),
+        "narrow_but_city_wide": int((narrow.city_width_m >= cfg["wide_city_width_m"]).sum()),
+        "settings": {k: cfg[k] for k in ("side_offset_m", "radius_m", "step_m", "min_cover", "hole_m")},
+    }
+    meta_path.write_text(json.dumps(info, indent=1))
+    log.info("[%s] sidewalks: %s", region, info)
+    return info
+
+
+def load_sidewalks(region: str, n_edges: int) -> dict | None:
+    """{"cfg", "tier", "state": {edge_row: sw_city}, "width": {edge_row: city_width_m}} or None (None too when
+    the file was built for a different walk_edges.parquet)."""
+    p = PROCESSED / region / "walk_sidewalks.json"
+    cfg = layer_config(region, "sidewalks")
+    if not cfg or not p.exists() or not (PROCESSED / region / "walk_sidewalks.parquet").exists():
+        return None
+    info = json.loads(p.read_text())
+    if info["edges_in_file"] != n_edges:
+        log.warning(
+            "[%s] walk_sidewalks is stale (built for %d edges, now %d); ignored",
+            region,
+            info["edges_in_file"],
+            n_edges,
+        )
+        return None
+    df = pd.read_parquet(PROCESSED / region / "walk_sidewalks.parquet")
+    road, narrow = df[df.sw_city.notna()], df[df.sw_city.isna()]
+    return {
+        "cfg": cfg,
+        "tier": info["tier"],
+        "info": info,
+        "state": dict(zip(road.edge_row, road.sw_city, strict=True)),
+        "width": dict(zip(narrow.edge_row, narrow.city_width_m, strict=True)),
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--region")
@@ -164,6 +315,7 @@ def main() -> None:
     for r in regions:
         if (PROCESSED / r / "walk_edges.parquet").exists():
             print(r, json.dumps(build(r), indent=1))
+            print(r, json.dumps(build_sidewalks(r), indent=1))
         else:
             print(r, "has no walking network yet")
 

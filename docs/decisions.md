@@ -19,6 +19,13 @@ Status is one of: accepted, proposed (not yet approved), superseded.
 
 ---
 
+### D-114: The city's sidewalk polygons decide the "no sidewalk" price of a road, and overrule suspicious width tags (2026-11-29, accepted)
+**Decision:** a road edge with no OSM sidewalk tag costs x1.0 when city sidewalk polygons run beside it (7 m either side, 4 m radius, at least half the samples), x2.5 when none do and the layer has data nearby (only on roads where sidewalks are expected), and the old x1.4 when the layer has a hole. OSM `sidewalk=no` with a city sidewalk beside it drops from x3 to x1.4. An OSM width tag under 1.2 m is ignored where the city polygons beside that path are 1.5 m wide or more.
+**Why:** 89% of Cincinnati's road edges carry no sidewalk tag, so every one was priced as an unknown. The polygons find a sidewalk for 91% of the roads OSM tags with one, which gives an automatic accuracy check (no hand review). The same polygons show that 642 of 1,598 "narrow" width tags are probably a bulk edit.
+**Alternatives:** make "no sidewalk beside it" a ban (the 26% disagreement with OSM `sidewalk=no` shows the polygons are not complete enough); add polygon centrelines as walkable edges (no pair is cut off today, so the work buys nothing yet); one fixed width cut-off for all of OSM.
+**Costs / revisit if:** settings are starting guesses (`config/routing_evidence.yaml`); 26% of `sidewalk=no` roads also show a city sidewalk, so stale tags or neighbouring-street polygons exist; routes can detour (99th percentile +15%). Revisit the x2.5 if feedback says detours are too long.
+**Basis:** owner request (use the city sidewalk data), calibrated on OSM's own tags.
+
 ### D-113: A crossing end with no city ramp on file costs x1.5; city data only counts from trust tier A or B (2026-11-29, accepted)
 **Decision:** each kerb end of a crossing is priced from what we know about its ramp (`config/routing_evidence.yaml`): confirmed x1, unknown x1.5, OSM raised kerb with a city ramp x1.5, raised with none x4, ADA non-compliant x2.5. A city source counts at full strength at trust tier A, half strength at B, not at all below that. Regions with no inventory keep the plain OSM rules.
 **Why:** Cincinnati's inventory covers 81% of crossing ends and agrees with 90% of OSM lowered kerbs, so a missing record means something, but not enough for a ban (19% of ends have none, and some are real mid-block or trail crossings). A mild price steers routes to documented ramps (37% fewer unknown ends per route) at almost no extra distance. The tier rule reuses the automatic trust score, so there is no manual checking.
