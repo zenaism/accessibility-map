@@ -1,6 +1,6 @@
 # Routing with city data: implementation plan
 
-**Status:** plan, nothing built yet (2026-11-29). Decision: [D-110](decisions.md).
+**Status:** phases 0 to 2 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
 **Goal:** make the walking router use everything we already collect that affects a wheelchair or blind traveller's route, not only OpenStreetMap (OSM) tags and one elevation model. Cost stays $0 and nothing is checked by hand (trust is scored automatically, see [system_overview.md](system_overview.md) section 4).
 
 How routing works today: [routing_usage.md](routing_usage.md). Code: `src/atlas/routing.py` (rules), `export_routing.py` (graph file), `web/routing.js` (search), `web/directions.js` (wording), `web/map/nav.js` (live navigation).
@@ -355,14 +355,46 @@ Things found:
 3. **`incline` tags are mostly `up`/`down`/`yes`** (1,049 of 1,115) and carry no size, so they are ignored.
 4. A `kerb=lowered` or `flush` discount (x0.9) applies on crossing edges only.
 
+## Phase 2 results (curb ramps)
+
+Built as planned, with these changes from the first draft (found by measuring the real data):
+- **Matching is polygon-to-point at 5 m, not centroid at 8 m.** Cincinnati's ramps are polygons (median 8 m2). A kerb end within 5 m of a polygon counts as having that ramp.
+- **"Kerb end" is defined precisely:** a crossing node that also touches a footway, sidewalk or path (not a road, not stairs). Middle nodes of a crossing with an island are not kerb ends. This gave 9,293 kerb ends in Cincinnati.
+- **The price is on the crossing edge**, the product of its kerb-end factors (`config/routing_evidence.yaml`): confirmed 1.0, unknown 1.5, OSM raised with a city ramp 1.5, raised with none 4.0, non-compliant 2.5. Tier B sources get half of any city-derived penalty. Regions with no inventory (Oxford) keep the phase 1 rules unchanged.
+- **Sidewalks and roads keep the old raised-kerb rule** (x4 on any edge touching a raised node). Only crossing edges use the new per-end logic.
+- **Detectable warnings from the city ramp** (`RAMP1DETWARN`/`RAMP2DETWARN` = Y) set `tactile` on the crossing, so the blind profile's discount and the words "tactile paving at the curb" appear without any JavaScript change. Only 36 Cincinnati ramps say Y (64 say N, the rest are blank), so this is rare.
+
+What the data says (Cincinnati):
+
+| | |
+|---|---|
+| Kerb ends | 9,293 |
+| With a city ramp within 5 m | 7,528 (81%) |
+| OSM `kerb=lowered/flush` ends that also have a city ramp | 568 of 633 (90%): the two sources agree |
+| OSM `kerb=raised` ends | 14, of which 4 have a city ramp (conflict) |
+| Ends with no ramp on file | 1,751 (19%) |
+
+Effect on the 352 routable pairs (routes with ramp pricing compared with the same routes without it):
+
+| | Without | With |
+|---|---|---|
+| Routes that changed | | 152 of 352 |
+| Mean crossing ends with no ramp on file, per route | 3.94 | **2.49** (-37%) |
+| Routes with at least one such end | 269 | 213 |
+| Mean route length | 3,327 m | 3,327 m (max single route +1.3%) |
+
+So the router now steers around about a third of the "no ramp on file" crossings and it costs almost no distance. The 500-pair regression run shows no loss of reachable pairs (70.4%). Python and JavaScript agree on 300 random pairs in both cities. Oxford's golden routes were regenerated (the phase 1 rules had changed them).
+
+Still open from phase 2: the panel does not yet say "ramp on file" or "no ramp on file" for each crossing. That wording is phase 9 (it needs per-crossing data in the graph file).
+
 ## Progress and to-do
 
 | Phase | Status | Notes |
 |---|---|---|
-| Plan written | Done 2026-11-29 | This file, D-110 |
+| Plan written | Done 2026-11-29 | This file, D-112 |
 | 0 Cincinnati on, baseline | Done 2026-11-29 (on branch `routing/phase0-cincinnati-baseline`, not committed) | Cincinnati added to `ROUTING_REGIONS`; graph and pages rebuilt; `scripts/routing_regression.py` and baseline written; crash in `routing.route()` fixed; stale tests and `routing_usage.md` updated. Graph still needs `git add -f` to publish. Results below |
 | 1 OSM tags | Done 2026-11-29 (branch `routing/phase0-cincinnati-baseline`, not committed) | Rules in `routing.penalty()`; new edge columns `smoothness`, `width`, `island` (rebuilt from cache, no new download); 34 unit tests; regression shows no loss. Left for phase 9: `button_operated`, `lit` (words, need a wider flag field). Results below |
-| 2 Curb ramps | To do | |
+| 2 Curb ramps | Done 2026-11-29 | `config/routing_evidence.yaml`, `src/atlas/routing_evidence.py`, `routing.network()`; results below. The DC code path is written and unit-tested but DC has no walking network yet |
 | 3 Sidewalks | To do | |
 | 4 Signals | To do | read `PUSHBUTTON_TYPE` values first |
 | 5 Stairs and barriers | To do | read DC `ASSET_TYPE` values first |

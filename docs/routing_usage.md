@@ -11,6 +11,9 @@ paths cost more); JavaScript only searches and words the result. Nothing is sent
 python -m atlas.export_routing --all            # or: --region oxford
 #    -> data/map/routing/<region>.graph.json   (generated, git-ignored; prints raw and gzipped size)
 
+# 1b. step 1 also builds the city curb-ramp evidence (data/processed/<region>/walk_evidence.*, from config/routing_evidence.yaml);
+#     on its own: python -m atlas.routing_evidence --all   (needed only after a ramp source is refetched)
+
 # 2. the map pages (new template with the panel). If only the page template changed:
 python scripts/rerender_maps.py                 # keeps the data already in the pages
 #    or the full build: make map
@@ -55,7 +58,8 @@ On GitHub Pages the graph files in `data/map/routing/` must be published next to
 
 | File | What |
 |---|---|
-| `src/atlas/export_routing.py` | writes the graph (costs from `routing.penalty()` / `blind_penalty()`) |
+| `src/atlas/export_routing.py` | writes the graph (costs from `routing.penalty()` / `blind_penalty()`); builds the evidence first |
+| `src/atlas/routing_evidence.py`, `config/routing_evidence.yaml` | matches city curb-ramp records to the kerb ends of crossings; only sources with trust tier A or B count |
 | `src/atlas/web/routing.js` | graph loading, snapping (150 m limit), A* search |
 | `src/atlas/web/directions.js` | directions in words, ported line by line from `routing.py` |
 | `src/atlas/web/panel.js`, `panel.css` | the interface |
@@ -84,8 +88,8 @@ python -m pytest -q tests/test_directions_ui.py              # Chromium via Play
 
 ## Limits
 
-* Routes follow OpenStreetMap paths and USGS elevation. Missing sidewalks, curb ramps and recent changes are
-  not known. Nothing is checked on site; the panel says so on every route.
+* Routes follow OpenStreetMap paths and USGS elevation, and in Cincinnati the city's curb-ramp inventory (a
+  crossing end with no ramp on file costs more). Missing sidewalks and recent changes are not known. Nothing is checked on site; the panel says so on every route.
 * Points more than 150 m (500 feet) from a mapped path are refused with a message.
 * Time is an estimate at 2.5 mph, a guess until a source is found.
 * No address search (it would send what people type to an outside service), no bus routes, no indoor routes,

@@ -19,7 +19,14 @@ Status is one of: accepted, proposed (not yet approved), superseded.
 
 ---
 
-### D-110: Routing will use city curb-ramp, sidewalk, signal, stairs and 311 data through one evidence step (2026-11-29, planned)
+### D-113: A crossing end with no city ramp on file costs x1.5; city data only counts from trust tier A or B (2026-11-29, accepted)
+**Decision:** each kerb end of a crossing is priced from what we know about its ramp (`config/routing_evidence.yaml`): confirmed x1, unknown x1.5, OSM raised kerb with a city ramp x1.5, raised with none x4, ADA non-compliant x2.5. A city source counts at full strength at trust tier A, half strength at B, not at all below that. Regions with no inventory keep the plain OSM rules.
+**Why:** Cincinnati's inventory covers 81% of crossing ends and agrees with 90% of OSM lowered kerbs, so a missing record means something, but not enough for a ban (19% of ends have none, and some are real mid-block or trail crossings). A mild price steers routes to documented ramps (37% fewer unknown ends per route) at almost no extra distance. The tier rule reuses the automatic trust score, so there is no manual checking.
+**Alternatives:** ban crossings with no ramp (cuts routes off where the inventory has gaps); ignore absence and only reward ramps (no pressure to avoid the unknown); weight by distance to the nearest ramp (no data on how far is too far).
+**Costs / revisit if:** the numbers are starting guesses; tune them with `scripts/routing_regression.py`. Tactile data is almost empty (36 Y). Revisit if a city's inventory covers under about 60% of its crossing ends (absence says little then).
+**Basis:** owner request (use the city curb-ramp data), measured on real data.
+
+### D-112: Routing will use city curb-ramp, sidewalk, signal, stairs and 311 data through one evidence step (2026-11-29, planned)
 **Decision:** add a Python step (`routing_evidence.py`) that joins every city layer to the walking network with its source and trust tier; `penalty()` reads that evidence and the graph file gains `why` and `conf` columns. 311 hazards go in a separate small overlay file so they refresh without rebuilding the graph. Only stairs stay a ban; everything else is a multiplier. Missing data means "unknown" (mild penalty), never "blocked". Plan: [routing_data_plan.md](routing_data_plan.md).
 **Why:** the router uses only OSM tags and one elevation model. Cincinnati has 14,970 city curb ramps, 220,792 sidewalk polygons, 5,324 signal points, 160 stairway lines and 24,639 311 requests that it ignores, while only 21 OSM nodes are tagged as raised kerb and 94% of edges have no sidewalk tag. The cross-source comparison also gives the trust engine its missing `agreement` score without any manual checking.
 **Alternatives:** put the rules in JavaScript (breaks the one-place-for-rules design and the golden tests); put 311 into the main graph (stale within days); treat "no ramp on file" as a ban (would cut off routes wherever an inventory has gaps).

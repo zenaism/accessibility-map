@@ -30,6 +30,7 @@ import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
 
+from . import routing_evidence
 from .core import PROCESSED
 
 COMPASS = ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"]
@@ -125,7 +126,9 @@ def penalty(e: dict) -> float:
     w = parse_width(e.get("width"))
     if w is not None:
         p *= 3 if w < NARROW_M else 1.3 if w < TIGHT_M else 1
-    if e.get("raised_kerb"):
+    if e.get("kerb_factor") is not None:  # crossing ends judged with city ramp data (network())
+        p *= e["kerb_factor"]
+    elif e.get("raised_kerb"):
         p *= 4
     elif e.get("lowered_kerb") and is_crossing(e):
         p *= 0.9
@@ -158,6 +161,30 @@ def blind_penalty(e: dict) -> float:
     return p * (0.9 if (_clean(e.get("island")) or "") == "yes" else 1.0)  # an island is a safe halfway stop
 
 
+def kerb_state(kerb, ramp: dict | None) -> str:
+    """What we know about the ramp at one kerb end of a crossing: OSM kerb tag plus the city's ramp record."""
+    if ramp is not None and ramp.get("ramp_cond") == "non_compliant":
+        return "noncompliant"
+    if ramp is not None:
+        return "raised_conflict" if kerb == "raised" else "confirmed"
+    if kerb == "raised":
+        return "raised"
+    return "confirmed" if kerb in ("lowered", "flush") else "unknown"
+
+
+def kerb_factor(states: list[str], factors: dict, strength: float) -> float:
+    """Price of a crossing's kerb ends. City-derived penalties are weakened for a trust tier B source."""
+    f = 1.0
+    for st in states:
+        v = factors[st]
+        f *= (
+            routing_evidence.weaken(v, strength)
+            if st in ("unknown", "raised_conflict", "noncompliant")
+            else v
+        )
+    return f
+
+
 @cache
 def network(region: str):
     """(graph, node table, KD-tree) for a region, built once per process."""
@@ -165,6 +192,10 @@ def network(region: str):
     edges = pd.read_parquet(PROCESSED / region / "walk_edges.parquet")
     raised = set(nodes.node_id[nodes.kerb == "raised"])
     lowered = set(nodes.node_id[nodes.kerb.isin(["lowered", "flush"])])
+    ev = routing_evidence.load(region)  # city curb-ramp records, when the region has them (else None)
+    ends = routing_evidence.kerb_end_nodes(edges, ROADS) if ev else set()
+    kerb_of = dict(zip(nodes.node_id, nodes.kerb.where(nodes.kerb.notna(), None), strict=True))
+    ramps = ev["ramps"].to_dict("index") if ev else {}
     g = nx.Graph()
     for e in edges.to_dict("records"):
         e["raised_kerb"] = e["u"] in raised or e["v"] in raised
@@ -177,6 +208,16 @@ def network(region: str):
             e[k] = None if pd.isna(e.get(k)) else e.get(k)
         for k in ("signals", "tactile"):
             e[k] = None if pd.isna(e.get(k)) else bool(e.get(k))
+        if ev and is_crossing(e) and (kerb_ends := [n for n in (e["u"], e["v"]) if n in ends]):
+            r = [ramps.get(n) for n in kerb_ends]
+            e["kerb_ends"] = [kerb_state(kerb_of.get(n), x) for n, x in zip(kerb_ends, r, strict=True)]
+            e["kerb_factor"] = kerb_factor(
+                e["kerb_ends"], ev["cfg"]["factors"], routing_evidence.strength(ev["tier"])
+            )
+            e["raised_kerb"] = "raised" in e["kerb_ends"]  # a raised kerb the city does not contradict
+            # a detectable warning on the ramp (the value may be a numpy bool, hence `in`)
+            if e["tactile"] is not True and any(x and x.get("ramp_tactile") in (True,) for x in r):
+                e["tactile"] = True
         cost = e["length_m"] * penalty(e)
         if g.has_edge(e["u"], e["v"]) and g[e["u"]][e["v"]]["cost"] <= cost:
             continue

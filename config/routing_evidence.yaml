@@ -1,0 +1,22 @@
+# City data that the walking router uses besides OpenStreetMap (docs/routing_data_plan.md).
+# Read by src/atlas/routing_evidence.py. A layer is used only if its source card (data/cards/<region>/<source>.json)
+# has trust tier A (full strength) or B (half strength: penalties move half way toward 1). Tier C and D are ignored.
+# All numbers are starting guesses (decision D-16 style): tune them with scripts/routing_regression.py.
+
+curb_ramps:
+  # Penalty per kerb end of a crossing, by what we know about the ramp there.
+  factors:
+    confirmed: 1.0          # a city ramp (or OSM kerb=lowered/flush) is at this end
+    unknown: 1.5            # nothing says there is a ramp; the city inventory has no record within radius_m
+    raised_conflict: 1.5    # OSM says raised kerb, but the city has a ramp at this end (city record wins)
+    raised: 4.0             # OSM says raised kerb and the city has no ramp there
+    noncompliant: 2.5       # the city inspected the ramp and it fails the ADA check
+  regions:
+    cincinnati:
+      source: cagis_curb_ramps
+      radius_m: 5                                   # kerb end to ramp polygon
+      tactile_fields: [RAMP1DETWARN, RAMP2DETWARN]  # 'Y' = detectable warning (tactile paving)
+    dc:
+      source: dc_ada_curb_ramps
+      radius_m: 6
+      condition_field: CONDITION                    # value 'Non-Compliant' = fails the ADA check

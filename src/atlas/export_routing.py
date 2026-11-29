@@ -23,7 +23,7 @@ import json
 import math
 from pathlib import Path
 
-from . import routing
+from . import routing, routing_evidence
 from .core import ROOT
 
 SCALE = 10_000_000
@@ -123,6 +123,7 @@ def build(region: str) -> dict:
 
 
 def write(region: str, out_dir: Path = OUT_DIR) -> dict:
+    routing_evidence.build(region)  # city curb-ramp evidence first: routing.network() reads it
     out_dir.mkdir(parents=True, exist_ok=True)
     data = build(region)
     raw = json.dumps(data, separators=(",", ":"), allow_nan=False).encode()
