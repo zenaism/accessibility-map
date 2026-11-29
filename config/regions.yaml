@@ -4,9 +4,12 @@
 # city limits; street-level layers stay clipped to the city itself. On the device a position
 # counts as covered by a region when it is inside bbox grown by buffer_km.
 # short: label for a narrow app bar. tier: full (all layers) or limited (places and what the city publishes).
+# map: true = the map build makes a detailed map page for this city (needs its osm, osm_destinations and
+# overture_places data fetched); false = dataset cards only. Switch it on, run `crawler <city>`, done.
 # center [lat, lon] and bbox [south, west, north, east] come from the pinned relation (atlas.regions.describe),
 # bbox WITHOUT the buffer. zoom: map zoom for the city.
 cincinnati:
+  map: true
   name: Cincinnati, Ohio
   short: Cincinnati
   tier: full
@@ -16,6 +19,7 @@ cincinnati:
   bbox: [39.0521, -84.7124, 39.221, -84.3696]
   zoom: 12
 oxford:
+  map: true
   name: Oxford, Ohio
   short: Oxford
   tier: full
@@ -35,6 +39,7 @@ dc:
   zoom: 12
   # area 177.2 km2; UTM zone EPSG:32618
 dayton:
+  map: true
   name: Dayton, Ohio
   short: Dayton
   tier: limited
@@ -45,6 +50,7 @@ dayton:
   zoom: 12
   # area 147.1 km2; UTM zone EPSG:32616
 baltimore:
+  map: true
   name: Baltimore, Maryland
   short: Baltimore
   tier: limited

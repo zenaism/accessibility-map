@@ -469,7 +469,7 @@
     if (d.hours) rows.push('<li>Hours: ' + esc(d.hours) + '</li>');
     if (rows.length) h += '<h3 class="sec">Address, phone and hours</h3><ul class="plain">' + rows.join('') + '</ul><p class="muted small">Check before you go.</p>';
     if (p.notice) h += '<div class="banner" role="note">' + icon('alert') + '<span>Notice: ' + esc(p.notice) + '</span></div>';
-    h += '<div class="rowbtns"><a class="btn btn-secondary" href="places/' + esc(p.region) + '/' + esc(p.link_id) + '.html">' + icon('list') + '<span>Text-only page</span></a><button type="button" class="btn btn-secondary" data-copy="' + it.i + '">' + icon('share') + '<span>Copy link</span></button></div>';
+    h += '<div class="rowbtns"><button type="button" class="btn btn-secondary" data-copy="' + it.i + '">' + icon('share') + '<span>Copy link</span></button></div>';
     return h;
   }
   function viewDetails(it) {

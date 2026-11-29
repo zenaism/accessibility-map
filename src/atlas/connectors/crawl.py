@@ -13,4 +13,9 @@ def run(name: str, spec: dict, region: str) -> None:
     if spec.get("delay"):
         cmd += ["--delay", str(spec["delay"])]
     log.info("[%s] %s: crawling", region, name)
-    subprocess.run(cmd, check=True)
+    # relay the crawler's output through the log, so `crawler <city>` keeps it in the run's log file
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in proc.stdout:
+        log.info("  | %s", line.rstrip())
+    if proc.wait():
+        raise subprocess.CalledProcessError(proc.returncode, cmd)

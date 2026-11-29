@@ -15,6 +15,7 @@ import pytest
 
 from atlas import map_app, ui_checks
 from atlas.core import ROOT
+from atlas.regions import map_regions
 
 from .mapdata import page_data
 from .test_map_app import CDN, PNG, browser, cdn  # fixtures shared with the map tests
@@ -40,7 +41,9 @@ def site(tmp_path_factory):
     (root / "oxford.html").write_text(
         map_app.render(_data("oxford"), "Oxford")
     )  # one city: the other is fetched
-    shutil.copy(MAPDIR / "cincinnati_atlas.geojson", root / "cincinnati_atlas.geojson")
+    for r in map_regions():  # every city with a detail map is fetched by the page when it is chosen
+        if r != "oxford":
+            shutil.copy(MAPDIR / f"{r}_atlas.geojson", root / f"{r}_atlas.geojson")
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(root))
     handler.log_message = lambda *a, **k: None
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -181,10 +184,10 @@ def test_outside_every_city_or_with_location_off_shows_choose_a_city(browser, cd
         and "Washington" in t
         and "Places and curb ramps" in t
         and "Dayton" in t
+        and "Baltimore" in t
         and "Places only" in t
         and "More cities coming." in t
     )
-    assert "Baltimore" not in t
     denied = open_page(browser, cdn, site, permissions=False)
     denied.wait_for_selector("#panel-body >> text=Choose a city")
     assert "Location is off." in denied.locator("#panel-body").inner_text()

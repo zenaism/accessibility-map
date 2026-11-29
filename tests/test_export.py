@@ -11,7 +11,6 @@ from shapely.geometry import Point
 from atlas import core
 from atlas.connectors import web
 from atlas.export_map import _feet, _phrase, _stop, _towards, key_facts, rate, summarise
-from atlas.place_pages import _access, _when
 
 
 def facts(*rows):
@@ -84,16 +83,6 @@ def test_feet_and_stop_names():
     assert _feet(3) == "about 50 feet" and _feet(61) == "about 200 feet"
     assert _stop("CENTRAL PKWY & 6TH ST") == "Central Pkwy & 6th St"
     assert _stop("King Library") == "King Library"
-
-
-def test_page_dates_and_access_words():
-    assert _when("2026-12-05T14:00") == "Saturday, December 5, 2026, 2 PM"
-    assert _when("2027-03-16T19:30") == "Tuesday, March 16, 2027, 7:30 PM"
-    assert (
-        _access({"access": ["audio_description", "asl"]})
-        == " <strong>(audio described, ASL interpreted)</strong>"
-    )
-    assert _access({"accessible_tag": True}) == " (listed as accessible)"
 
 
 def test_refresh_age(monkeypatch, tmp_path):

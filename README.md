@@ -8,7 +8,7 @@
 <img src="docs/figures/regions_flow.gif" width="100%" alt="Animation in two steps. 1: paths and stairs of Cincinnati, Oxford, Washington DC and Dayton draw in, with the number of records collected for each. 2: places with a wheelchair tag appear on those maps in green (yes), amber (limited) or red (no); most places have no tag."/>
 </p>
 
-**Live maps:** [Cincinnati](https://zenaism.github.io/accessibility-map/data/map/cincinnati.html) · [Oxford](https://zenaism.github.io/accessibility-map/data/map/oxford.html) · [Assistant](https://zenaism.github.io/accessibility-map/data/map/ask.html) · [Text-only place lists](https://zenaism.github.io/accessibility-map/data/map/places/cincinnati/index.html) (screen-reader friendly)
+**Live maps:** [Cincinnati](https://zenaism.github.io/accessibility-map/data/map/cincinnati.html) · [Oxford](https://zenaism.github.io/accessibility-map/data/map/oxford.html) · [Assistant](https://zenaism.github.io/accessibility-map/data/map/ask.html)
 
 The assistant answers from the same facts, with the source in the answer (guided mode, no model; Cincinnati and Oxford only):
 
@@ -119,6 +119,7 @@ make test                           # test suite (very slow; not verified, see n
 ```
 
 - `make kb` and `scripts/serve_assistant.sh` were run from a fresh checkout on 2026-11-23 and worked. `make setup` and the full `make test` were **not verified** for this README (the test run was stopped after more than 20 minutes).
+- Fetch one city: `./crawler oxford` (`./crawler list` for cities; log in `data/logs/<city>/`).
 - Needs network: `make setup`, `make data` (downloads all open sources), the map background tiles, any crawl.
 - Needs Ollama (optional): "Local model" mode in the assistant and `atlas extract --llm`. Everything else works without it.
 - Crawling needs hours and raw data that is not in the repo; see [`docs/crawler_guide.md`](docs/crawler_guide.md).
@@ -147,7 +148,7 @@ Where a reviewer could help. "Partly" = a first version or only some inputs; "Id
 | Read signs and entrances from photos | door width, steps and signs are rarely in text | a vision step for posters; the assistant can describe a photo with a local model and is told never to certify access | Partly |
 | Cross-slope from the wheelchair IMU | elevation data cannot measure cross slope; a moving chair can | slope from USGS elevation; lab recordings exist but are not joined to the map | Idea ([RQ2](docs/research_questions.md)) |
 | Harm-weighted evaluation | a false "accessible" costs more than a false "unknown" | question bank, trap and golden cases in [`eval/`](eval) | Partly (no harm weights yet) |
-| Screen reader and user testing | the interface is designed for it but untested | text-only pages, 44 px targets, labelled controls | Idea (self-check with VoiceOver planned) |
+| Screen reader and user testing | the interface is designed for it but untested | 44 px targets, labelled controls | Idea (self-check with VoiceOver planned) |
 | Audio route guidance | blind users need crossings and spoken steps | Directions has read-aloud, a "blind" profile that prefers signalised crossings, and voice input | Partly |
 | User profiles (chair size, slope limit) | "passable" depends on the person | routing profiles `wheelchair` and `blind`; ADA limit fixed at 8.33% | Idea for personal limits ([`data_needs.md`](docs/data_needs.md)) |
 | More regions | the goal is the whole US | region resolver, automatic source discovery; DC and Dayton collected; Baltimore discovered | Partly |

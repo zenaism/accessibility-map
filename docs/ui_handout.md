@@ -13,7 +13,6 @@ Four screens, all plain JavaScript (ES2019, no build step, no framework), each a
 | Map, Saved, place card, details, directions, city switcher | `index.html` (both cities), `cincinnati.html`, `oxford.html` | `src/atlas/map_app.py` through `map_viewer.render()` |
 | Assistant chat (voice, photo, settings, My needs) | `ask.html` (loads data files next to it), `ask-standalone.html` (everything inside) | `src/atlas/assistant/page.py` |
 | Rate or report form | opens inside the map page and the chat page | `src/atlas/report_form.py` plus `src/atlas/web/report/` |
-| Small text page per place | `data/map/places/<city>/<id>.html` | `src/atlas/export_map.py` (not redesigned) |
 
 Live address: `https://zenaism.github.io/accessibility-map/data/map/<file>`. GitHub Pages serves `data/map/` straight from `main`; push, then wait about a minute.
 

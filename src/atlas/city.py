@@ -1,0 +1,257 @@
+"""`crawler <city>`: fetch every source for one city, with a log file and a summary at the end.
+
+    crawler oxford                  all sources that need no credentials
+    crawler oxford --only osm,gtfs_bcrta   just these sources
+    crawler oxford --skip slope_3dep_local leave these out
+    crawler oxford --no-map         fetch only, leave the map as it is
+    crawler oxford --dry-run        show what would run
+    crawler add "Springfield, Ohio" new city: find its OSM boundary, register it, fetch, build its map
+    crawler list                    cities and how many sources each has
+    crawler logs oxford             path of the newest log
+
+Logs: data/logs/<city>/<YYYYMMDD-HHMMSS>.log (everything, including the web crawler's own output).
+After the fetch the map is rebuilt (`atlas map`) so it uses the new data.
+Sources are the same ones `atlas fetch` runs; a failed source is logged and the run goes on.
+"""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import logging
+import sys
+import time
+from datetime import datetime
+
+from .core import ROOT, config, log
+
+LOGS = ROOT / "data" / "logs"
+
+
+class _ToLog:
+    """File-like object that sends print() output from the connectors into the log."""
+
+    def write(self, text: str) -> int:
+        for line in text.splitlines():
+            if line.strip():
+                log.info("  | %s", line.rstrip())
+        return len(text)
+
+    def flush(self) -> None:
+        pass
+
+
+def resolve_city(text: str) -> str | None:
+    """'oxford', 'Oxford, Ohio' and 'OXFORD' all find the region key; None if there is no such city."""
+    want = text.strip().lower()
+    for key, r in config("regions").items():
+        names = (key, r["name"].lower(), r.get("short", "").lower(), r["name"].split(",")[0].lower())
+        if want in names:
+            return key
+    return None
+
+
+def sources_for(city: str) -> list[str]:
+    return [k for k, s in config("sources").items() if city in s["regions"] and not s.get("credentials")]
+
+
+def list_cities() -> None:
+    print(f"{'city':12} {'tier':8} sources")
+    for key, r in config("regions").items():
+        print(f"{key:12} {r['tier']:8} {len(sources_for(key))}   {r['name']}")
+    print("\nrun one:  crawler <city>      e.g.  crawler oxford")
+
+
+SOURCES_FILE = ROOT / "config" / "sources.yaml"
+
+
+def register_sources(key: str) -> list[str]:
+    """Add a new city to every source that already serves all the other limited cities (osm, overture, ...).
+
+    A text edit of the `regions: [...]` line, so sources.yaml comments stay. Returns the sources changed."""
+    import re
+
+    cfg = config("sources")
+    limited = {k for k, r in config("regions").items() if r.get("tier") == "limited" and k != key}
+    names = [
+        n for n, s in cfg.items() if limited and limited <= set(s["regions"]) and key not in s["regions"]
+    ]
+    lines, current, changed = SOURCES_FILE.read_text().splitlines(), None, []
+    for i, line in enumerate(lines):
+        m = re.match(r"^([A-Za-z0-9_]+):", line)
+        if m:
+            current = m.group(1)
+        r = re.match(r"^(  regions: \[)(.*)(\].*)$", line)
+        if r and current in names:
+            lines[i] = f"{r.group(1)}{r.group(2)}, {key}{r.group(3)}"
+            changed.append(current)
+    SOURCES_FILE.write_text("\n".join(lines) + "\n")
+    config.cache_clear()
+    return changed
+
+
+def add_city(query: str, key: str | None = None, buffer_km: float = 15) -> int:
+    """Find the city's OSM boundary, register it, fetch everything, then switch its map on."""
+    import re
+
+    from . import regions as reg
+
+    found = [
+        c
+        for c in reg.search(query)
+        if c["admin_level"] in ("6", "7", "8") or "administrative" in c["category"]
+    ]
+    if not found:
+        print(
+            f'no city boundary found for {query!r}; try: python -m atlas.cli region search "{query}"',
+            file=sys.stderr,
+        )
+        return 2
+    best = found[0]
+    key = key or re.sub(r"[^a-z0-9]+", "_", query.split(",")[0].lower()).strip("_")
+    print(f"using OSM relation {best['osm_relation']}: {best['name']}")
+    name = query if "," in query else best["name"].split(",")[0]
+    info = reg.add(key, name, best["osm_relation"], buffer_km, note=f"admin_level={best['admin_level']}")
+    print(f"registered {key}: {info['area_km2']} km2")
+    print("added to sources:", ", ".join(register_sources(key)) or "none")
+    code = run_city(key, [], [], rebuild_map=False)
+    need = [f"{s}.entities.parquet" for s in ("osm", "osm_destinations", "overture_places")]
+    from .core import PROCESSED
+
+    if all((PROCESSED / key / n).exists() for n in need):
+        reg.set_map(key, True)
+        res = _rebuild_map(key)
+        log.info("map for %s: %s %s", key, res[1], res[3])
+        code = code or (1 if res[1] == "FAILED" else 0)
+    else:
+        log.warning(
+            "%s: not all of %s were fetched, so its map is left off (map: false)", key, ", ".join(need)
+        )
+        code = 1
+    return code
+
+
+def newest_log(city: str):
+    files = sorted((LOGS / city).glob("*.log")) if (LOGS / city).exists() else []
+    return files[-1] if files else None
+
+
+def _rebuild_map(city: str) -> tuple[str, str, float, str]:
+    """Rebuild the map when the city has one, and the city's walking graph when it has Directions."""
+    from .regions import map_regions
+
+    if city not in map_regions():
+        log.info("%s has no map page (dataset cards only): map not rebuilt", city)
+        return ("map rebuild", "skipped", 0.0, "map: false in regions.yaml")
+    t0 = time.time()
+    try:
+        from .export_map import write as write_map
+        from .export_routing import write as write_graph
+        from .routing import PROCESSED
+        from .routing_ui import ROUTING_REGIONS
+
+        files = write_map()  # one combined pass: the pages and city switcher are shared
+        note = f"{len(files)} files"
+        if city in ROUTING_REGIONS and (PROCESSED / city / "walk_edges.parquet").exists():
+            write_graph(city)
+            note += ", walking graph"
+        return ("map rebuild", "ok", time.time() - t0, note)
+    except Exception as exc:
+        log.exception("map rebuild failed")
+        return ("map rebuild", "FAILED", time.time() - t0, f"{type(exc).__name__}: {exc}"[:90])
+
+
+def run_city(city: str, only: list[str], skip: list[str], rebuild_map: bool = True) -> int:
+    from .cli import _run
+
+    todo = [s for s in sources_for(city) if (not only or s in only) and s not in skip]
+    LOGS.joinpath(city).mkdir(parents=True, exist_ok=True)
+    logfile = LOGS / city / f"{datetime.now():%Y%m%d-%H%M%S}.log"
+    fh = logging.FileHandler(logfile)
+    fmt = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
+    fh.setFormatter(fmt)
+    sh = logging.StreamHandler(sys.stderr)
+    sh.setFormatter(fmt)
+    root = logging.getLogger()
+    root.setLevel(logging.INFO)
+    root.addHandler(fh)
+    root.addHandler(sh)
+
+    log.info("crawler %s: %d sources, log %s", city, len(todo), logfile.relative_to(ROOT))
+    results: list[tuple[str, str, float, str]] = []
+    for i, s in enumerate(todo, 1):
+        log.info("[%d/%d] %s", i, len(todo), s)
+        t0 = time.time()
+        try:
+            with contextlib.redirect_stdout(_ToLog()):  # type: ignore[type-var]
+                _run(s, city)
+            results.append((s, "ok", time.time() - t0, ""))
+        except Exception as exc:  # one bad source must not stop the city
+            log.exception("[%s] %s failed", city, s)
+            results.append((s, "FAILED", time.time() - t0, f"{type(exc).__name__}: {exc}"[:90]))
+    try:  # keep the source list and dataset cards current, as `atlas fetch` does
+        from .cards import write as write_cards
+        from .inventory import write as write_inventory
+
+        write_inventory()
+        write_cards()
+    except Exception:
+        log.exception("could not refresh the source inventory and cards")
+
+    if rebuild_map:
+        results.append(_rebuild_map(city))
+
+    failed = [r for r in results if r[1] not in ("ok", "skipped")]
+    log.info("summary for %s", city)
+    for s, status, sec, err in results:
+        log.info("  %-34s %-7s %6.0fs  %s", s, status, sec, err)
+    log.info("%d of %d sources fetched; log: %s", len(results) - len(failed), len(results), logfile)
+    root.removeHandler(fh)
+    root.removeHandler(sh)
+    fh.close()
+    return 1 if failed else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="crawler", description="Fetch all the data for one city.")
+    ap.add_argument("city", nargs="?", help="city name, e.g. oxford (or: list, logs <city>)")
+    ap.add_argument("extra", nargs="?", help="for `logs`: the city")
+    ap.add_argument("--only", default="", help="comma-separated sources to run")
+    ap.add_argument("--skip", default="", help="comma-separated sources to leave out")
+    ap.add_argument("--no-map", action="store_true", help="fetch only; do not rebuild the map afterwards")
+    ap.add_argument("--dry-run", action="store_true", help="show what would run, fetch nothing")
+    a = ap.parse_args(argv)
+
+    if not a.city or a.city == "list":
+        list_cities()
+        return 0
+    if a.city == "add":
+        if not a.extra:
+            print('usage: crawler add "Springfield, Ohio"', file=sys.stderr)
+            return 2
+        return add_city(a.extra)
+    if a.city == "logs":
+        city = resolve_city(a.extra or "")
+        f = newest_log(city) if city else None
+        print(f if f else "no logs yet")
+        return 0
+    city = resolve_city(a.city)
+    if not city:
+        print(f"unknown city {a.city!r}. Known: {', '.join(config('regions'))}", file=sys.stderr)
+        return 2
+    only = [x for x in a.only.split(",") if x]
+    skip = [x for x in a.skip.split(",") if x]
+    bad = [x for x in only + skip if x not in config("sources")]
+    if bad:
+        print(f"unknown source(s): {', '.join(bad)}. See: python -m atlas.cli sources", file=sys.stderr)
+        return 2
+    if a.dry_run:
+        for s in sources_for(city):
+            if (not only or s in only) and s not in skip:
+                print(s)
+        return 0
+    return run_city(city, only, skip, not a.no_map)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -18,7 +18,7 @@ POINTS = [  # (label, lat, lon)
     ("Columbus, Ohio", 39.9612, -82.9988),
     ("Downtown Dayton", 39.7589, -84.1916),
     ("Washington, DC", 38.8977, -77.0365),
-    ("Baltimore (hidden)", 39.2904, -76.6122),
+    ("Baltimore", 39.2904, -76.6122),
     ("Middle of the Atlantic", 30.0, -40.0),
     ("Cincinnati airport side (Kentucky)", 39.0489, -84.6678),
     ("Springboro, Ohio (between Dayton and Cincinnati)", 39.5523, -84.2333),
