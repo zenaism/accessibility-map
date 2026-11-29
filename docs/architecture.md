@@ -209,7 +209,7 @@ sequenceDiagram
 
 ### 7b. Adding a city's map page (2026-11-29)
 
-A city gets a detailed map page by one line in `config/regions.yaml`: `map: true`. `crawler add "City, State"` does the whole registration, fetch and switch-on (D-112). The map build
+A city gets a detailed map page by one line in `config/regions.yaml`: `map: true`. `crawler add "City, State"` does the whole registration, fetch and switch-on (D-118). The map build
 (`export_map.write`) loops over those cities; nothing in the code names a city any more.
 
 ```mermaid
