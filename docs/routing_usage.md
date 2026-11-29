@@ -40,7 +40,8 @@ On GitHub Pages the graph files in `data/map/routing/` must be published next to
 * **Directions** (top bar) opens the panel. **Route here** on any place card or map pop-up opens it with the
   destination filled in and the start set to *My location* (the browser is asked only after a short explanation).
 * Start and destination are places from the map (type to search), *My location*, or *Pick on map*.
-* *Wheelchair* avoids stairs, steep sections, rough surfaces and raised curbs. *Blind or low vision* also prefers
+* *Wheelchair* avoids stairs, steep sections, rough or bad surfaces, raised curbs, very narrow paths and ways
+  tagged `wheelchair=no` or `limited`. *Blind or low vision* also prefers
   signalled (ideally audible) crossings and says what each crossing has.
 * The result shows time (at a stated 2.5 mph, an estimate), distance, "No stairs", crossings in words, cautions,
   numbered steps (tap one to zoom the map to it), Previous / Next, Copy directions, Copy link, Open in Google

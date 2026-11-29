@@ -4,7 +4,9 @@ between consecutive nodes, with the details a wheelchair route needs.
 Output (data/processed/<region>/):
   walk_nodes.parquet  node_id, lon, lat, z (metres, USGS 3DEP), kerb (raised/lowered/flush/...)
   walk_edges.parquet  u, v, way_id, highway, name, length_m, grade (percent, from node
-                      elevations), steps, bridge, sidewalk, surface, foot
+                      elevations), steps, bridge, sidewalk, surface, foot, wheelchair, incline (raw tag),
+                      smoothness, width (raw tag), crossing details (crossing, signals, sound, vibration,
+                      tactile, island)
 
 Grades come from the local 3DEP tiles (`make dem`); they describe the ground, so they are left
 empty on bridges and tunnels, where the DEM is wrong.
@@ -58,6 +60,7 @@ def _crossing(way: dict, na: dict, nb: dict) -> dict:
         "sound": tags.get("traffic_signals:sound"),
         "vibration": tags.get("traffic_signals:vibration"),
         "tactile": tactile,
+        "island": tags.get("crossing:island"),
     }
 
 
@@ -97,6 +100,8 @@ def run(name: str, spec: dict, region: str) -> None:
                     "surface": t.get("surface"),
                     "wheelchair": t.get("wheelchair"),
                     "incline": t.get("incline"),
+                    "smoothness": t.get("smoothness"),
+                    "width": t.get("width") or t.get("est_width"),
                     # crossings: the way's own tags, or those of the crossing node at either end
                     **_crossing(t, ntags.get(a, {}), ntags.get(b, {})),
                 }

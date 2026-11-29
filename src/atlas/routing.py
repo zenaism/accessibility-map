@@ -8,6 +8,10 @@ Cost of an edge = its length times a penalty:
   road, sidewalk not mapped     x 1.4   (we do not know a sidewalk exists)
   unpaved / rough surface       x 2
   raised kerb at either end     x 4
+  wheelchair=no / limited       x 20 / x 2.5   (OSM tag; yes or designated also clears the sidewalk guess)
+  smoothness bad .. impassable  x 2 .. x 20    (OSM tag)
+  width under 0.9 m / 0.9-1.2   x 3 / x 1.3    (OSM tag; 0.9 m is the ADA clear width)
+  crossing, kerb lowered/flush  x 0.9          (OSM tag at either end of the crossing)
 Footways, sidewalks, paths and crossings carry no extra penalty.
 
 route() returns the easiest route and the shortest route, so the answer can say what the detour
@@ -18,6 +22,7 @@ checked on site; the text says so.
 from __future__ import annotations
 
 import math
+import re
 from functools import cache
 
 import networkx as nx
@@ -58,6 +63,45 @@ ROADS = {
     "track",
 }
 FT = 3.28084
+SMOOTHNESS = {"bad": 2, "very_bad": 4, "horrible": 8, "very_horrible": 8, "impassable": 20}
+STEEP_INCLINE = 9.0  # percent assumed for incline=steep with no number (above the 8.33% ramp limit)
+NARROW_M, TIGHT_M = 0.9, 1.2
+
+
+def _clean(v):
+    """None for missing values (NaN from parquet), else the value."""
+    return None if v is None or (isinstance(v, float) and math.isnan(v)) else v
+
+
+def parse_incline(v) -> float | None:
+    """OSM incline tag as an absolute percent: '6%', '-8', '12°', 'steep'. up/down/yes carry no size."""
+    v = _clean(v)
+    if not isinstance(v, str):
+        return None
+    t = v.strip().lower().replace(",", ".")
+    if t == "steep":
+        return STEEP_INCLINE
+    try:
+        if t.endswith("°") or t.endswith("deg"):
+            return abs(math.tan(math.radians(float(t.rstrip("°deg ")))) * 100)
+        return abs(float(t.rstrip("% ")))
+    except ValueError:
+        return None
+
+
+def parse_width(v) -> float | None:
+    """OSM width tag in metres: '1.2', '1.2 m', "4'", '4 ft' or '10 feet' (feet are converted)."""
+    v = _clean(v)
+    if not isinstance(v, str):
+        return None
+    m = re.fullmatch(
+        r"\s*(\d+(?:\.\d+)?|\.\d+)\s*(m|meters?|metres?|'|ft|feet|foot)?\s*",
+        v.strip().lower().replace(",", "."),
+    )
+    if not m:
+        return None
+    x = float(m.group(1))
+    return x / FT if m.group(2) in ("'", "ft", "feet", "foot") else x
 
 
 def penalty(e: dict) -> float:
@@ -67,13 +111,24 @@ def penalty(e: dict) -> float:
     g = e.get("grade")
     if g is not None and not (isinstance(g, float) and math.isnan(g)):
         p *= 6 if g > 8.33 else 1.6 if g > 5 else 1
-    if e["highway"] in ROADS and e["footway"] is None:
+    wc = (_clean(e.get("wheelchair")) or "").lower()
+    if wc == "no":
+        p *= 20
+    elif wc == "limited":
+        p *= 2.5
+    if e["highway"] in ROADS and e["footway"] is None and wc not in ("yes", "designated"):
         sw = (e.get("sidewalk") or "").lower()
         p *= 3 if sw in ("no", "none") else 1.4 if sw in ("", "separate") else 1
     if (e.get("surface") or "") in ROUGH:
         p *= 2
+    p *= SMOOTHNESS.get((_clean(e.get("smoothness")) or "").lower(), 1)
+    w = parse_width(e.get("width"))
+    if w is not None:
+        p *= 3 if w < NARROW_M else 1.3 if w < TIGHT_M else 1
     if e.get("raised_kerb"):
         p *= 4
+    elif e.get("lowered_kerb") and is_crossing(e):
+        p *= 0.9
     return p
 
 
@@ -99,7 +154,8 @@ def blind_penalty(e: dict) -> float:
         p = 2.0
     else:  # unmarked or not mapped
         p = 3.5
-    return p * (0.9 if e.get("tactile") is True else 1.0)
+    p *= 0.9 if e.get("tactile") is True else 1.0
+    return p * (0.9 if (_clean(e.get("island")) or "") == "yes" else 1.0)  # an island is a safe halfway stop
 
 
 @cache
@@ -108,10 +164,15 @@ def network(region: str):
     nodes = pd.read_parquet(PROCESSED / region / "walk_nodes.parquet")
     edges = pd.read_parquet(PROCESSED / region / "walk_edges.parquet")
     raised = set(nodes.node_id[nodes.kerb == "raised"])
+    lowered = set(nodes.node_id[nodes.kerb.isin(["lowered", "flush"])])
     g = nx.Graph()
     for e in edges.to_dict("records"):
         e["raised_kerb"] = e["u"] in raised or e["v"] in raised
-        e["grade"] = None if pd.isna(e["grade"]) else float(e["grade"])
+        e["lowered_kerb"] = e["u"] in lowered or e["v"] in lowered
+        # slope from the elevation model; where it is missing (bridges, no tiles) use the OSM incline tag
+        e["grade"] = parse_incline(e.get("incline")) if pd.isna(e["grade"]) else float(e["grade"])
+        for k in ("wheelchair", "smoothness", "width", "island", "incline"):
+            e[k] = _clean(e.get(k))
         for k in ("crossing", "sound", "vibration"):
             e[k] = None if pd.isna(e.get(k)) else e.get(k)
         for k in ("signals", "tactile"):

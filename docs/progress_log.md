@@ -10,6 +10,7 @@ The maps are live: [Cincinnati](https://zenaism.github.io/accessibility-map/data
 
 | Date | What | Where |
 | --- | --- | --- |
+| 2026-11-29 | **Routing plan, phase 1**: OSM tags already downloaded now count (`wheelchair`, `smoothness`, `width`, `incline`, `kerb=lowered` at crossings, `crossing:island` for blind routes). New edge columns, 34 unit tests, no regression, Python and JavaScript agree. | [routing_data_plan.md](routing_data_plan.md) |
 | 2026-11-29 | **Routing plan, phase 0**: Cincinnati Directions switched on (not yet committed or published), `scripts/routing_regression.py` with a 500-pair baseline (70.4% of pairs routable, 0.0 raised kerbs per route), Dijkstra crash on stairs fixed in `routing.py`. Branch `routing/phase0-cincinnati-baseline`. | [routing_data_plan.md](routing_data_plan.md) |
 | 2026-11-29 | **Routing data plan written**: 11 phases to use city curb-ramp, sidewalk, signal, stairs and 311 data in routing (D-110). Nothing built yet. | [routing_data_plan.md](routing_data_plan.md) |
 | 2026-11-27 | **Repo and docs cleanup.** Worktrees and merged branches removed; ten finished plans moved to `docs/archive/` (D-108). | [decisions.md](decisions.md) |

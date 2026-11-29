@@ -336,13 +336,32 @@ Bug found and fixed in phase 0: `routing.route()` raised `ValueError: Contradict
 
 Known test failures that were there before this work (Baltimore is not hidden in the region catalog, and four region-switcher browser tests time out): `tests/test_regions_catalog.py` (order, notice, closest, golden file) and `tests/test_region_switcher.py` (4 measured-accessibility cases and 2 city-list cases). Not caused by routing.
 
+## Phase 1 results
+
+Rules from the phase 1 table are in `routing.penalty()` and `blind_penalty()`. The walking networks were rebuilt from the cached OSM responses (`walk_edges.parquet` gained `smoothness`, `width`, `island`; rows and slopes are identical to before). The Overpass query did not need to change: ways already come back with all their tags.
+
+| Cincinnati, 500 pairs | Phase 0 | Phase 1 |
+|---|---|---|
+| Routes found | 70.4% | 70.4% |
+| Median route (wheelchair) | 11,046 ft | 11,046 ft |
+| Mean detour over shortest | 1,270 ft | 1,300 ft |
+| Mean steep sections | 1.889 | 1.895 |
+
+The change is small because the tags are sparse: Cincinnati has 28 `wheelchair=no/limited` edges, 177 with a `smoothness` of bad or worse, and no edge where the incline tag fills a missing slope. Python and JavaScript agree on 300 random pairs in each city (`check_routing_parity`: 0 mismatches).
+
+Things found:
+1. **`width` looks unreliable in Cincinnati.** 2,265 edges (34 km, 194 ways, nearly all footways) say under 1.2 m, and most are exactly `1` or `0.5`. That pattern looks like a bulk edit, not measurements. The rule stays (it moved the typical route by about 30 ft) but phase 3 should compare these edges with the city sidewalk polygons and drop the rule where they disagree.
+2. **Feet in width tags** (`10 feet`, `20 feet`) are now read correctly.
+3. **`incline` tags are mostly `up`/`down`/`yes`** (1,049 of 1,115) and carry no size, so they are ignored.
+4. A `kerb=lowered` or `flush` discount (x0.9) applies on crossing edges only.
+
 ## Progress and to-do
 
 | Phase | Status | Notes |
 |---|---|---|
 | Plan written | Done 2026-11-29 | This file, D-110 |
 | 0 Cincinnati on, baseline | Done 2026-11-29 (on branch `routing/phase0-cincinnati-baseline`, not committed) | Cincinnati added to `ROUTING_REGIONS`; graph and pages rebuilt; `scripts/routing_regression.py` and baseline written; crash in `routing.route()` fixed; stale tests and `routing_usage.md` updated. Graph still needs `git add -f` to publish. Results below |
-| 1 OSM tags | To do | |
+| 1 OSM tags | Done 2026-11-29 (branch `routing/phase0-cincinnati-baseline`, not committed) | Rules in `routing.penalty()`; new edge columns `smoothness`, `width`, `island` (rebuilt from cache, no new download); 34 unit tests; regression shows no loss. Left for phase 9: `button_operated`, `lit` (words, need a wider flag field). Results below |
 | 2 Curb ramps | To do | |
 | 3 Sidewalks | To do | |
 | 4 Signals | To do | read `PUSHBUTTON_TYPE` values first |

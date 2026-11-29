@@ -23,7 +23,6 @@ import random
 import statistics
 import sys
 import time
-from pathlib import Path
 
 from atlas import routing
 from atlas.core import ROOT
@@ -53,7 +52,15 @@ def choose_pairs(region: str, n: int, seed: int) -> list[dict]:
         a, b = rnd.sample(pts, 2)
         dm = math.hypot((a[2] - b[2]) * math.cos(lat0) * 111320, (a[1] - b[1]) * 111320)
         if MIN_M <= dm <= MAX_M:
-            out.append({"from": [a[1], a[2]], "to": [b[1], b[2]], "from_name": a[0], "to_name": b[0], "straight_m": round(dm)})
+            out.append(
+                {
+                    "from": [a[1], a[2]],
+                    "to": [b[1], b[2]],
+                    "from_name": a[0],
+                    "to_name": b[0],
+                    "straight_m": round(dm),
+                }
+            )
     return out
 
 
@@ -102,7 +109,9 @@ def summarise(rows: list[dict]) -> dict:
         "not_reachable_reasons": why,
         "median_feet": med("feet"),
         "median_shortest_feet": med("shortest_feet"),
-        "mean_detour_feet": round(statistics.fmean(r["feet"] - r["shortest_feet"] for r in ok), 1) if ok else None,
+        "mean_detour_feet": round(statistics.fmean(r["feet"] - r["shortest_feet"] for r in ok), 1)
+        if ok
+        else None,
         "routes_avoiding_stairs": sum(r["stairs_avoided"] > 0 for r in ok),
         "mean_steep_sections": mean("steep"),
         "mean_raised_kerbs": mean("raised_kerbs"),
@@ -121,9 +130,7 @@ def measure(region: str, pairs: list[dict]) -> dict:
         "region": region,
         "seconds": round(time.time() - t0, 1),
         "summary": {p: summarise(per[p]) for p in PROFILES},
-        "pairs": [
-            {**pair, **{p: per[p][i] for p in PROFILES}} for i, pair in enumerate(pairs)
-        ],
+        "pairs": [{**pair, **{p: per[p][i] for p in PROFILES}} for i, pair in enumerate(pairs)],
     }
 
 
@@ -133,9 +140,14 @@ def compare(base: dict, new: dict) -> list[str]:
         b, n = base["summary"][p], new["summary"][p]
         drop = b["reachable_pct"] - n["reachable_pct"]
         if drop > MAX_DROP_PP:
-            bad.append(f"{p}: reachable pairs fell {drop:.2f} points ({b['reachable_pct']}% -> {n['reachable_pct']}%)")
+            bad.append(
+                f"{p}: reachable pairs fell {drop:.2f} points "
+                f"({b['reachable_pct']}% -> {n['reachable_pct']}%)"
+            )
         if b["median_feet"] and n["median_feet"] and n["median_feet"] > b["median_feet"] * (1 + MAX_LONGER):
-            bad.append(f"{p}: median route {b['median_feet']} -> {n['median_feet']} ft (over +{MAX_LONGER:.0%})")
+            bad.append(
+                f"{p}: median route {b['median_feet']} -> {n['median_feet']} ft (over +{MAX_LONGER:.0%})"
+            )
     return bad
 
 
@@ -161,7 +173,9 @@ def main() -> None:
         if not base_path.exists():
             sys.exit(f"no baseline at {base_path}; run with --save first")
         base = json.loads(base_path.read_text())
-        pairs = [{k: p[k] for k in ("from", "to", "from_name", "to_name", "straight_m")} for p in base["pairs"]]
+        pairs = [
+            {k: p[k] for k in ("from", "to", "from_name", "to_name", "straight_m")} for p in base["pairs"]
+        ]
     else:
         pairs = choose_pairs(a.region, a.pairs, a.seed)
 
