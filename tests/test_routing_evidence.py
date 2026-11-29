@@ -236,3 +236,69 @@ def test_sidewalk_coverage_finds_polygons_on_each_side():
         tree, np.array([40.0]), np.array([0.0]), np.array([0.0]), np.array([0.0]), 7, 4, 8
     )
     assert left[0] == 0.0 and right[0] == 1.0
+
+
+# ------------------------------------------------------------------------------- signals (phase 4)
+
+SG = {"cfg": {"upgrade_kinds": ["none", "marked"]}}
+
+
+def crossing_edge(kind=None, **kw):
+    return {"crossing": kind, "signals": None, "sound": None, "vibration": None, **kw}
+
+
+@pytest.mark.parametrize("kind", ["pedestrian_signals", "controlled"])
+def test_osm_signal_spellings_count_without_any_city_data(kind):
+    e = crossing_edge(kind)
+    routing._crossing_signals(e, None, None)
+    assert e["signals"] is True
+
+
+@pytest.mark.parametrize(
+    "kind,upgraded",
+    [(None, True), ("marked", True), ("uncontrolled", False), ("unmarked", False), ("zebra", False)],
+)
+def test_city_signal_point_upgrades_only_untagged_or_marked_crossings(kind, upgraded):
+    e = crossing_edge(kind)
+    routing._crossing_signals(e, False, SG)
+    assert (e["signals"] is True) == upgraded
+    assert e.get("signals_source") == ("city" if upgraded else None)
+
+
+def test_no_city_point_leaves_the_crossing_alone():
+    e = crossing_edge("marked")
+    routing._crossing_signals(e, None, SG)
+    assert e["signals"] is None
+
+
+def test_audible_city_button_sets_vibration_but_not_over_an_osm_value():
+    e = crossing_edge(None)
+    routing._crossing_signals(e, True, SG)
+    assert e["signals"] is True and e["vibration"] == "yes"
+    e = crossing_edge("traffic_signals", signals=True, sound="yes")
+    routing._crossing_signals(e, True, SG)
+    assert e["vibration"] is None  # already signalled: left as OSM has it
+
+
+def test_signal_evidence_matches_points_and_reads_audible_type(tmp_path, monkeypatch):
+    d = tmp_path / "r"
+    d.mkdir()
+    monkeypatch.setattr(ev, "PROCESSED", tmp_path)
+    pts = [shapely.Point(-84, 39), shapely.Point(-84 + 0.0005, 39)]  # second is about 43 m east
+    pd.DataFrame(
+        {"geometry": shapely.to_wkb(pts), "TYPE": ["Type C: Vibro-tactile and arrow", "None"]}
+    ).to_parquet(d / "src.entities.parquet")
+    cfg = {"source": "src", "radius_m": 15, "audible_field": "TYPE", "audible_contains": ["vibro"]}
+    nodes = pd.DataFrame(
+        {"node_id": [1, 2, 3, 4], "lon": [-84.0, -84.00003, -84.0003, -84.0005], "lat": [39.0] * 4}
+    )
+    edges = pd.DataFrame(
+        {
+            "u": [1, 3],
+            "v": [2, 4],
+            "highway": ["footway", "footway"],
+            "footway": ["crossing", "crossing"],
+        }
+    )
+    out = ev.signal_evidence("r", cfg, edges, nodes)
+    assert list(out.edge_row) == [0] and list(out.audible) == [True]  # edge 1 is over 30 m from any point

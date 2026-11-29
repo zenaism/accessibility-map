@@ -165,6 +165,21 @@ def blind_penalty(e: dict) -> float:
     return p * (0.9 if (_clean(e.get("island")) or "") == "yes" else 1.0)  # an island is a safe halfway stop
 
 
+def _crossing_signals(e: dict, city_audible: bool | None, sg: dict | None) -> None:
+    """Settle whether a crossing is signalised. OSM spellings first (pedestrian_signals and controlled mean
+    signals); then a city signal point within reach upgrades an OSM crossing that is untagged or only
+    `marked`. city_audible: None when no city point is near, else whether it is a vibrating or audible one."""
+    kind = (e.get("crossing") or "").lower()
+    if kind in ("pedestrian_signals", "controlled") and e.get("signals") is not True:
+        e["signals"] = True
+    if city_audible is None or e.get("signals") is True or (kind or "none") not in sg["cfg"]["upgrade_kinds"]:
+        return
+    e["signals"] = True
+    e["signals_source"] = "city"
+    if city_audible and not (_yes(e.get("sound")) or _yes(e.get("vibration"))):
+        e["vibration"] = "yes"
+
+
 def no_sidewalk_mapped(e: dict) -> bool:
     """A road with no sidewalk mapped beside it: OSM has none (or only marks it as separate) and the city's
     sidewalk polygons, where we have them, do not run beside it either."""
@@ -230,9 +245,9 @@ def network(region: str):
     ends = routing_evidence.kerb_end_nodes(edges, ROADS) if ev else set()
     kerb_of = dict(zip(nodes.node_id, nodes.kerb.where(nodes.kerb.notna(), None), strict=True))
     ramps = ev["ramps"].to_dict("index") if ev else {}
-    sw = routing_evidence.load_sidewalks(
-        region, len(edges)
-    )  # city sidewalk polygons, when the region has them
+    # city sidewalk polygons and signal points, when the region has them
+    sw = routing_evidence.load_sidewalks(region, len(edges))
+    sg = routing_evidence.load_signals(region, len(edges))
     g = nx.Graph()
     for row, e in enumerate(edges.to_dict("records")):
         e["raised_kerb"] = e["u"] in raised or e["v"] in raised
@@ -255,6 +270,8 @@ def network(region: str):
             # a detectable warning on the ramp (the value may be a numpy bool, hence `in`)
             if e["tactile"] is not True and any(x and x.get("ramp_tactile") in (True,) for x in r):
                 e["tactile"] = True
+        if is_crossing(e):
+            _crossing_signals(e, sg["audible"].get(row) if sg else None, sg)
         if sw and row in sw["state"]:  # a road edge with a city verdict
             e["sidewalk_city"] = sw["state"][row]
             e["sidewalk_factor"] = sidewalk_factor(

@@ -39,3 +39,19 @@ sidewalks:
       hole_m: 150           # no polygon within this distance of the edge = the layer has a hole here: unknown
       narrow_width_m: 1.2   # an OSM width tag below this is checked against the polygons
       wide_city_width_m: 1.5  # the city polygons beside the path average at least this wide: the tag is ignored
+
+signals:
+  # City signal points (heads or pushbuttons) near a crossing confirm that it is signalised. Only OSM crossings that
+  # do not already say otherwise are upgraded: a head beside a mid-block `uncontrolled` or `unmarked` crossing usually
+  # belongs to the next intersection. 'none' = the crossing has no crossing=* tag.
+  regions:
+    cincinnati:
+      source: cagis_traffic_signals       # a point per signal head, no audible information
+      radius_m: 15                        # crossing midpoint to head (89% of OSM-signalled crossings have one this near)
+      upgrade_kinds: [none, marked]
+    dc:
+      source: dc_ada_audible_signals      # a point per pushbutton
+      radius_m: 15
+      upgrade_kinds: [none, marked]
+      audible_field: PUSHBUTTON_TYPE      # a value containing one of these means a vibrating or audible button
+      audible_contains: [vibro, audible]

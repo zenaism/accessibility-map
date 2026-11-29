@@ -19,6 +19,13 @@ Status is one of: accepted, proposed (not yet approved), superseded.
 
 ---
 
+### D-119: City signal points confirm a signalised crossing only where OSM has no better information (2026-11-29, accepted)
+**Decision:** a city signal point within 15 m of a crossing's midpoint marks the crossing as signalised when the crossing has no `crossing` tag or is tagged `marked`. A point near an `uncontrolled`, `unmarked` or `zebra` crossing is ignored. OSM `pedestrian_signals` and `controlled` count as signalised on their own. A DC pushbutton whose type says "vibro" or "audible" also sets `vibration=yes`. Cincinnati's audible information stays OSM-only.
+**Why:** city heads are placed per approach at an intersection, so a head near a mid-block crossing mostly belongs to the next intersection (388 of 582 near-matches were `uncontrolled`). 89% of OSM-signalled crossings have a head within 15 m, so the layer is reliable where it applies. Guessing audible from a signal head would tell a blind traveller a signal talks when nothing says so.
+**Alternatives:** upgrade every crossing near a head (wrong at mid-block crossings); a 25 m radius (little gain, more false matches); treat a signal as audible in Cincinnati (no source says so).
+**Costs / revisit if:** the gain is small (123 of 11,731 crossings); the audible gap is the real limit, and only a data source or visitor reports can close it. Revisit when open 311 audible-signal reports exist (phase 6).
+**Basis:** owner request (use the city signal data), measured on real data.
+
 ### D-114: The city's sidewalk polygons decide the "no sidewalk" price of a road, and overrule suspicious width tags (2026-11-29, accepted)
 **Decision:** a road edge with no OSM sidewalk tag costs x1.0 when city sidewalk polygons run beside it (7 m either side, 4 m radius, at least half the samples), x2.5 when none do and the layer has data nearby (only on roads where sidewalks are expected), and the old x1.4 when the layer has a hole. OSM `sidewalk=no` with a city sidewalk beside it drops from x3 to x1.4. An OSM width tag under 1.2 m is ignored where the city polygons beside that path are 1.5 m wide or more.
 **Why:** 89% of Cincinnati's road edges carry no sidewalk tag, so every one was priced as an unknown. The polygons find a sidewalk for 91% of the roads OSM tags with one, which gives an automatic accuracy check (no hand review). The same polygons show that 642 of 1,598 "narrow" width tags are probably a bulk edit.

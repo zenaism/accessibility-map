@@ -1,4 +1,4 @@
-"""City data the walking router uses besides OpenStreetMap (docs/routing_data_plan.md, phases 2 and 3).
+"""City data the walking router uses besides OpenStreetMap (docs/routing_data_plan.md, phases 2 to 4).
 
 build(region) matches each KERB END of a crossing (a crossing node that also touches a footway or path) to the
 region's curb-ramp inventory and writes, in data/processed/<region>/:
@@ -10,6 +10,10 @@ build_sidewalks(region) does the same for ROAD edges and the city sidewalk polyg
   walk_sidewalks.parquet  edge_row (position in walk_edges.parquet), sw_city (both / one / none / unknown),
                           cover_l, cover_r, city_width_m (only footways whose OSM width tag looks too narrow)
   walk_sidewalks.json     what was used and the numbers
+
+build_signals(region) marks crossings that have a city signal point near them:
+  walk_signals.parquet    edge_row, signal, audible
+  walk_signals.json
 
 routing.network() reads these files; with no config for the region (Oxford) nothing changes.
 Only the sources whose trust tier is A or B are used (config/trust.yaml; B counts at half strength).
@@ -32,6 +36,7 @@ from shapely.strtree import STRtree
 from .core import PROCESSED, ROOT, config, log, now
 
 M_PER_DEG = 111_320
+LAYERS = ("curb_ramps", "sidewalks", "signals")
 
 
 def layer_config(region: str, layer: str = "curb_ramps") -> dict | None:
@@ -304,18 +309,95 @@ def load_sidewalks(region: str, n_edges: int) -> dict | None:
     }
 
 
+# ------------------------------------------------------------------------------------------------- signals
+
+
+def signal_evidence(region: str, cfg: dict, edges: pd.DataFrame, nodes: pd.DataFrame) -> pd.DataFrame:
+    """Row per crossing edge that has a city signal point within radius_m of its midpoint."""
+    ent = pd.read_parquet(PROCESSED / region / f"{cfg['source']}.entities.parquet")
+    lat0 = math.radians(nodes.lat.mean())
+    pts = _xy(shapely.from_wkb(ent.geometry.values), lat0)
+    tree = STRtree(pts)
+    x = (nodes.set_index("node_id").lon * math.cos(lat0) * M_PER_DEG).to_dict()
+    y = (nodes.set_index("node_id").lat * M_PER_DEG).to_dict()
+    cr = edges[(edges.footway == "crossing") | (edges.highway == "crossing")]
+    mid = shapely.points(((cr.u.map(x) + cr.v.map(x)) / 2).values, ((cr.u.map(y) + cr.v.map(y)) / 2).values)
+    qi, ti = tree.query(mid, predicate="dwithin", distance=cfg["radius_m"])
+    field, words = cfg.get("audible_field"), [w.lower() for w in cfg.get("audible_contains", [])]
+    audible = np.zeros(len(cr), bool)
+    if field and field in ent:
+        vals = ent[field].astype(str).str.lower().values
+        for i, t in zip(qi, ti, strict=True):
+            audible[i] |= any(w in vals[t] for w in words)
+    hit = np.zeros(len(cr), bool)
+    hit[np.unique(qi)] = True
+    return pd.DataFrame(
+        {"edge_row": cr.index.values[hit], "signal": True, "audible": audible[hit]}
+    ).reset_index(drop=True)
+
+
+def build_signals(region: str, out_dir: Path | None = None) -> dict | None:
+    out = out_dir or PROCESSED / region
+    meta_path, data_path = out / "walk_signals.json", out / "walk_signals.parquet"
+    cfg = layer_config(region, "signals")
+    tier = trust_tier(region, cfg["source"]) if cfg else None
+    if not cfg or not strength(tier) or not (out / f"{cfg['source']}.entities.parquet").exists():
+        for p in (meta_path, data_path):
+            p.unlink(missing_ok=True)
+        if cfg:
+            log.warning("[%s] signals not used: source %s tier %s", region, cfg["source"], tier)
+        return None
+    edges = pd.read_parquet(out / "walk_edges.parquet")
+    nodes = pd.read_parquet(out / "walk_nodes.parquet")
+    ev = signal_evidence(region, cfg, edges, nodes)
+    ev.to_parquet(data_path, index=False)
+    kinds = edges.crossing.reindex(ev.edge_row).fillna("none").value_counts().to_dict()
+    info = {
+        "built": now(),
+        "source": cfg["source"],
+        "tier": tier,
+        "edges_in_file": len(edges),
+        "crossing_edges": int(((edges.footway == "crossing") | (edges.highway == "crossing")).sum()),
+        "with_city_signal": len(ev),
+        "audible": int(ev.audible.sum()),
+        "osm_kind_of_those": kinds,
+        "radius_m": cfg["radius_m"],
+    }
+    meta_path.write_text(json.dumps(info, indent=1))
+    log.info("[%s] signals: %s", region, info)
+    return info
+
+
+def load_signals(region: str, n_edges: int) -> dict | None:
+    """{"cfg", "tier", "audible": {edge_row: bool}} or None (None too when built for other walk_edges)."""
+    p = PROCESSED / region / "walk_signals.json"
+    cfg = layer_config(region, "signals")
+    if not cfg or not p.exists() or not (PROCESSED / region / "walk_signals.parquet").exists():
+        return None
+    info = json.loads(p.read_text())
+    if info["edges_in_file"] != n_edges:
+        log.warning("[%s] walk_signals is stale; ignored", region)
+        return None
+    df = pd.read_parquet(PROCESSED / region / "walk_signals.parquet")
+    audible = dict(zip(df.edge_row, df.audible, strict=True))
+    return {"cfg": cfg, "tier": info["tier"], "info": info, "audible": audible}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--region")
     ap.add_argument("--all", action="store_true", help="every region with a curb-ramp config")
     a = ap.parse_args()
     regions = (
-        list(config("routing_evidence")["curb_ramps"]["regions"]) if a.all else [a.region or "cincinnati"]
+        sorted({r for lay in LAYERS for r in config("routing_evidence")[lay]["regions"]})
+        if a.all
+        else [a.region or "cincinnati"]
     )
     for r in regions:
         if (PROCESSED / r / "walk_edges.parquet").exists():
             print(r, json.dumps(build(r), indent=1))
             print(r, json.dumps(build_sidewalks(r), indent=1))
+            print(r, json.dumps(build_signals(r), indent=1))
         else:
             print(r, "has no walking network yet")
 

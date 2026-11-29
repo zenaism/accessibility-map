@@ -1,6 +1,6 @@
 # Routing with city data: implementation plan
 
-**Status:** phases 0 to 3 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
+**Status:** phases 0 to 4 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
 **Goal:** make the walking router use everything we already collect that affects a wheelchair or blind traveller's route, not only OpenStreetMap (OSM) tags and one elevation model. Cost stays $0 and nothing is checked by hand (trust is scored automatically, see [system_overview.md](system_overview.md) section 4).
 
 How routing works today: [routing_usage.md](routing_usage.md). Code: `src/atlas/routing.py` (rules), `export_routing.py` (graph file), `web/routing.js` (search), `web/directions.js` (wording), `web/map/nav.js` (live navigation).
@@ -433,6 +433,25 @@ In the 500-pair regression run (against the phase 0 baseline) the road-without-s
 
 Not done (optional step in the original plan): using city sidewalk polygons as walkable edges where OSM has no sidewalk line. The regression shows no pairs cut off by it (reachable pairs did not change), so it stays off the list unless phase 5 or a later run says otherwise.
 
+## Phase 4 results (signals)
+
+Built as planned (`routing_evidence.build_signals`, `routing._crossing_signals`), with these differences from the first draft:
+- **Radius 15 m, not 25 m.** 89% of OSM-signalled Cincinnati crossings (3,005 of 3,552) have a city signal head within 15 m of their midpoint; 25 m added little (3,164) and more false matches.
+- **Only some crossings can be upgraded.** City heads sit beside intersections, so a head near a mid-block `uncontrolled` crossing (388 of the 582 matches) or an `unmarked` one (75) is not evidence that the crossing has a signal. Only crossings with no `crossing` tag or tagged `marked` are upgraded (`upgrade_kinds` in `config/routing_evidence.yaml`).
+- **OSM spellings fixed.** `crossing=pedestrian_signals` (44 edges) and `controlled` (17) were not counted as signalled. They are now, with or without city data.
+- **No audible information in Cincinnati.** The CAGIS signal layer has no sound field, so audible stays OSM-only (12 `sound=yes`, 2 `walk`). The words keep saying "no audible signal mapped". All 132 audible-signal 311 reports are closed, so there is nothing to clear; open ones are handled in phase 6.
+- **DC is ready but untested on real data.** The DC pushbutton layer has `Type C: ... Vibro-tactile and arrow` (961), `Type B` and `Type A` (non-compliant, 505) and `None` (6,247). The config marks a pushbutton whose type contains "vibro" or "audible" as vibrating, which sets `vibration=yes` on the crossing. Unit-tested with fixtures; DC has no walking network yet.
+
+| Cincinnati, 352 routable pairs | Without phase 4 | With |
+|---|---|---|
+| Crossing edges marked signalled | 3,552 | 3,675 (+123: 73 from city heads, 50 from OSM spellings) |
+| Mean signalled crossings per wheelchair route | 5.78 | 5.86 |
+| Mean unmarked or unknown crossings, wheelchair | 3.11 | 3.07 |
+| Blind routes | | almost unchanged (3.41 to 3.45 signalled) |
+| Reachable pairs, median route | 70.4%, 11,243 ft | unchanged |
+
+The gain is small because OSM already tags signals well here. Signals do not change the wheelchair price, so these routes are the same; only the wording ("Cross at the traffic signal") and the blind profile move. Oxford's golden routes were regenerated because it has `pedestrian_signals` crossings too.
+
 ## Progress and to-do
 
 | Phase | Status | Notes |
@@ -442,7 +461,7 @@ Not done (optional step in the original plan): using city sidewalk polygons as w
 | 1 OSM tags | Done 2026-11-29 (branch `routing/phase0-cincinnati-baseline`, not committed) | Rules in `routing.penalty()`; new edge columns `smoothness`, `width`, `island` (rebuilt from cache, no new download); 34 unit tests; regression shows no loss. Left for phase 9: `button_operated`, `lit` (words, need a wider flag field). Results below |
 | 2 Curb ramps | Done 2026-11-29 | `config/routing_evidence.yaml`, `src/atlas/routing_evidence.py`, `routing.network()`; results below. The DC code path is written and unit-tested but DC has no walking network yet |
 | 3 Sidewalks | Done 2026-11-29 | `routing_evidence.build_sidewalks`, `sidewalk_factor`, width cross-check; results above. Sidewalk-only walkable edges not built (not needed so far) |
-| 4 Signals | To do | read `PUSHBUTTON_TYPE` values first |
+| 4 Signals | Done 2026-11-29 | `build_signals`, `_crossing_signals`; results above. `PUSHBUTTON_TYPE` values read; 311 audible reports are all closed |
 | 5 Stairs and barriers | To do | read DC `ASSET_TYPE` values first |
 | 6 311 hazards | To do | |
 | 7 Second DEM | To do | |

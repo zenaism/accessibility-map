@@ -115,6 +115,7 @@ def build(region: str) -> dict:
 def write(region: str, out_dir: Path = OUT_DIR) -> dict:
     routing_evidence.build(region)  # city evidence first: routing.network() reads it
     routing_evidence.build_sidewalks(region)
+    routing_evidence.build_signals(region)
     out_dir.mkdir(parents=True, exist_ok=True)
     data = build(region)
     raw = json.dumps(data, separators=(",", ":"), allow_nan=False).encode()

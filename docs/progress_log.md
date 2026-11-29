@@ -10,6 +10,7 @@ The maps are live: [Cincinnati](https://zenaism.github.io/accessibility-map/data
 
 | Date | What | Where |
 | --- | --- | --- |
+| 2026-11-29 | **Routing plan, phase 4**: city signal points confirm signalised crossings (15 m, only untagged or `marked` ones), and OSM `pedestrian_signals` / `controlled` now count: 123 more Cincinnati crossings signalled (3,552 to 3,675); little change to routes. | [routing_data_plan.md](routing_data_plan.md) |
 | 2026-11-29 | **Routing plan, phase 3**: Cincinnati's 220,792 city sidewalk polygons now decide whether a road with no OSM sidewalk tag has one beside it (found for 91% of roads OSM tags with sidewalks). Road with no sidewalk per route fell 74 m to 61 m; 642 suspicious OSM width tags are ignored. | [routing_data_plan.md](routing_data_plan.md) |
 | 2026-11-29 | **Routing plan, phase 2**: Cincinnati's 14,970 city curb ramps now price every crossing end (`routing_evidence.py`, `config/routing_evidence.yaml`): 81% of kerb ends have a ramp, 90% agree with OSM; 152 of 352 test routes changed and crossing ends with no ramp on file fell 37% for no extra length. | [routing_data_plan.md](routing_data_plan.md) |
 | 2026-11-29 | **Routing plan, phase 1**: OSM tags already downloaded now count (`wheelchair`, `smoothness`, `width`, `incline`, `kerb=lowered` at crossings, `crossing:island` for blind routes). New edge columns, 34 unit tests, no regression, Python and JavaScript agree. | [routing_data_plan.md](routing_data_plan.md) |
