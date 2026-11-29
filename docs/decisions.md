@@ -789,3 +789,31 @@ Basis: recorded (user choice 2026-11-20; web search results).
 **Alternatives:** keep the panel view; a modal sheet.
 **Costs / revisit if:** route-line and your-location samples are no longer in the legend; add them back if people ask.
 **Basis:** owner request.
+
+### D-109: One command per city: `./crawler <city>` (2026-11-29)
+**Decision:** `./crawler oxford` (or `crawler oxford` after `pip install -e .`) fetches every no-credential source for that city, writes a log to `data/logs/<city>/<time>.log` (including the web crawler's own output), and prints a per-source summary. `crawler list` shows cities; `--only`, `--skip`, `--dry-run` narrow a run. Code: `src/atlas/city.py`.
+**Why:** `atlas fetch all --region oxford` is hard to remember and leaves no log; anyone should be able to run a city.
+**Alternatives:** document the old command only; a Makefile target per city.
+**Costs / revisit if:** it runs sources one after another (same as `atlas fetch`); failed sources do not stop the run but make the exit code 1. Add parallelism if a city takes too long.
+**Basis:** owner request.
+
+### D-110: A city's map page is one line in regions.yaml (2026-11-29)
+**Decision:** `map: true` in `config/regions.yaml` makes the map build produce a page, GeoJSON, text pages and switcher entry for that city. `export_map.py` loops over `regions.map_regions()` instead of the literal `("cincinnati", "oxford")`. Dayton is switched on as the test city. Curated exact-name matching (place matches, TrailLink trails) runs only for `tier: full` cities (`regions.curated_regions()`).
+**Why:** adding a city meant editing six places in `export_map.py`. Without the curated-only rule, Dayton's OSM trails matched TrailLink names meant for Cincinnati and silently changed Cincinnati's map (caught by comparing output before and after).
+**Alternatives:** a per-city HTML template (the pages already render from shared code); a per-city map writer (the combined build takes about 30 s).
+**Costs / revisit if:** layers with no data for a city (transit stops, slope) are omitted, so a new city has fewer "getting there" lines; the combined build slows as cities are added. `RATING_REGIONS` and `ROUTING_REGIONS` stay code lists (owner decision on ratings, graphs are committed files).
+**Basis:** owner request; Cincinnati and Oxford GeoJSON verified byte-identical before and after.
+
+### D-111: Text-only place pages removed (2026-11-29)
+**Decision:** the plain HTML page per place, the A–Z index and the accessible-shows list under `data/map/places/` are no longer generated or committed; `place_pages.py`, the "Text-only page" buttons and the "All places A–Z" links are gone. The assistant's place link now points to the map (`<city>.html#place=<id>`).
+**Why:** owner request: not needed. They also doubled the files per city (659 committed pages) every time a city is added.
+**Alternatives:** keep them for Cincinnati and Oxford only (offered, owner chose to remove everywhere).
+**Costs / revisit if:** one fewer no-JavaScript fallback for screen-reader users (the map itself is built for them, but untested: see the README row on user testing); shared place links now open the map instead of a static page.
+**Basis:** owner decision.
+
+### D-112: `crawler add "<City, State>"` registers, fetches and maps a new city (2026-11-29)
+**Decision:** one command finds the city's OSM boundary (the first result with admin level 6 to 8), writes the full `config/regions.yaml` entry (`tier: limited`, centre, bbox, zoom, `map: false`), adds the city to every source that already serves all the other limited cities (osm, overture_places, osm_destinations, osm_entrances), fetches them, and only then sets `map: true` and builds the map page. If the three place layers did not arrive, the map stays off and the run exits 1.
+**Why:** adding Baltimore took hand-editing two config files; `map: true` before the data exists would make the shared map build fail for every city.
+**Alternatives:** `map: true` from the start (breaks the combined build while the data is missing); ask the user to pick among search results (the first administrative result matched for Springfield and Columbus, Ohio, and the chosen relation is printed).
+**Costs / revisit if:** a name like "Springfield" without a state can pick the wrong one: always give the state. New cities are `limited` (places only); promoting one to `full` still needs curated place matches.
+**Basis:** owner request; unit tests for the config edits, search checked for two cities, the full command not run (it changes config and fetches a whole city).

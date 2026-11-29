@@ -95,14 +95,49 @@ def add(key: str, name: str, relation: int, buffer_km: float = 15, note: str = "
     if not MIN_KM2 <= info["area_km2"] <= MAX_KM2:
         raise ValueError(f"boundary area {info['area_km2']} km2 is implausible for a city: wrong relation?")
     comment = f"   # {note}" if note else ""
+    west, south, east, north = info["bbox"]
+    zoom = 13 if info["area_km2"] < 60 else 12 if info["area_km2"] < 600 else 11
     block = (
-        f"{key}:\n  name: {name}\n  osm_relation: {relation}{comment}\n  buffer_km: {buffer_km}\n"
+        f"{key}:\n  name: {name}\n  short: {name.split(',')[0].strip()}\n  tier: limited\n"
+        f"  map: false   # `crawler add` switches this on after the first fetch\n"
+        f"  osm_relation: {relation}{comment}\n  buffer_km: {buffer_km}\n"
+        f"  center: [{info['lat']}, {info['lon']}]\n  bbox: [{south}, {west}, {north}, {east}]\n"
+        f"  zoom: {zoom}\n"
         f"  # area {info['area_km2']} km2; UTM zone EPSG:{utm_epsg(info['lon'], info['lat'])}\n"
     )
     text = FILE.read_text()
     FILE.write_text(text.rstrip("\n") + "\n" + block)
     config.cache_clear()
     return info
+
+
+def set_map(key: str, on: bool) -> None:
+    """Switch `map:` for one region in config/regions.yaml (text edit, so comments stay)."""
+    text = FILE.read_text()
+    out, inside, done = [], False, False
+    for line in text.splitlines():
+        if re.match(r"^[a-z][a-z0-9_]*:\s*$", line):
+            inside = line.rstrip(": \t") == key
+        if inside and not done and re.match(r"^  map:", line):
+            line = f"  map: {'true' if on else 'false'}"
+            done = True
+        out.append(line)
+    if not done:
+        raise ValueError(f"region {key!r} has no map: line")
+    FILE.write_text("\n".join(out) + "\n")
+    config.cache_clear()
+
+
+def map_regions() -> list[str]:
+    """Regions that get a detailed map page: `map: true` in config/regions.yaml, in file order."""
+    return [k for k, r in config("regions").items() if r.get("map")]
+
+
+def curated_regions() -> list[str]:
+    """Map regions with hand-made matching (place_matches.yaml, TrailLink lists): `tier: full`.
+
+    Curated names are matched exactly, so they must never be matched against another city's places."""
+    return [k for k in map_regions() if config("regions")[k].get("tier") == "full"]
 
 
 # ---- region catalog: what the app's city switcher shows, built from config + the files that exist ----

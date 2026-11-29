@@ -36,10 +36,10 @@
   "expected": "dc"
  },
  {
-  "label": "Baltimore (hidden)",
+  "label": "Baltimore",
   "lat": 39.2904,
   "lon": -76.6122,
-  "expected": null
+  "expected": "baltimore"
  },
  {
   "label": "Middle of the Atlantic",

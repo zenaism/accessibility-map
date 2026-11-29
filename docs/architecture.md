@@ -207,6 +207,27 @@ sequenceDiagram
   Rel-->>You: "What can the assistant answer here" report
 ```
 
+### 7b. Adding a city's map page (2026-11-29)
+
+A city gets a detailed map page by one line in `config/regions.yaml`: `map: true`. `crawler add "City, State"` does the whole registration, fetch and switch-on (D-112). The map build
+(`export_map.write`) loops over those cities; nothing in the code names a city any more.
+
+```mermaid
+flowchart LR
+  A["./crawler dayton<br/>fetch every source, log the run"] --> B["data/processed/dayton/*"]
+  C["regions.yaml<br/>map: true"] --> D["export_map.write()<br/>loops over map: true cities"]
+  B --> D
+  D --> E["dayton.html, dayton_atlas.geojson,<br/>places/dayton/*, city switcher entry"]
+  F["tier: full<br/>(curated place and trail matches)"] -.-> D
+```
+
+What a new city gets from open data alone: places (OSM + Overture), restrooms, entrances and tagged places,
+and "getting there" lines for whatever it has. A layer that has no data for the city (transit stops, slope)
+is left out and is **never** reported as "none nearby" (pages carry `transit_data: false`).
+Curated matching (`place_matches.yaml`, TrailLink lists) runs only for `tier: full` cities, because exact
+names would otherwise match another city's places. Directions (`ROUTING_REGIONS`) and ratings
+(`RATING_REGIONS`, tied to `supabase/ratings.sql`) stay explicit code lists, by owner decision.
+
 ## 8. Review states for a source
 
 ```mermaid

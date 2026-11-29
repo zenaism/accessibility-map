@@ -1,0 +1,5 @@
+#!/bin/bash
+# Fetch all the data for one city:   ./crawler oxford     (./crawler list shows the cities)
+cd "$(dirname "$0")" || exit 1
+if [ ! -x .venv/bin/python ]; then echo "First run: make setup"; exit 1; fi
+exec .venv/bin/python -m atlas.city "$@"

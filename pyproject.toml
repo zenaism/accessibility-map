@@ -21,6 +21,7 @@ dev = ["pytest", "ruff"]
 
 [project.scripts]
 atlas = "atlas.cli:main"
+crawler = "atlas.city:main"
 
 [build-system]
 requires = ["setuptools>=68"]

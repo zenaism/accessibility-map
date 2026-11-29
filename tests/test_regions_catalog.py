@@ -23,10 +23,9 @@ def by_id(cat):
 
 
 def test_order_keys_and_hidden(cat):
-    assert [r["id"] for r in cat] == ["cincinnati", "oxford", "dc", "dayton"]
+    assert [r["id"] for r in cat] == ["cincinnati", "oxford", "dc", "dayton", "baltimore"]
     assert all(set(r) == KEYS for r in cat)
-    assert "baltimore" not in by_id(cat)  # no cards: hidden
-    assert [r["tier"] for r in cat] == ["full", "full", "limited", "limited"]
+    assert [r["tier"] for r in cat] == ["full", "full", "limited", "limited", "limited"]  # a region with no cards is hidden
 
 
 def test_coverage_words(cat):
@@ -54,7 +53,7 @@ def test_notice(cat):
     )
     assert regions.notice("dayton") == "Places only. Ratings not open yet. Routes are not available yet."
     assert regions.notice("oxford") == ""
-    assert regions.notice("baltimore") == ""
+    assert regions.notice("baltimore") == "Places only. Ratings not open yet. Routes are not available yet."
 
 
 def test_counts_and_detail(cat):
@@ -95,7 +94,7 @@ def test_center_inside_bbox_and_city_sized():
         (39.9612, -82.9988, None),  # Columbus
         (39.7589, -84.1916, "dayton"),
         (38.8977, -77.0365, "dc"),
-        (39.2904, -76.6122, None),  # Baltimore is hidden
+        (39.2904, -76.6122, "baltimore"),
     ],
 )
 def test_closest(cat, lat, lon, expected):
