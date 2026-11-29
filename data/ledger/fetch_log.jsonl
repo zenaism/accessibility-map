@@ -14,3 +14,16 @@
 {"source": "osm_entrances", "region": "dayton", "type": "osm_entrances", "url": "", "started": "2026-11-16T05:15:13+00:00", "status": "ok", "seconds": 33.9}
 {"source": "overture_places", "region": "dayton", "type": "overture", "url": "", "started": "2026-11-16T05:15:48+00:00", "status": "ok", "seconds": 4.8}
 {"source": "web_venues_cincinnati", "region": "cincinnati", "type": "web", "url": "", "started": "2026-11-19T20:08:10+00:00", "status": "ok", "seconds": 25.0}
+{"source": "osm", "region": "baltimore", "type": "overpass", "url": "", "started": "2026-11-29T16:52:02+00:00", "status": "error", "error": "RuntimeError: HTTP 406 for https://overpass-api.de/api/interpreter", "seconds": 0.5}
+{"source": "overture_places", "region": "baltimore", "type": "overture", "url": "", "started": "2026-11-29T16:52:02+00:00", "status": "ok", "seconds": 7.1}
+{"source": "osm_destinations", "region": "baltimore", "type": "osm_destinations", "url": "", "started": "2026-11-29T16:52:09+00:00", "status": "error", "error": "RuntimeError: HTTP 406 for https://overpass-api.de/api/interpreter", "seconds": 0.1}
+{"source": "osm_entrances", "region": "baltimore", "type": "osm_entrances", "url": "", "started": "2026-11-29T16:52:10+00:00", "status": "error", "error": "RuntimeError: HTTP 406 for https://overpass-api.de/api/interpreter", "seconds": 0.1}
+{"source": "events_ical_oxford", "region": "oxford", "type": "events_ical", "url": "", "started": "2026-11-29T17:00:22+00:00", "status": "ok", "seconds": 0.4}
+{"source": "events_ical_oxford", "region": "oxford", "type": "events_ical", "url": "", "started": "2026-11-29T17:46:45+00:00", "status": "ok", "seconds": 0.4}
+{"source": "osm", "region": "baltimore", "type": "overpass", "url": "", "started": "2026-11-29T17:57:46+00:00", "status": "ok", "seconds": 1793.9}
+{"source": "overture_places", "region": "baltimore", "type": "overture", "url": "", "started": "2026-11-29T18:27:39+00:00", "status": "ok", "seconds": 0.9}
+{"source": "osm_destinations", "region": "baltimore", "type": "osm_destinations", "url": "", "started": "2026-11-29T18:27:40+00:00", "status": "error", "error": "HTTPError: HTTP 504", "seconds": 1293.2}
+{"source": "osm", "region": "dayton", "type": "overpass", "url": "", "started": "2026-11-29T18:55:50+00:00", "status": "ok", "seconds": 0.4}
+{"source": "events_ical_oxford", "region": "oxford", "type": "events_ical", "url": "", "started": "2026-11-29T18:55:53+00:00", "status": "ok", "seconds": 0.4}
+{"source": "osm_destinations", "region": "baltimore", "type": "osm_destinations", "url": "", "started": "2026-11-29T19:06:36+00:00", "status": "ok", "seconds": 112.0}
+{"source": "osm_entrances", "region": "baltimore", "type": "osm_entrances", "url": "", "started": "2026-11-29T19:08:56+00:00", "status": "ok", "seconds": 19.0}

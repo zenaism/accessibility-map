@@ -44,7 +44,7 @@
 "Fact 4": "Notice: yes (Miami Student, Nov 2019: stage stairs unmarked, railing on one side only (low vision))",
 "Fact 5": "Accessible entrance: yes (1 yes, 0 limited, 1 no of 2 mapped entrances)",
 "Fact 6": "Accessible entrance: yes (marked as an ADA accessible entrance on the Miami University parking map, June 2023)",
-"Upcoming events": "8: 2026-11-19 Miami University Jazz Ensemble Concert; 2026-11-21 Playing Together: Music and Sports at Miami, Symphony Orchestra; 2026-12-02 The Light of Hope Returning",
+"Upcoming events": "6: 2026-12-02 The Light of Hope Returning; 2026-12-04 \"Lost and Found\": Miami University Wind Ensemble; 2026-12-05 Miami University Brass Division Holiday Concert",
 "Source": "https://www.miamioh.edu/cca/performing-arts-series/visit-us/index.html",
 "marker-color": "#E69F00",
 "marker-symbol": "building",
@@ -92,7 +92,6 @@
 "Fact 2": "ASL: yes (interpreters or captioning for university events on request)",
 "Fact 3": "Accessible entrance: yes (6 yes, 0 limited, 0 no of 6 mapped entrances)",
 "Fact 4": "Accessible entrance: yes (marked as an ADA accessible entrance on the Miami University parking map, June 2023)",
-"Upcoming events": "1: 2026-11-17 Thane Maynard \"A World Worth Saving: Lessons from a Lifetime in Wildlife Conservation\"",
 "Source": "https://miamioh.edu/student-life/armstrong-student-center/about/offices/index.html",
 "marker-color": "#E69F00",
 "marker-symbol": "building",
@@ -818,7 +817,6 @@
 "Accessibility": "Partly accessible",
 "Fact 1": "Accessible entrance: yes (2 yes, 0 limited, 0 no of 2 mapped entrances)",
 "Fact 2": "Accessible entrance: yes (marked as an ADA accessible entrance on the Miami University parking map, June 2023)",
-"Upcoming events": "1: 2026-11-18 Intention, Identity, and Impact: International Experiences in a New Light Panel and Contest Announcements!",
 "Source": "https://www.openstreetmap.org/way/182453492",
 "marker-color": "#E69F00",
 "marker-symbol": "building",
@@ -1104,7 +1102,6 @@
 "Accessibility": "Partly accessible",
 "Fact 1": "Accessible entrance: yes (1 yes, 0 limited, 0 no of 1 mapped entrances)",
 "Fact 2": "Accessible entrance: yes (marked as an ADA accessible entrance on the Miami University parking map, June 2023)",
-"Upcoming events": "1: 2026-11-19 Artist Talk: Mark Dion: Adventures in Art Explorations and The Acorn Club",
 "Source": "https://www.openstreetmap.org/way/183700455",
 "marker-color": "#E69F00",
 "marker-symbol": "building",
@@ -1251,7 +1248,7 @@
 "Accessibility": "Partly accessible",
 "Fact 1": "Accessible entrance: yes (1 yes, 0 limited, 0 no of 1 mapped entrances)",
 "Fact 2": "Accessible entrance: yes (marked as an ADA accessible entrance on the Miami University parking map, June 2023)",
-"Upcoming events": "3: 2026-11-17 OLEA Residency Concert; 2026-12-05 Candlelit Voices; 2026-12-05 Candlelit Voices",
+"Upcoming events": "2: 2026-12-05 Candlelit Voices; 2026-12-05 Candlelit Voices",
 "Source": "https://www.openstreetmap.org/way/183831889",
 "marker-color": "#E69F00",
 "marker-symbol": "building",
@@ -1294,7 +1291,6 @@
 "Accessibility": "Partly accessible",
 "Fact 1": "Accessible entrance: yes (2 yes, 0 limited, 0 no of 2 mapped entrances)",
 "Fact 2": "Accessible entrance: yes (marked as an ADA accessible entrance on the Miami University parking map, June 2023)",
-"Upcoming events": "1: 2026-11-13 Are We Facing the End of Writing Instruction? Exploring Your Goals for Teaching With Writing",
 "Source": "https://www.openstreetmap.org/way/183831904",
 "marker-color": "#E69F00",
 "marker-symbol": "building",
@@ -1316,7 +1312,6 @@
 "Accessibility": "Partly accessible",
 "Fact 1": "Accessible entrance: yes (2 yes, 0 limited, 2 no of 4 mapped entrances)",
 "Fact 2": "Accessible entrance: yes (marked as an ADA accessible entrance on the Miami University parking map, June 2023)",
-"Upcoming events": "1: 2026-11-13 From the Diving Board to the World",
 "Source": "https://www.openstreetmap.org/way/183831905",
 "marker-color": "#E69F00",
 "marker-symbol": "building",
@@ -1421,7 +1416,6 @@
 "Accessibility": "Partly accessible",
 "Fact 1": "Accessible entrance: yes (3 yes, 0 limited, 2 no of 5 mapped entrances)",
 "Fact 2": "Accessible entrance: yes (marked as an ADA accessible entrance on the Miami University parking map, June 2023)",
-"Upcoming events": "1: 2026-11-20 Joy of Birding Lecture",
 "Source": "https://www.openstreetmap.org/way/183833250",
 "marker-color": "#E69F00",
 "marker-symbol": "building",
@@ -1547,7 +1541,6 @@
 "Accessibility": "Partly accessible",
 "Fact 1": "Accessible entrance: yes (4 yes, 0 limited, 2 no of 6 mapped entrances)",
 "Fact 2": "Accessible entrance: yes (marked as an ADA accessible entrance on the Miami University parking map, June 2023)",
-"Upcoming events": "1: 2026-11-18 Andrew Stein Guest Speaker Event",
 "Source": "https://www.openstreetmap.org/way/184390046",
 "marker-color": "#E69F00",
 "marker-symbol": "building",
@@ -2383,7 +2376,6 @@
 "Fact 2": "opening_hours: Mo-Th 09:00-20:00, Fr-Sa 09:00-18:00, Su 13:00-17:00",
 "Fact 3": "phone: +1-513-523-7531",
 "Fact 4": "website: https://www.lanepl.org/",
-"Upcoming events": "1: 2026-11-21 Art Explorers (Ages 3-6)",
 "Source": "https://www.openstreetmap.org/way/455110751",
 "marker-color": "#0072B2",
 "marker-symbol": "building",
@@ -2464,7 +2456,7 @@
 "Type": "Building (campus or public)",
 "Accessibility": "Partly accessible",
 "Fact 1": "Accessible entrance: yes (marked as an ADA accessible entrance on the Miami University parking map, June 2023)",
-"Upcoming events": "8: 2026-11-19 An Evening with Acclaimed Author Nicole R. Fleetwood '94; 2027-02-11 Reclaiming Attention: An Immersive Audio Experience; 2027-03-04 Technologies of Attention",
+"Upcoming events": "7: 2027-02-11 Reclaiming Attention: An Immersive Audio Experience; 2027-03-04 Technologies of Attention; 2027-04-08 Metrics, Algorithms, and the Technologies of Attention",
 "Source": "https://miamioh.edu/life-at-miami/campus-services/_images/miami-parking-map.pdf",
 "marker-color": "#E69F00",
 "marker-symbol": "building",
@@ -3598,25 +3590,6 @@
 "geometry": {
 "type": "Point",
 "coordinates": [
--84.732855,
-39.505377
-]
-},
-"properties": {
-"Name": "Hiestand Galleries",
-"Type": "Event venue",
-"Accessibility": "No information yet",
-"Upcoming events": "5: 2026-11-13 Self In Digital Age; 2026-11-16 Self In Digital Age; 2026-11-17 Self In Digital Age",
-"marker-color": "#8C8C8C",
-"marker-symbol": "star",
-"marker-size": "medium"
-}
-},
-{
-"type": "Feature",
-"geometry": {
-"type": "Point",
-"coordinates": [
 -84.73691121,
 39.50387202
 ]
@@ -3625,7 +3598,7 @@
 "Name": "Goggin Ice Center",
 "Type": "Event venue",
 "Accessibility": "No information yet",
-"Upcoming events": "74: 2026-11-14 Friday Public Skate; 2026-11-14 Saturday Public Skate; 2026-11-15 Pitch Perfect Skate-In Movie",
+"Upcoming events": "60: 2026-11-29 Sunday Public Skate; 2026-11-29 Thanksgiving Holiday Skate; 2026-12-01 Learn to Play Hockey | Session 3",
 "marker-color": "#8C8C8C",
 "marker-symbol": "star",
 "marker-size": "medium"
@@ -3644,7 +3617,7 @@
 "Name": "Souers Recital Hall",
 "Type": "Event venue",
 "Accessibility": "No information yet",
-"Upcoming events": "9: 2026-11-14 Katherine Feduccia Graduate Recital; 2026-11-14 Lucas Spencer Graduate Recital; 2026-11-14 Stout/Heydorn Student Recital",
+"Upcoming events": "2: 2026-12-01 Marion Peraza Faculty Recital; 2026-12-05 Composition Concert",
 "marker-color": "#8C8C8C",
 "marker-symbol": "star",
 "marker-size": "medium"
@@ -3663,7 +3636,7 @@
 "Name": "Center for Performing Arts",
 "Type": "Event venue",
 "Accessibility": "No information yet",
-"Upcoming events": "16: 2026-11-16 Carter Burkardt Student Recital; 2026-11-19 Bowman/Flanagan Student Recital; 2026-11-19 The Last Five Years",
+"Upcoming events": "3: 2026-12-03 Andrew Welker Student Recital; 2026-12-06 Marion Peraza Studio Recital; 2026-12-06 Jia Ying Yap Graduate Recital",
 "marker-color": "#8C8C8C",
 "marker-symbol": "star",
 "marker-size": "medium"

@@ -401,7 +401,7 @@ main{height:100%}
           lat: nz(p.lat), lon: nz(p.lon), summary: p.summary || '', notice: nz(p.notice),
           keys: p.keys || [], newest_source: nz(p.newest_source), address: nz(p.address), phone: nz(p.phone),
           website: nz(p.website), hours: nz(p.hours), arrival: nz(p.arrival), route: p.route || null,
-          page: p.page || (f.site + '/places/' + f.region + '/' + p.id + '.html'),
+          page: p.page || (f.site + '/' + f.region + '.html#place=' + p.id),
         };
         kb.places.push(row); kb.byId.set(row.link_id, row); kb.facts.set(row.link_id, []);
       }
