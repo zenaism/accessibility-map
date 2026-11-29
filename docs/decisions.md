@@ -19,6 +19,13 @@ Status is one of: accepted, proposed (not yet approved), superseded.
 
 ---
 
+### D-120: City stairway lines mark stairs only where an edge lies wholly along them; DC barrier prices are provisional (2026-11-29, accepted)
+**Decision:** a walkable edge (not a road, crossing or existing stairs edge) becomes stairs, with infinite cost, when its ends and middle are within 5 m of a city stairway line and it points the same way within 25 degrees. DC's barrier points are sorted by keyword into six classes and price the nearest walkable edge within 5 m (x6 missing sidewalk down to x1.3 surface, capped at x8).
+**Why:** OSM misses stairs: 4 of 352 Cincinnati test routes sent a wheelchair user up a city stairway, and stairs are the one hard ban. A looser match (6 m, any edge) flagged 64 roads that run beside stairs, so the rule demands the whole edge lies along the line. DC's barrier type is free text with hundreds of spellings, so patterns with typos are the only way to use it without hand coding.
+**Alternatives:** match within 6 to 10 m (flags roads and parallel sidewalks, 267 to 391 edges); add the city lines as walkable edges (they are never used, so nothing changes); one flat price for every barrier (loses the difference between a missing sidewalk and a crack).
+**Costs / revisit if:** 41 city stairway lines match no edge (outside the walking network); barrier prices have no calibration data and have not run on a real DC network. Check them with `scripts/routing_regression.py` when DC gets a walking graph.
+**Basis:** owner request (use the city stairs and barrier data), measured on real data.
+
 ### D-119: City signal points confirm a signalised crossing only where OSM has no better information (2026-11-29, accepted)
 **Decision:** a city signal point within 15 m of a crossing's midpoint marks the crossing as signalised when the crossing has no `crossing` tag or is tagged `marked`. A point near an `uncontrolled`, `unmarked` or `zebra` crossing is ignored. OSM `pedestrian_signals` and `controlled` count as signalised on their own. A DC pushbutton whose type says "vibro" or "audible" also sets `vibration=yes`. Cincinnati's audible information stays OSM-only.
 **Why:** city heads are placed per approach at an intersection, so a head near a mid-block crossing mostly belongs to the next intersection (388 of 582 near-matches were `uncontrolled`). 89% of OSM-signalled crossings have a head within 15 m, so the layer is reliable where it applies. Guessing audible from a signal head would tell a blind traveller a signal talks when nothing says so.

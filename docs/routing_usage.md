@@ -89,7 +89,7 @@ python -m pytest -q tests/test_directions_ui.py              # Chromium via Play
 ## Limits
 
 * Routes follow OpenStreetMap paths and USGS elevation, and in Cincinnati the city's curb-ramp inventory (a
-  crossing end with no ramp on file costs more) and its sidewalk polygons (a road with no sidewalk beside it costs more) and signal points (confirm a signalled crossing). Recent changes are not known. Nothing is checked on site; the panel says so on every route.
+  crossing end with no ramp on file costs more) and its sidewalk polygons (a road with no sidewalk beside it costs more) signal points (confirm a signalled crossing) and stairway lines (mark stairs OSM missed). Recent changes are not known. Nothing is checked on site; the panel says so on every route.
 * Points more than 150 m (500 feet) from a mapped path are refused with a message.
 * Time is an estimate at 2.5 mph, a guess until a source is found.
 * No address search (it would send what people type to an outside service), no bus routes, no indoor routes,
