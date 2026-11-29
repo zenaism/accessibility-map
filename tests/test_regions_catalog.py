@@ -31,7 +31,7 @@ def test_order_keys_and_hidden(cat):
 
 def test_coverage_words(cat):
     c = by_id(cat)
-    assert c["cincinnati"]["coverage"] == "Places, ratings"
+    assert c["cincinnati"]["coverage"] == "Places, routes, ratings"
     assert c["oxford"]["coverage"] == "Places, routes, ratings"
     assert c["dc"]["coverage"] == "Places and curb ramps"
     assert c["dayton"]["coverage"] == "Places only"

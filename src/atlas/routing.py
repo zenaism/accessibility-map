@@ -337,6 +337,13 @@ def crossing_sentence(c: dict) -> str:
     return f"{n} street crossing{'s' if n > 1 else ''}: " + ", ".join(parts) + "."
 
 
+def step_free_weight(profile: str):
+    """networkx weight function: the profile's cost, with stairs (infinite cost) left out as the browser
+    search does. Plain infinite weights make networkx's bidirectional Dijkstra raise "Contradictory paths"."""
+    key = "cost_blind" if profile == "blind" else "cost"
+    return lambda _u, _v, d: d[key] if math.isfinite(d[key]) else None
+
+
 def route(
     region: str, from_lat: float, from_lon: float, to_lat: float, to_lon: float, profile: str = "wheelchair"
 ) -> dict | None:
@@ -350,11 +357,9 @@ def route(
     if da > 150 or db > 150:
         return None
     try:
-        easy = nx.shortest_path(g, a, b, weight="cost_blind" if profile == "blind" else "cost")
+        easy = nx.shortest_path(g, a, b, weight=step_free_weight(profile))
     except nx.NetworkXNoPath:
-        return None
-    if not math.isfinite(nx.path_weight(g, easy, "cost")):
-        return None  # only reachable by stairs
+        return None  # no step-free route
     short = nx.shortest_path(g, a, b, weight="length_m")
     xy = dict(zip(nodes.node_id, zip(nodes.lon, nodes.lat, strict=True), strict=True))
     legs = _legs(g, xy, easy)

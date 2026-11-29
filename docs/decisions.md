@@ -19,6 +19,13 @@ Status is one of: accepted, proposed (not yet approved), superseded.
 
 ---
 
+### D-110: Routing will use city curb-ramp, sidewalk, signal, stairs and 311 data through one evidence step (2026-11-29, planned)
+**Decision:** add a Python step (`routing_evidence.py`) that joins every city layer to the walking network with its source and trust tier; `penalty()` reads that evidence and the graph file gains `why` and `conf` columns. 311 hazards go in a separate small overlay file so they refresh without rebuilding the graph. Only stairs stay a ban; everything else is a multiplier. Missing data means "unknown" (mild penalty), never "blocked". Plan: [routing_data_plan.md](routing_data_plan.md).
+**Why:** the router uses only OSM tags and one elevation model. Cincinnati has 14,970 city curb ramps, 220,792 sidewalk polygons, 5,324 signal points, 160 stairway lines and 24,639 311 requests that it ignores, while only 21 OSM nodes are tagged as raised kerb and 94% of edges have no sidewalk tag. The cross-source comparison also gives the trust engine its missing `agreement` score without any manual checking.
+**Alternatives:** put the rules in JavaScript (breaks the one-place-for-rules design and the golden tests); put 311 into the main graph (stale within days); treat "no ramp on file" as a ban (would cut off routes wherever an inventory has gaps).
+**Costs / revisit if:** graph file grows (budget +25%); CAGIS redistribution terms must be confirmed before publishing derived flags; sidewalk-polygon centrelines (phase 3b) are only built if the regression run shows pairs cut off.
+**Basis:** owner request.
+
 ### D-108: Finished plans move to docs/archive/ (2026-11-27, accepted)
 **Decision:** ten planning and one-off documents (implementation, assistant and routing plans, improvement plan, UX brief, both session-prompt files, answered questions, sync and deploy reports) plus the weekly status page moved to `docs/archive/` with a banner and an index; links elsewhere were rewritten. `assistant_build_spec.md` stays because the code cites it, with its status changed to built.
 **Why:** the docs still said "plan only, nothing built" for features that are live, which sends a reader to the wrong place; the folder had 40 files with overlapping owners.

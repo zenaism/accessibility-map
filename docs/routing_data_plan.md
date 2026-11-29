@@ -1,0 +1,355 @@
+# Routing with city data: implementation plan
+
+**Status:** plan, nothing built yet (2026-11-29). Decision: [D-110](decisions.md).
+**Goal:** make the walking router use everything we already collect that affects a wheelchair or blind traveller's route, not only OpenStreetMap (OSM) tags and one elevation model. Cost stays $0 and nothing is checked by hand (trust is scored automatically, see [system_overview.md](system_overview.md) section 4).
+
+How routing works today: [routing_usage.md](routing_usage.md). Code: `src/atlas/routing.py` (rules), `export_routing.py` (graph file), `web/routing.js` (search), `web/directions.js` (wording), `web/map/nav.js` (live navigation).
+
+## 1. The problem in numbers
+
+Cincinnati, from `data/processed/cincinnati/`:
+
+| What the router sees | What we already hold but do not use |
+|---|---|
+| 216,680 edges. Only **21** nodes are tagged `kerb=raised`, **594** `lowered`, **208** `flush`. | **14,970** city curb ramps (`cagis_curb_ramps`), with a detectable-warning (tactile) flag per ramp. |
+| **203,788** edges have no `sidewalk` tag. Every road in that group is priced as "sidewalk not mapped" (x1.4). | **220,792** city sidewalk and walkway polygons (`cagis_sidewalks`). |
+| **8,294** edges carry `signals`, but only **22** carry `sound=yes`. | **5,324** city traffic-signal points (`cagis_traffic_signals`). |
+| Stairs only where OSM says `steps`. | **160** city public-stairway lines (`cagis_public_steps`). |
+| Nothing about reported hazards. | **24,639** 311 requests: hazardous sidewalk, obstruction, bushes, curb repair, ice and snow, audible-signal repair. 864 are open now. |
+| `wheelchair`, `incline` tags are downloaded then **ignored** (`penalty()` never reads them). | OSM `wheelchair=no` (20 edges), `limited` (8), `incline=steep` (28). |
+| One elevation source (USGS 3DEP). | A second one, `slope_cagis`, already a source and not used for routing. |
+
+Washington DC data is richer and would need a walking network first: curb ramps with a **condition** (`Non-Compliant`), audible-signal pushbuttons, sidewalk barriers such as `SIDEWALK ENDS`, and driveways.
+
+Oxford has no city inventory. It benefits only from the OSM and elevation fixes (phase 1 and 7) and from visitor reports.
+
+Other wrong or missing pieces found while reading the code:
+
+1. Only Oxford has routing switched on (`ROUTING_REGIONS = ["oxford"]`). Cincinnati's graph already builds.
+2. `docs/routing_usage.md` says "no live navigation" but `nav.js` has it.
+3. A crossing with no curb ramp is not penalised at all. A raised kerb is x4, but only where OSM happens to tag it.
+4. A road with no sidewalk in OSM is priced the same whether a city sidewalk exists beside it or not.
+
+## 2. The idea in one picture
+
+Keep one rule: **Python decides prices, the browser only searches.** Add one new Python step that attaches evidence from every source to each edge and node, with the source and its trust tier. `penalty()` then reads that evidence. The graph file gets a few more columns; `routing.js` barely changes.
+
+```mermaid
+flowchart LR
+  OSM["OSM walk network<br/>(have)"]:::ex --> J
+  DEM["USGS 3DEP + CAGIS elevation<br/>(have, second DEM unused)"]:::ex --> J
+  CR["City curb ramps<br/>CAGIS 14,970 / DC 34,572"]:::ex --> J
+  SW["City sidewalk polygons<br/>CAGIS 220,792"]:::ex --> J
+  SG["City signals + DC audible pushbuttons"]:::ex --> J
+  ST["City public stairs + DC barriers"]:::ex --> J
+  H["311 hazards (open only)"]:::ex --> HZ
+  J["routing_evidence.py<br/>spatial join to edges and nodes<br/>+ trust gate (tier A/B only)"]:::new --> EV["walk_evidence.parquet<br/>per edge and node: value, source, tier, age"]:::new
+  EV --> P["routing.py penalty()<br/>reads evidence, explains why"]:::new
+  P --> X["export_routing.py v2<br/>cost, blind, flags, why-codes"]:::new
+  X --> G["region.graph.json"]:::ex
+  HZ["routing_hazards.py<br/>decayed, refreshed monthly"]:::new --> HJ["region.hazards.json<br/>small, separate file"]:::new
+  G --> JS["routing.js A*"]:::ex
+  HJ -->|multiplies cost at load| JS
+  JS --> D["directions.js<br/>says what data backed each step"]:::new
+  classDef ex fill:#d1fae5,stroke:#047857,color:#064e3b
+  classDef new fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
+```
+Green exists, blue is new.
+
+Why hazards sit in a separate file: the graph is rebuilt every few months, while 311 requests change daily. A 5 to 50 KB overlay can be refreshed without rebuilding or re-publishing the 4 MB graph.
+
+## 3. Rules for using evidence (read before the phases)
+
+These keep new data from breaking routes.
+
+1. **Presence is stronger than absence.** A city record saying "ramp here" is good evidence. Not finding a record only means "unknown", because inventories have gaps. Absence gets a mild penalty, never a ban.
+2. **Only stairs are a ban.** Everything else is a multiplier, so a route still exists when the only way is imperfect. Confirmed stairs from the city layer join OSM stairs as infinite cost.
+3. **Trust gate, automatic.** A source feeds routing only if its tier in `config/trust.yaml` is A or B. Tier B counts at half strength (the multiplier moves half way toward 1). No human review.
+4. **Conflicts resolve by a written table** (section 5), not case by case. When two sources disagree the edge keeps the more cautious value and gets a `conflict` flag, which the agreement score uses (phase 9).
+5. **Old evidence fades.** Use `observed_at` from each record. A ramp inspected in 2016 (DC) counts less than one edited in 2025. 311 requests decay over weeks, not years.
+6. **No route may disappear.** Before and after each phase a regression run checks that the share of routable random pairs does not drop (phase 10).
+7. **Say what the data was.** Each leg can carry a short "why" code so the words say "curb ramp on file with the City" or "no ramp on file, so unknown". This is also the honest answer to "does it keep obstacles in mind".
+
+## 4. Phases
+
+Each phase is one pull request, shippable on its own. Order is by value for effort.
+
+### Phase 0: switch on, measure the baseline (0.5 day)
+
+1. Add `"cincinnati"` to `ROUTING_REGIONS` in `src/atlas/routing_ui.py`. Run `python -m atlas.export_routing --all` and `python scripts/rerender_maps.py`. Publish the graph next to the pages (see `docs/archive/deploy_routing_checklist.md`).
+2. Fix `docs/routing_usage.md`: live navigation exists; Cincinnati status.
+3. Write `scripts/routing_regression.py` (used from now on): picks 500 random pairs of places per region (fixed seed), routes them in Python, and saves `report/results/routing_baseline.json` with, per pair: reachable yes/no, easiest length, shortest length, stairs, steep sections, raised kerbs, crossings. Run it now on the current rules.
+4. Done when: Cincinnati Directions panel works on the deployed site and `routing_baseline.json` exists.
+
+### Phase 1: use the OSM tags we already download (1 day)
+
+No new data, only rules. In `routing.penalty()`:
+
+| Tag | Rule |
+|---|---|
+| `wheelchair=no` | x20 (not infinite: it may be the only link, and OSM sometimes tags it on a building, not a path) |
+| `wheelchair=limited` | x2.5 |
+| `wheelchair=yes` or `designated` | x1, and overrides a "sidewalk not mapped" x1.4 |
+| `incline` as a number (`6%`, `8`) | use it as the grade when the DEM grade is empty (bridges, tunnels, missing tiles) |
+| `incline=steep` with no number | treat as grade 9 |
+| `incline=up/down` | ignore (no size) |
+| `kerb=lowered` or `flush` at a crossing end | x0.9 (a ramp exists) |
+| `tactile_paving=yes` | already used for the blind profile |
+
+Also extend the Overpass query in `connectors/osm_walk_network.py` to keep: `smoothness`, `width`, `lit`, `ramp`, `ramp:wheelchair`, `handrail`, `traffic_calming`, `crossing:island`, `button_operated`, `crossing:markings`, `bench`, `check_date`. Then use:
+
+| Tag | Rule |
+|---|---|
+| `smoothness` in `bad`, `very_bad`, `horrible`, `very_horrible`, `impassable` | x2, x4, x8, x8, x20 |
+| `width` under 0.9 m | x3 (below a wheelchair's clear width; ADA minimum is 36 in) |
+| `width` 0.9 to 1.2 m | x1.3 (cannot pass another person) |
+| `crossing:island=yes` | a safe halfway point; lowers the blind crossing penalty by 10% |
+| `button_operated=yes` with signals | note in the words ("press the button") |
+| `lit=no` | only a caution in the text, not a cost (nobody asked for a night mode yet) |
+
+Elevators (`highway=elevator` is already in the query) and indoor `corridor` ways need no change.
+
+Done when: unit tests in `tests/test_routing.py` cover each row; the regression run shows no drop in reachable pairs; golden routes regenerated.
+
+### Phase 2: curb ramps at crossings (2 days) — the most important one
+
+Data: `cagis_curb_ramps` (Cincinnati point per ramp polygon centroid, `RAMP1DETWARN`/`RAMP2DETWARN` = detectable warning Y/N), `dc_ada_curb_ramps` (point, `CONDITION`, `YEAR_INSPECTED`).
+
+**New file `src/atlas/routing_evidence.py`**, function `ramp_evidence(region)`:
+
+1. Load ramp points from `<source>.entities.parquet`; project to metres with the same projection `routing.py` uses.
+2. For each **crossing edge** (footway=crossing or highway=crossing), look at its two end nodes. Search ramps within **8 m** of each end (cKDTree, same tool the router already uses).
+3. For each end write three columns on the node: `ramp_city` (`present` / `none_found`), `ramp_city_cond` (DC only: `compliant` / `non_compliant`), `ramp_tactile` (`yes` / `no` / `unknown`).
+4. Combine with OSM `kerb` using the table in section 5.
+
+Rules in `penalty()` for a crossing edge, per end:
+
+| End state | Multiplier |
+|---|---|
+| City ramp present (any source tier A or B) | x1 |
+| City ramp present, DC `Non-Compliant` | x2.5 (exists but fails the ADA check) |
+| OSM `kerb=lowered` or `flush`, no city record | x1 |
+| OSM `kerb=raised`, no city ramp within 8 m | x4 (as today) |
+| OSM `kerb=raised` but a city ramp within 8 m | x1.5 (the city record wins, the kerb tag is probably the sidewalk edge, not the ramp) |
+| Nothing known either way | x1.5 (unknown, mild) |
+
+Blind profile: `ramp_tactile=yes` gives the existing tactile discount (x0.9). `RAMP1DETWARN=N` on a crossing at a signal adds a caution word: "no tactile warning on file".
+
+Also fix the node-to-edge rule: today `raised_kerb` is true if **either** edge end is a raised node, including ends of ordinary sidewalks. Restrict kerb and ramp logic to crossing edges and to the sidewalk edge touching a crossing.
+
+Done when: the ramp match rate (share of crossing ends with a city ramp within 8 m) is printed in the build log, an automatic check confirms that crossing ends tagged `kerb=lowered` in OSM have a city ramp nearby at a plausible rate (this is the agreement figure of phase 9), and the regression run reports how many routes changed and why.
+
+### Phase 3: sidewalks (2 days)
+
+Data: `cagis_sidewalks` polygons (type 6 sidewalk, 8 walkway, 220,792 rows). Needs a spatial index: `geopandas.sindex` (STRtree). Geometry is already stored in `*.entities.parquet`.
+
+In `ramp`-style `sidewalk_evidence(region)`:
+
+1. For each **road** edge with no `sidewalk` tag and no `footway`, sample points every 10 m along it. For the left and right side, count how many sample points have a sidewalk polygon within **12 m** perpendicular. Store `sw_cov_left`, `sw_cov_right` (0 to 1).
+2. Classify: both sides at least 0.6 = `both`, one side = `one`, neither = `none`.
+3. Local completeness check: if **no** sidewalk polygon lies within 150 m of the edge, the layer has a hole there, so the result is `unknown`, not `none`.
+
+New road-edge rule:
+
+| State | Multiplier (was x1.4 for unmapped) |
+|---|---|
+| city `both` or `one` | x1.0 and `roadNoSidewalk` flag off |
+| city `none` (layer complete here, OSM silent) | x2.5 |
+| OSM `sidewalk=no` and city `none` | x3 (as today) |
+| OSM `sidewalk=no` but city says `both` | x1.4 and `conflict` (OSM may be stale) |
+| `unknown` | x1.4 (as today) |
+
+Second step (optional, after the first works): **sidewalk-only gaps.** Where a city sidewalk polygon exists but OSM has no sidewalk line (OSM draws sidewalks as lines, the city as areas), a router could use the polygon centreline. Do this only if the regression run shows many pairs cut off by missing OSM sidewalks. Method: skeletonize polygons with `shapely` and add them as `footway=sidewalk` edges tagged `source=cagis`, connected at the nearest road crossing node. Gate on polygon width over 0.9 m. This is the largest code change in the plan, so decide with data.
+
+Done when: the share of road edges classed `both/one/none/unknown` is printed; edges moved from x1.4 to x1.0 are counted; the changed-edge list is saved to `report/results/` for the developer; no human review is part of the pipeline.
+
+### Phase 4: signals and audible signals (1 to 2 days)
+
+Data: `cagis_traffic_signals` (5,324 signal heads, per approach, many per intersection), `dc_ada_audible_signals` (7,743 pushbuttons with `PUSHBUTTON_TYPE`), 311 type `SIGNAL, AUDIBLE SIGNAL REPAIR` (132 records).
+
+1. `signal_evidence(region)`: a crossing edge gets `signals=true` (source city) if a signal head is within **25 m** of its midpoint and the crossing is not marked `crossing=uncontrolled/unmarked` in OSM. Keep OSM `signals=true` as is. This raises Cincinnati's 8,294 signal-tagged edges where OSM is silent.
+2. DC: a pushbutton within **15 m** of a crossing sets `audible=true` when `PUSHBUTTON_TYPE` names an audible or vibrotactile type (list the real values from the data first; today the sample shows `None`, so read `value_counts` before coding the mapping). `None` means a plain button: signals yes, audible no.
+3. Cincinnati has no audible field. Keep audible from OSM only (22 edges). Do **not** guess. The words keep saying "no audible signal mapped", which is honest.
+4. An open 311 `AUDIBLE SIGNAL REPAIR` within 25 m clears `audible` for that crossing until closed.
+
+Rule effect: more crossings qualify for the blind profile's x1.3 instead of x3.5 or x2.0. Wheelchair cost is unchanged.
+
+Done when: build log prints crossings with signals before and after, and the blind profile regression shows fewer unmarked crossings per route.
+
+### Phase 5: stairs and barriers from the city (1 day)
+
+Data: `cagis_public_steps` (160 lines), `dc_ada_barriers` (12,826 points; types such as `SIDEWALK ENDS`).
+
+1. Public steps: for every OSM edge within **6 m** of a step line and within 25 degrees of its direction, set `steps=true` (infinite cost). Count edges changed; most should already be steps. Edges newly flagged are real finds.
+2. Unmatched step lines (no OSM edge within 6 m): add them as `steps` edges? No. Instead write them to `walk_evidence.parquet` as "city says stairs here" and let the regression report list them, since adding a never-used infinite edge changes nothing.
+3. DC barriers: read the distinct `ASSET_TYPE` values first. `SIDEWALK ENDS` on a sidewalk edge within 5 m of its end gives x6. Other types are mapped one by one after reading the list.
+4. `wheelchair=no` and city step lines also feed the "avoid" statistics shown in "avoids 2 stairways".
+
+### Phase 6: 311 hazards as a live overlay (2 days)
+
+Data: `cincy_311` (24,639 rows; 864 open). Relevant types and rules, applied only to **OPEN** requests:
+
+| 311 type | Effect on edges within 15 m | Fades |
+|---|---|---|
+| `SIDEWALK, REPAIR HAZ`, `SIDEWALK REPAIR HAZ, INVSTG` (priority HAZARDOUS) | x3 | linear to x1.5 over 180 days |
+| `SIDEWALK, OBSTRUCTIONS` | x3 | 60 days |
+| `SIDEWALK, BUSHES ENCUMBERING` | x1.5 (narrow, not blocked) | 90 days |
+| `CURBS, REPAIR` on a crossing end | x2 | 180 days |
+| `ICY, SNOWY STREETS` | caution text only ("ice reported nearby this week") | 7 days |
+| `PEDESTRIAN INCIDENT REPORT` | caution text only | 90 days |
+| `SIGN, *ACCESSIBLE PARKING`, `LITTER, ON PUBLIC STEPS` | not used for routing | n/a |
+
+Closed requests are ignored. A hazard is never a ban.
+
+Implementation:
+
+1. `src/atlas/routing_hazards.py` joins open requests to the nearest edge (within 15 m) and writes `data/map/routing/<region>.hazards.json`: `{"asof": "...", "edges": [edge_index, ...], "mult": [...], "why": [...]}`. Edge indexes refer to the graph file, so store its hash and refuse a mismatch.
+2. `routing.js`: after `loadGraph`, fetch the hazards file (optional; a missing file means no overlay) and multiply `cost` and `blind` for the listed edges. Shortest-path search stays unchanged.
+3. `directions.js`: add a caution to the matching leg: "open City report: hazardous sidewalk, filed 12 days ago".
+4. Refresh: the existing socrata source is 30 days. Add `refresh_days: 7` for `cincy_311`, and run `atlas fetch cincy_311 && python -m atlas.routing_hazards` weekly from `scripts/refresh.sh` (GitHub Actions or a local cron; both are free).
+5. Privacy: 311 locations are already public on the city portal. No visitor data is involved.
+
+Done when: with a test hazards file, a route that crosses a flagged edge detours when a cheaper way exists, says why, and still returns a route when none does.
+
+### Phase 7: better slope (1 day)
+
+1. Compute `grade_cagis` from the second elevation source (`slope_cagis`, CAGIS elevation image) the same way `grade` is computed (10 m minimum length).
+2. Where both exist and differ by more than 3 percentage points, use the **larger** (cautious) and set `conflict`. Where only one exists use it. This gives the first automatic DEM-agreement figure.
+3. Use sidewalk grade, not road grade, where a sidewalk edge exists (the code already grades each edge by its own nodes, so this only needs the sidewalk edges from phase 3).
+4. Known limit to state in the words: cross slope (tilt across the path) is not in any source we have.
+
+### Phase 8: the destination end (1 day)
+
+Today a route ends at the place's map point unless a saved bus-stop route knows the door.
+
+1. Use `osm_entrances` (already a source, per city): snap the route end to the nearest entrance with `wheelchair=yes`, `automatic_door=*` or `door=no`; fall back to any entrance; then to the place point.
+2. Say it: "Enter by the east door (automatic)". Say "no accessible door is mapped" when only inaccessible ones exist.
+3. Use the same rule for start points that are places.
+4. A place whose own `wheelchair=no` gets a warning on the route card, not a refusal.
+
+### Phase 9: show the evidence, score it automatically (1 to 2 days)
+
+1. `export_routing.py` v2: add per-edge columns `why` (small integer code list, see below) and `conf` (0 to 3 = none, tier B, tier A, two sources agree). Keep `FLAGS` backward compatible; raise the file `version` to 2 and make `routing.js` reject unknown versions with a clear message.
+2. Why codes, shown in the panel as a short line: `ramp_city`, `ramp_osm`, `ramp_unknown`, `sidewalk_city`, `sidewalk_none`, `signal_city`, `audible_osm`, `steps_city`, `hazard_open`, `slope_two_dems`, `slope_one_dem`.
+3. **Agreement score without any human check.** The trust engine has an `agreement` component that is "not measurable until the fusion step exists" (`config/trust.yaml`). This plan produces it: share of crossing ends where OSM `kerb=lowered/flush` and a city ramp coincide, share of city step lines that match an OSM `steps` edge, share of DEM pairs within 3 points. Write these to `data/processed/<region>/routing_agreement.json`; the trust engine reads them on its next run. Low agreement lowers that source's tier automatically, which turns its evidence off (rule 3).
+4. Each route result gets a **data confidence** line: for example "Ramps confirmed at 7 of 9 crossings; sidewalks confirmed for 85% of the road; 1 open City report". Say "unknown", never "safe".
+
+### Phase 10: tests and parity (runs through every phase)
+
+1. **Golden routes:** regenerate `tests/golden_routes_<region>.json` with `scripts/make_golden_routes.py` after each rule change. `tests/js/*.test.js` and `scripts/check_routing_parity.py` keep JavaScript and Python identical.
+2. **Regression run** (`scripts/routing_regression.py`, phase 0): compare to the baseline. Fail the build if reachable pairs drop by more than 0.5 percentage points, or median easiest-route length rises by more than 10%.
+3. **Evidence unit tests:** build tiny fixtures (three edges, two ramps, one polygon) in `tests/test_routing_evidence.py` for every match radius and conflict row.
+4. **Graph size budget:** Cincinnati's graph is 4.3 MB gzipped today. Allow +25%. If over, drop `why` to one byte per edge or load `why` lazily when a route is found (the route has fewer than 500 edges).
+5. **Speed:** `scripts/measure_routing.py` stays the gate: first route under the current time on a 4x throttled CPU.
+6. **Accessibility of the panel:** the existing axe and Playwright checks cover new text; add one for the data-confidence line.
+
+### Phase 11: more cities (later)
+
+Each new city needs: an OSM relation in `config/regions.yaml`, `osm_walk_network` fetched, and then whichever city layers exist. Do DC next because its curb-ramp condition, audible pushbuttons and barriers are the best data we have. Dayton and Baltimore have OSM only today. For any city without a ramp or sidewalk inventory, search its open-data portal for "curb ramp", "sidewalk", "ADA transition plan", and let discovery (`national_data_plan.md`) add them; the evidence code reads a common shape (point, polygon, line plus value), so a new layer is a config entry in `config/routing_evidence.yaml`.
+
+## 5. Conflict table
+
+| Question | OSM says | City says | Result |
+|---|---|---|---|
+| Ramp at crossing end | lowered or flush | present | ramp, tier A |
+| | raised | present within 8 m | ramp, flag `conflict` |
+| | raised | nothing | raised kerb, x4 |
+| | nothing | present | ramp |
+| | nothing | nothing | unknown, x1.5 |
+| Sidewalk beside road | `sidewalk=no` | covered both sides | sidewalk x1.4, `conflict` |
+| | `sidewalk=both/yes` | none | keep OSM (a person drew it), `conflict` |
+| | nothing | covered | sidewalk present |
+| Stairs | `steps` | no step line | stairs (OSM wins, stairs are cautious) |
+| | no | step line within 6 m | stairs |
+| Signal | `signals=yes` | no head within 25 m | keep signals |
+| | nothing | head within 25 m | signals, source city |
+| Slope | DEM A | DEM B | the larger, if they differ by over 3 points |
+
+When one side is silent, the other is used. When they disagree, the cautious value is used, and the disagreement feeds the agreement score.
+
+## 6. Files this plan adds or changes
+
+| File | Change |
+|---|---|
+| `config/routing_evidence.yaml` (new) | per layer: source id, kind (point/polygon/line), match radius, minimum tier, what it sets, fade days |
+| `src/atlas/routing_evidence.py` (new) | joins city layers to edges and nodes; writes `walk_evidence.parquet` and `routing_agreement.json` |
+| `src/atlas/routing_hazards.py` (new) | 311 overlay file |
+| `src/atlas/connectors/osm_walk_network.py` | keep extra OSM tags; node `kerb` stays as is |
+| `src/atlas/routing.py` | `penalty()` and `blind_penalty()` read evidence; `network()` joins `walk_evidence.parquet`; wording gets why-codes |
+| `src/atlas/export_routing.py` | format version 2 (`why`, `conf`) |
+| `src/atlas/web/routing.js` | read version 2; optional hazards file |
+| `src/atlas/web/directions.js` | port the new wording line by line from Python (its header says never to improve it alone) |
+| `src/atlas/web/panel.js` | data-confidence line |
+| `src/atlas/routing_ui.py` | enable Cincinnati; later DC |
+| `scripts/routing_regression.py` (new), `scripts/refresh.sh`, `config/sources.yaml` (`cincy_311` refresh 7 days) | tests and refresh |
+| `tests/test_routing_evidence.py` (new), `tests/test_routing.py`, `tests/js/*.test.js`, golden files | tests |
+| `docs/routing_usage.md`, `docs/architecture.md`, `docs/decisions.md` | keep current |
+
+## 7. Risks
+
+| Risk | What reduces it |
+|---|---|
+| A city inventory has gaps, so "no ramp found" is treated as a barrier | Absence is only x1.5 (rule 1), and the regression run catches lost reachability |
+| Spatial matching joins the wrong street at a dense intersection | Radii are small (6 to 25 m), direction is checked for stairs, matches are counted and printed, and the agreement score drops if matches contradict OSM |
+| Graph file grows too large for phones | Size budget in phase 10, lazy `why` |
+| JavaScript and Python wording drift | Golden tests and the parity script, already in place |
+| 311 data is a complaint log, not a closure notice | Used only as a cost nudge with decay and a caution, never a ban, and the words say "reported" |
+| CAGIS terms: "confirm redistribution terms" | The graph holds only derived flags (`ramp present`), not the source records. Confirm terms before publishing derived files; note the answer in `docs/compliance.md` |
+| False confidence | The panel keeps "Suggested from map data, not checked on site" and says "unknown" where data is missing |
+
+## 8. Effort and order
+
+| Phase | Days | Gain |
+|---|---|---|
+| 0 Switch on Cincinnati, baseline | 0.5 | Cincinnati users get routing at all |
+| 1 Unused OSM tags | 1 | Free accuracy; no new data |
+| 2 Curb ramps | 2 | Biggest gap for wheelchair users |
+| 3 Sidewalks | 2 (+3 for gap edges) | Replaces the blanket x1.4 guess on every road edge with no sidewalk tag |
+| 4 Signals | 1.5 | Better blind routes |
+| 5 Stairs and barriers | 1 | Fewer missed stairs |
+| 6 311 hazards | 2 | Current obstacles |
+| 7 Second DEM | 1 | Slope confidence, first agreement number |
+| 8 Destination end | 1 | Last 50 feet |
+| 9 Evidence and agreement | 1.5 | Honest explanations, automatic trust |
+| 10 Tests | spread across all | No regressions |
+
+About 14 working days for one person. Phases 0 to 2 alone are the best first release.
+
+## Phase 0 results (baseline, Cincinnati, 500 fixed place pairs)
+
+| | Wheelchair | Blind |
+|---|---|---|
+| Routes found | 352 (70.4%) | 352 (70.4%) |
+| Not found: a place is over 150 m from a mapped path | 109 | 109 |
+| Not found: no step-free route | 39 | 39 |
+| Median route | 11,046 ft (shortest 9,756 ft) | 11,066 ft |
+| Mean raised kerbs per route | **0.0** | 0.0 |
+| Mean crossings, signalled, unmarked or unknown | 16.2, 7.3, 4.7 | 12.5, 7.5, 2.1 |
+| Mean road with no sidewalk mapped | 717 ft | 926 ft |
+
+What this says:
+1. **Raised kerbs never show up** (0.0 per route), which confirms phase 2: OSM's kerb tag is too sparse to matter.
+2. **Nearly a third of pairs get no route.** 22% fail because a place is more than 150 m from any mapped path (many places lie outside the walking network, which covers the city limits only). 8% fail because only stairs connect them. Phases 3 and 5 should shrink the second group; the first needs a decision of its own (a larger network area, or a clearer message).
+3. **About 5 of 16 crossings per wheelchair route are unmarked or unknown**, and 717 ft of an average route is on a road with no sidewalk mapped. These are the numbers phases 3 and 4 should move.
+
+Bug found and fixed in phase 0: `routing.route()` raised `ValueError: Contradictory paths found` for some Cincinnati pairs, because networkx's bidirectional Dijkstra does not accept infinite weights (stairs). It now uses `routing.step_free_weight()`, which leaves stairs out as the browser search does. Oxford golden routes still pass.
+
+Known test failures that were there before this work (Baltimore is not hidden in the region catalog, and four region-switcher browser tests time out): `tests/test_regions_catalog.py` (order, notice, closest, golden file) and `tests/test_region_switcher.py` (4 measured-accessibility cases and 2 city-list cases). Not caused by routing.
+
+## Progress and to-do
+
+| Phase | Status | Notes |
+|---|---|---|
+| Plan written | Done 2026-11-29 | This file, D-110 |
+| 0 Cincinnati on, baseline | Done 2026-11-29 (on branch `routing/phase0-cincinnati-baseline`, not committed) | Cincinnati added to `ROUTING_REGIONS`; graph and pages rebuilt; `scripts/routing_regression.py` and baseline written; crash in `routing.route()` fixed; stale tests and `routing_usage.md` updated. Graph still needs `git add -f` to publish. Results below |
+| 1 OSM tags | To do | |
+| 2 Curb ramps | To do | |
+| 3 Sidewalks | To do | |
+| 4 Signals | To do | read `PUSHBUTTON_TYPE` values first |
+| 5 Stairs and barriers | To do | read DC `ASSET_TYPE` values first |
+| 6 311 hazards | To do | |
+| 7 Second DEM | To do | |
+| 8 Destination end | To do | |
+| 9 Evidence and agreement | To do | |
+| 10 Tests | To do | starts with phase 0 |
+| 11 More cities | Later | DC first |

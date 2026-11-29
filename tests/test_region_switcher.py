@@ -172,7 +172,7 @@ def test_outside_every_city_or_with_location_off_shows_choose_a_city(browser, cd
     assert (
         "You seem to be outside our cities." in t
         and "Cincinnati" in t
-        and "Places, ratings" in t
+        and "Places, routes, ratings" in t
         and "Oxford" in t
         and "Places, routes, ratings" in t
     )
@@ -211,7 +211,7 @@ def test_the_city_button_names_the_city_and_opens_a_sheet_on_phones(browser, cdn
     t = pg.locator(".sheet.modal").inner_text()
     assert (
         "Choose a city" in t
-        and "Places, ratings" in t
+        and "Places, routes, ratings" in t
         and "Places, routes, ratings" in t
         and "Limited data" in t
         and "Places and curb ramps" in t

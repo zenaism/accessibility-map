@@ -39,7 +39,7 @@ def node_path(region: str, a: tuple[float, float], b: tuple[float, float], profi
     index = {int(n): i for i, n in enumerate(nodes.node_id)}
     na, _ = routing._snap(region, *a)
     nb, _ = routing._snap(region, *b)
-    p = nx.shortest_path(g, na, nb, weight="cost_blind" if profile == "blind" else "cost")
+    p = nx.shortest_path(g, na, nb, weight=routing.step_free_weight(profile))
     return [index[n] for n in p]
 
 

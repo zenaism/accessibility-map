@@ -19,7 +19,8 @@ python scripts/rerender_maps.py                 # keeps the data already in the 
 python scripts/make_golden_routes.py --region oxford
 ```
 
-Which regions get the panel is `ROUTING_REGIONS` in `src/atlas/routing_ui.py`. A region without a graph keeps
+Which regions get the panel is `ROUTING_REGIONS` in `src/atlas/routing_ui.py` (Oxford and Cincinnati since
+2026-11-29; Cincinnati's graph is 12.8 MB raw, 4.3 MB gzipped, loaded only when Directions opens). A region without a graph keeps
 the old Google Maps "Directions" link and shows no Directions button.
 
 ## Serve and open
@@ -61,6 +62,16 @@ On GitHub Pages the graph files in `data/map/routing/` must be published next to
 | `tests/golden_routes_oxford.json` | 20 Python routes the JavaScript must reproduce exactly |
 | `tests/js/*.test.js`, `tests/test_directions_ui.py`, `tests/test_export_routing.py` | the tests |
 
+## Regression check (before and after any rule or data change)
+
+```bash
+PYTHONPATH=src python scripts/routing_regression.py --region cincinnati --save      # write the baseline once
+PYTHONPATH=src python scripts/routing_regression.py --region cincinnati --compare   # exit 1 on a regression
+```
+It routes 500 fixed place pairs for both profiles and fails if reachable pairs drop by more than 0.5 points or the
+median route grows by more than 10%. Baselines are in `report/results/routing_baseline_<region>.json`.
+Plan that uses it: [`routing_data_plan.md`](routing_data_plan.md).
+
 ## Tests
 
 ```bash
@@ -76,8 +87,8 @@ python -m pytest -q tests/test_directions_ui.py              # Chromium via Play
   not known. Nothing is checked on site; the panel says so on every route.
 * Points more than 150 m (500 feet) from a mapped path are refused with a message.
 * Time is an estimate at 2.5 mph, a guess until a source is found.
-* No address search (it would send what people type to an outside service), no live navigation, no bus
-  routes, no indoor routes, no stops in between.
+* No address search (it would send what people type to an outside service), no bus routes, no indoor routes,
+  no stops in between. Live navigation (position, off-route alert, re-route, voice) is in `src/atlas/web/map/nav.js`.
 * A place's route ends at its accessible entrance only when the saved bus-stop route knows one; otherwise it
   ends at the place's map point and the steps say so.
 * Phones and screen readers have not been tried by a person yet (see `docs/work_logs/RUN-routing.md`).
