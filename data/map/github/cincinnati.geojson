@@ -255,7 +255,7 @@
 "Type": "Museum / venue / attraction",
 "Accessibility": "Partly accessible",
 "Fact 1": "Getting around inside: yes (long sloped interior walkway to Palm House and waterfall)",
-"Upcoming events": "159: 2026-11-13 A Spider's Gift; 2026-11-13 Krohn Early Closures 11/13; 2026-11-14 A Spider's Gift",
+"Upcoming events": "131: 2026-11-29 A Spider's Gift; 2026-11-30 A Spider's Gift; 2026-12-01 A Spider's Gift",
 "Source": "https://www.cincinnati-oh.gov/cincyparks/news/top-10-ada-accessible-features-in-cincy-parks/",
 "marker-color": "#E69F00",
 "marker-symbol": "museum",
@@ -419,7 +419,7 @@
 "Type": "Park or garden",
 "Accessibility": "Partly accessible",
 "Fact 1": "Adaptive recreation: yes (accessible fishing station at the lake)",
-"Upcoming events": "4: 2026-11-21 Burnet Woods Advisory Council Habitat Restoration; 2026-12-05 Burnet Woods Advisory Council Habitat Restoration; 2026-12-12 Burnet Woods Advisory Council Habitat Restoration",
+"Upcoming events": "3: 2026-12-05 Burnet Woods Advisory Council Habitat Restoration; 2026-12-12 Burnet Woods Advisory Council Habitat Restoration; 2026-12-19 Burnet Woods Advisory Council Habitat Restoration",
 "Source": "https://www.cincinnati-oh.gov/cincyparks/news/top-10-ada-accessible-features-in-cincy-parks/",
 "marker-color": "#E69F00",
 "marker-symbol": "park",
@@ -588,7 +588,7 @@
 "Fact 3": "Audio description: yes (regularly scheduled audio-described performances)",
 "Fact 4": "Large print: yes (large-print programs from ushers)",
 "Fact 5": "Sensory-friendly: yes (sensory-friendly/relaxed performances)",
-"Upcoming events": "12: 2026-11-28 A Christmas Carol; 2026-12-05 A Christmas Carol; 2026-12-06 A Christmas Carol",
+"Upcoming events": "11: 2026-12-05 A Christmas Carol; 2026-12-06 A Christmas Carol; 2026-12-08 The Twelve Dates of Christmas",
 "Source": "https://cincyplay.com/visit/accessibility",
 "marker-color": "#E69F00",
 "marker-symbol": "museum",
@@ -612,7 +612,7 @@
 "Fact 2": "Assistive listening: yes (free at all performances)",
 "Fact 3": "Audio description: yes (audio-described performances)",
 "Fact 4": "Step-free entrance: yes (ramp in the Linnemann Family Lobby; elevator to Upper Gallery)",
-"Upcoming events": "11: 2026-11-13 The Merry Wives of Windsor; 2026-12-04 The Merry Wives of Windsor; 2026-12-11 Every Christmas Story Ever Told",
+"Upcoming events": "10: 2026-12-04 The Merry Wives of Windsor; 2026-12-11 Every Christmas Story Ever Told; 2026-12-12 Every Christmas Story Ever Told",
 "Source": "https://cincyshakes.com/your-visit/accessibility",
 "marker-color": "#E69F00",
 "marker-symbol": "museum",
@@ -14745,7 +14745,7 @@
 "Name": "Manuel D. & Rhoda Mayerson JCC",
 "Type": "Event venue",
 "Accessibility": "Partly accessible",
-"Upcoming events": "29: 2026-11-15 JCC Fall Doubles Pickleball Tournament; 2026-11-15 Fitness and Friends (Fall 2026); 2026-11-15 Adapted Powerlifting",
+"Upcoming events": "18: 2026-12-02 The Woulda, Shoulda and Coulda's of Grief: Discussions with the Social Workers; 2026-12-03 Mindful Meditations; 2026-12-03 Adapted Basketball (Fall 2026)",
 "marker-color": "#E69F00",
 "marker-symbol": "star",
 "marker-size": "medium"
@@ -14794,44 +14794,6 @@
 "geometry": {
 "type": "Point",
 "coordinates": [
--84.5782865,
-39.1690481
-]
-},
-"properties": {
-"Name": "Mount Airy Forest",
-"Type": "Event venue",
-"Accessibility": "No information yet",
-"Upcoming events": "3: 2026-11-14 Mt. Airy Trail Runners- Trail Improvement Day; 2026-11-22 CORA Trail Workday; 2026-11-22 Mt. Airy West Conservation",
-"marker-color": "#8C8C8C",
-"marker-symbol": "star",
-"marker-size": "medium"
-}
-},
-{
-"type": "Feature",
-"geometry": {
-"type": "Point",
-"coordinates": [
--84.4124257,
-39.134378
-]
-},
-"properties": {
-"Name": "Ault Park",
-"Type": "Event venue",
-"Accessibility": "No information yet",
-"Upcoming events": "1: 2026-11-14 Ault Park Invasive Removal",
-"marker-color": "#8C8C8C",
-"marker-symbol": "star",
-"marker-size": "medium"
-}
-},
-{
-"type": "Feature",
-"geometry": {
-"type": "Point",
-"coordinates": [
 -84.4298064,
 39.1120188
 ]
@@ -14840,7 +14802,7 @@
 "Name": "Alms Park",
 "Type": "Event venue",
 "Accessibility": "No information yet",
-"Upcoming events": "2: 2026-11-21 Alms Park Allies Community Workday; 2026-12-05 Alms Park Allies Community Workday",
+"Upcoming events": "1: 2026-12-05 Alms Park Allies Community Workday",
 "marker-color": "#8C8C8C",
 "marker-symbol": "star",
 "marker-size": "medium"
@@ -14859,7 +14821,7 @@
 "Name": "LaBoiteaux Woods",
 "Type": "Event venue",
 "Accessibility": "Partly accessible",
-"Upcoming events": "5: 2026-11-21 Laboiteaux Woods Community Workdays; 2026-12-05 Laboiteaux Woods Community Workdays; 2026-12-05 Light Up College Hill",
+"Upcoming events": "4: 2026-12-05 Laboiteaux Woods Community Workdays; 2026-12-05 Light Up College Hill; 2026-12-12 Holiday Crafts Workshop",
 "marker-color": "#E69F00",
 "marker-symbol": "star",
 "marker-size": "medium"
@@ -14898,82 +14860,6 @@
 "Type": "Event venue",
 "Accessibility": "No information yet",
 "Upcoming events": "1: 2026-12-13 Pleasant Ridge/Kennedy Heights Community Nature Advocates",
-"marker-color": "#8C8C8C",
-"marker-symbol": "star",
-"marker-size": "medium"
-}
-},
-{
-"type": "Feature",
-"geometry": {
-"type": "Point",
-"coordinates": [
--84.54163895426,
-39.160273158624
-]
-},
-"properties": {
-"Name": "Event venue, 1641 Blue Rock St",
-"Type": "Event venue",
-"Accessibility": "No information yet",
-"Upcoming events": "1: 2026-11-14 Power Soccer Fall Practices",
-"marker-color": "#8C8C8C",
-"marker-symbol": "star",
-"marker-size": "medium"
-}
-},
-{
-"type": "Feature",
-"geometry": {
-"type": "Point",
-"coordinates": [
--84.44524251375,
-39.279089445894
-]
-},
-"properties": {
-"Name": "Sharonville Convention Center",
-"Type": "Event venue",
-"Accessibility": "No information yet",
-"Upcoming events": "1: 2026-11-13 Camp Root Ball",
-"marker-color": "#8C8C8C",
-"marker-symbol": "star",
-"marker-size": "medium"
-}
-},
-{
-"type": "Feature",
-"geometry": {
-"type": "Point",
-"coordinates": [
--84.53209799,
-39.25171211
-]
-},
-"properties": {
-"Name": "Winton Woods Farm & Equestrian Center",
-"Type": "Event venue",
-"Accessibility": "No information yet",
-"Upcoming events": "1: 2026-11-13 Storytime on the Farm",
-"marker-color": "#8C8C8C",
-"marker-symbol": "star",
-"marker-size": "medium"
-}
-},
-{
-"type": "Feature",
-"geometry": {
-"type": "Point",
-"coordinates": [
--84.4651002,
-39.2026746
-]
-},
-"properties": {
-"Name": "Nature Center at The Summit",
-"Type": "Event venue",
-"Accessibility": "No information yet",
-"Upcoming events": "1: 2026-11-14 Neighborhood Nature Fest",
 "marker-color": "#8C8C8C",
 "marker-symbol": "star",
 "marker-size": "medium"
