@@ -1,4 +1,4 @@
-"""City data the walking router uses besides OpenStreetMap (docs/routing_data_plan.md, phases 2 to 4).
+"""City data the walking router uses besides OpenStreetMap (docs/routing_data_plan.md, phases 2 to 5).
 
 build(region) matches each KERB END of a crossing (a crossing node that also touches a footway or path) to the
 region's curb-ramp inventory and writes, in data/processed/<region>/:
@@ -10,6 +10,9 @@ build_sidewalks(region) does the same for ROAD edges and the city sidewalk polyg
   walk_sidewalks.parquet  edge_row (position in walk_edges.parquet), sw_city (both / one / none / unknown),
                           cover_l, cover_r, city_width_m (only footways whose OSM width tag looks too narrow)
   walk_sidewalks.json     what was used and the numbers
+
+build_steps(region) finds walkable edges that lie along a city stairway line (walk_steps.parquet);
+build_barriers(region) puts a price on edges that have a barrier point beside them (walk_barriers.parquet).
 
 build_signals(region) marks crossings that have a city signal point near them:
   walk_signals.parquet    edge_row, signal, audible
@@ -36,7 +39,7 @@ from shapely.strtree import STRtree
 from .core import PROCESSED, ROOT, config, log, now
 
 M_PER_DEG = 111_320
-LAYERS = ("curb_ramps", "sidewalks", "signals")
+LAYERS = ("curb_ramps", "sidewalks", "signals", "steps", "barriers")
 
 
 def layer_config(region: str, layer: str = "curb_ramps") -> dict | None:
@@ -383,6 +386,173 @@ def load_signals(region: str, n_edges: int) -> dict | None:
     return {"cfg": cfg, "tier": info["tier"], "info": info, "audible": audible}
 
 
+# -------------------------------------------------------------------------------------------------- stairs
+
+
+def steps_evidence(region: str, cfg: dict, edges: pd.DataFrame, nodes: pd.DataFrame) -> pd.DataFrame:
+    """Walkable edges (not roads, crossings or stairs already) that lie wholly along a city stairway line."""
+    from .routing import ROADS  # late: routing imports this module
+
+    ent = pd.read_parquet(PROCESSED / region / f"{cfg['source']}.entities.parquet")
+    lat0 = math.radians(nodes.lat.mean())
+    lines = _xy(shapely.from_wkb(ent.geometry.values), lat0)
+    x = (nodes.set_index("node_id").lon * math.cos(lat0) * M_PER_DEG).to_dict()
+    y = (nodes.set_index("node_id").lat * M_PER_DEG).to_dict()
+    walk = (
+        ~edges.highway.isin(ROADS)
+        & (edges.footway != "crossing")
+        & (edges.highway != "crossing")
+        & ~edges.steps.astype(bool)
+    )
+    ux, uy = edges.u.map(x).values, edges.u.map(y).values
+    vx, vy = edges.v.map(x).values, edges.v.map(y).values
+    segs = shapely.linestrings(np.stack([np.c_[ux, uy], np.c_[vx, vy]], axis=1))
+    ei, li = STRtree(lines).query(segs, predicate="dwithin", distance=cfg["radius_m"])
+    keep = walk.values[ei]
+    ei, li = ei[keep], li[keep]
+
+    def near(px, py):
+        return shapely.distance(shapely.points(px[ei], py[ei]), lines[li]) <= cfg["radius_m"]
+
+    ok = near(ux, uy) & near(vx, vy) & near((ux + vx) / 2, (uy + vy) / 2)
+
+    def bearing(g):
+        c = np.array(shapely.get_geometry(g, 0).coords)
+        return math.atan2(c[-1][1] - c[0][1], c[-1][0] - c[0][0])
+
+    line_b = np.array([bearing(g) for g in lines])
+    edge_b = np.arctan2(vy - uy, vx - ux)
+    ang = np.degrees(np.abs((line_b[li] - edge_b[ei] + math.pi / 2) % math.pi - math.pi / 2))
+    ok &= ang <= cfg["max_angle_deg"]
+    return pd.DataFrame({"edge_row": np.unique(ei[ok]).astype(int)})
+
+
+def build_steps(region: str, out_dir: Path | None = None) -> dict | None:
+    out = out_dir or PROCESSED / region
+    meta_path, data_path = out / "walk_steps.json", out / "walk_steps.parquet"
+    cfg = layer_config(region, "steps")
+    tier = trust_tier(region, cfg["source"]) if cfg else None
+    if not cfg or not strength(tier) or not (out / f"{cfg['source']}.entities.parquet").exists():
+        for p in (meta_path, data_path):
+            p.unlink(missing_ok=True)
+        if cfg:
+            log.warning("[%s] city stairs not used: source %s tier %s", region, cfg["source"], tier)
+        return None
+    edges = pd.read_parquet(out / "walk_edges.parquet")
+    nodes = pd.read_parquet(out / "walk_nodes.parquet")
+    ev = steps_evidence(region, cfg, edges, nodes)
+    ev.to_parquet(data_path, index=False)
+    info = {
+        "built": now(),
+        "source": cfg["source"],
+        "tier": tier,
+        "edges_in_file": len(edges),
+        "osm_steps_edges": int(edges.steps.astype(bool).sum()),
+        "new_steps_edges": len(ev),
+        "new_steps_metres": round(float(edges.length_m.iloc[ev.edge_row].sum())),
+        "radius_m": cfg["radius_m"],
+    }
+    meta_path.write_text(json.dumps(info, indent=1))
+    log.info("[%s] city stairs: %s", region, info)
+    return info
+
+
+def load_steps(region: str, n_edges: int) -> set[int]:
+    """Rows of walk_edges.parquet that the city says are stairs (empty when there is no usable file)."""
+    p = PROCESSED / region / "walk_steps.json"
+    if (
+        not layer_config(region, "steps")
+        or not p.exists()
+        or not (PROCESSED / region / "walk_steps.parquet").exists()
+    ):
+        return set()
+    if json.loads(p.read_text())["edges_in_file"] != n_edges:
+        log.warning("[%s] walk_steps is stale; ignored", region)
+        return set()
+    return set(pd.read_parquet(PROCESSED / region / "walk_steps.parquet").edge_row)
+
+
+# ------------------------------------------------------------------------------------------------ barriers
+
+
+def barrier_class(text, classes: list[dict]) -> str | None:
+    """First class whose pattern matches the free-text barrier type (case-insensitive), else None."""
+    import re
+
+    t = "" if text is None or (isinstance(text, float) and math.isnan(text)) else str(text).lower()
+    return next((c["name"] for c in classes if re.search(c["match"], t)), None)
+
+
+def barrier_evidence(region: str, cfg: dict, edges: pd.DataFrame, nodes: pd.DataFrame) -> pd.DataFrame:
+    """Each barrier point goes to the nearest walkable edge within radius_m: edge_row and its factor."""
+    from .routing import ROADS  # late: routing imports this module
+
+    cls = cfg["classes"]
+    factor = {c["name"]: c["factor"] for c in cls}
+    ent = pd.read_parquet(PROCESSED / region / f"{cfg['source']}.entities.parquet")
+    lat0 = math.radians(nodes.lat.mean())
+    pts = _xy(shapely.from_wkb(ent.geometry.values), lat0)
+    x = (nodes.set_index("node_id").lon * math.cos(lat0) * M_PER_DEG).to_dict()
+    y = (nodes.set_index("node_id").lat * M_PER_DEG).to_dict()
+    walk = edges[~edges.highway.isin(ROADS) & ~edges.steps.astype(bool)]
+    segs = shapely.linestrings(
+        np.stack(
+            [np.c_[walk.u.map(x), walk.u.map(y)], np.c_[walk.v.map(x), walk.v.map(y)]],
+            axis=1,
+        )
+    )
+    qi, ti = STRtree(segs).query_nearest(
+        pts, max_distance=cfg["radius_m"], return_distance=False, all_matches=False
+    )
+    rows = {}
+    for p, t in zip(qi, ti, strict=True):
+        name = barrier_class(ent[cfg["type_field"]].iloc[p], cls)
+        f = factor.get(name, cfg["default_factor"])
+        row = int(walk.index[t])
+        rows[row] = min(cfg["max_factor"], rows.get(row, 1.0) * f)
+    return pd.DataFrame({"edge_row": list(rows), "factor": list(rows.values())})
+
+
+def build_barriers(region: str, out_dir: Path | None = None) -> dict | None:
+    out = out_dir or PROCESSED / region
+    meta_path, data_path = out / "walk_barriers.json", out / "walk_barriers.parquet"
+    cfg = layer_config(region, "barriers")
+    tier = trust_tier(region, cfg["source"]) if cfg else None
+    if not cfg or not strength(tier) or not (out / f"{cfg['source']}.entities.parquet").exists():
+        for p in (meta_path, data_path):
+            p.unlink(missing_ok=True)
+        if cfg:
+            log.warning("[%s] barriers not used: source %s tier %s", region, cfg["source"], tier)
+        return None
+    edges = pd.read_parquet(out / "walk_edges.parquet")
+    nodes = pd.read_parquet(out / "walk_nodes.parquet")
+    ev = barrier_evidence(region, cfg, edges, nodes)
+    ev.to_parquet(data_path, index=False)
+    info = {
+        "built": now(),
+        "source": cfg["source"],
+        "tier": tier,
+        "edges_in_file": len(edges),
+        "edges_with_barrier": len(ev),
+        "radius_m": cfg["radius_m"],
+    }
+    meta_path.write_text(json.dumps(info, indent=1))
+    log.info("[%s] barriers: %s", region, info)
+    return info
+
+
+def load_barriers(region: str, n_edges: int) -> dict | None:
+    """{"tier", "factor": {edge_row: factor}} or None."""
+    p = PROCESSED / region / "walk_barriers.json"
+    if not layer_config(region, "barriers") or not p.exists():
+        return None
+    info = json.loads(p.read_text())
+    if info["edges_in_file"] != n_edges or not (PROCESSED / region / "walk_barriers.parquet").exists():
+        return None
+    df = pd.read_parquet(PROCESSED / region / "walk_barriers.parquet")
+    return {"tier": info["tier"], "factor": dict(zip(df.edge_row, df.factor, strict=True))}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--region")
@@ -398,6 +568,8 @@ def main() -> None:
             print(r, json.dumps(build(r), indent=1))
             print(r, json.dumps(build_sidewalks(r), indent=1))
             print(r, json.dumps(build_signals(r), indent=1))
+            print(r, json.dumps(build_steps(r), indent=1))
+            print(r, json.dumps(build_barriers(r), indent=1))
         else:
             print(r, "has no walking network yet")
 

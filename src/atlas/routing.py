@@ -130,6 +130,7 @@ def penalty(e: dict) -> float:
     w = parse_width(e.get("width"))
     if w is not None:
         p *= 3 if w < NARROW_M else 1.3 if w < TIGHT_M else 1
+    p *= e.get("barrier_factor") or 1.0
     if e.get("kerb_factor") is not None:  # crossing ends judged with city ramp data (network())
         p *= e["kerb_factor"]
     elif e.get("raised_kerb"):
@@ -248,6 +249,8 @@ def network(region: str):
     # city sidewalk polygons and signal points, when the region has them
     sw = routing_evidence.load_sidewalks(region, len(edges))
     sg = routing_evidence.load_signals(region, len(edges))
+    city_steps = routing_evidence.load_steps(region, len(edges))  # edges the city says are stairs
+    barriers = routing_evidence.load_barriers(region, len(edges))  # points in the way of a sidewalk
     g = nx.Graph()
     for row, e in enumerate(edges.to_dict("records")):
         e["raised_kerb"] = e["u"] in raised or e["v"] in raised
@@ -270,6 +273,12 @@ def network(region: str):
             # a detectable warning on the ramp (the value may be a numpy bool, hence `in`)
             if e["tactile"] is not True and any(x and x.get("ramp_tactile") in (True,) for x in r):
                 e["tactile"] = True
+        if row in city_steps and not e["steps"]:
+            e["steps"], e["steps_source"] = True, "city"
+        if barriers and row in barriers["factor"]:
+            e["barrier_factor"] = routing_evidence.weaken(
+                barriers["factor"][row], routing_evidence.strength(barriers["tier"])
+            )
         if is_crossing(e):
             _crossing_signals(e, sg["audible"].get(row) if sg else None, sg)
         if sw and row in sw["state"]:  # a road edge with a city verdict

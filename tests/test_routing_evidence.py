@@ -302,3 +302,97 @@ def test_signal_evidence_matches_points_and_reads_audible_type(tmp_path, monkeyp
     )
     out = ev.signal_evidence("r", cfg, edges, nodes)
     assert list(out.edge_row) == [0] and list(out.audible) == [True]  # edge 1 is over 30 m from any point
+
+
+# ----------------------------------------------------------------------- stairs and barriers (phase 5)
+
+import yaml  # noqa: E402
+
+BARRIERS = yaml.safe_load((ev.ROOT / "config" / "routing_evidence.yaml").read_text())["barriers"]
+
+
+@pytest.mark.parametrize(
+    "text,name",
+    [
+        ("no sidewalk", "missing_sidewalk"),
+        ("SIDEWALK ENDS", "missing_sidewalk"),
+        ("Sidewalk Missing", "missing_sidewalk"),
+        ("no sidwalk", "missing_sidewalk"),
+        ("NO SIDE WIDTH", "missing_sidewalk"),
+        ("PAR less then 4'", "narrow"),
+        ("PAR not min 3'", "narrow"),
+        ("small sidewalk", "narrow"),
+        ("vertical displacement", "vertical"),
+        ("Vertical Dispalcement", "vertical"),
+        ("pole", "obstruction"),
+        ("trash can", "obstruction"),
+        ("Fire Hydrant", "obstruction"),
+        ("horizontal displacement", "horizontal"),
+        ("Sidewalk Cracked", "surface"),
+        ("Grass", "surface"),
+        ("Running Slope", "surface"),
+        ("vegetation", None),
+        (None, None),
+        (float("nan"), None),
+    ],
+)
+def test_barrier_class(text, name):
+    assert ev.barrier_class(text, BARRIERS["classes"]) == name
+
+
+def test_steps_evidence_flags_only_walkable_edges_along_the_line(tmp_path, monkeypatch):
+    d = tmp_path / "r"
+    d.mkdir()
+    monkeypatch.setattr(ev, "PROCESSED", tmp_path)
+    n = 111_320
+    # a 20 m stairway line running north from (-84, 39)
+    line = shapely.LineString([(-84, 39), (-84, 39 + 20 / n)])
+    pd.DataFrame({"geometry": [shapely.to_wkb(line)]}).to_parquet(d / "src.entities.parquet")
+    lat = [39, 39 + 20 / n, 39 + 10 / n, 39 + 20 / n]
+    # nodes 3 and 4 form a parallel edge about 9 m east of the line
+    lon = [-84, -84, -84 + 0.0001, -84 + 0.0001]
+    nodes = pd.DataFrame({"node_id": [1, 2, 3, 4], "lon": lon, "lat": lat})
+    edges = pd.DataFrame(
+        {
+            "u": [1, 1, 3],
+            "v": [2, 2, 4],
+            "highway": ["footway", "residential", "footway"],
+            "footway": [None, None, None],
+            "steps": [False, False, False],
+        }
+    )
+    out = ev.steps_evidence("r", {"source": "src", "radius_m": 5, "max_angle_deg": 25}, edges, nodes)
+    assert list(out.edge_row) == [0]  # edge 1 is a road; edge 2 runs 9 m away from the line
+
+
+def test_barrier_evidence_multiplies_on_one_edge_and_caps(tmp_path, monkeypatch):
+    d = tmp_path / "r"
+    d.mkdir()
+    monkeypatch.setattr(ev, "PROCESSED", tmp_path)
+    n = 111_320
+    pts = [shapely.Point(-84, 39 + 10 / n)] * 4 + [shapely.Point(-84.01, 39)]
+    types = ["no sidewalk", "vertical displacement", "pole", "Grass", "pole"]
+    pd.DataFrame({"geometry": [shapely.to_wkb(p) for p in pts], "T": types}).to_parquet(
+        d / "src.entities.parquet"
+    )
+    nodes = pd.DataFrame({"node_id": [1, 2], "lon": [-84.0, -84.0], "lat": [39.0, 39 + 20 / n]})
+    edges = pd.DataFrame({"u": [1], "v": [2], "highway": ["footway"], "footway": [None], "steps": [False]})
+    cfg = {**BARRIERS, "source": "src", "radius_m": 5, "type_field": "T"}
+    out = ev.barrier_evidence("r", cfg, edges, nodes)
+    assert list(out.edge_row) == [0]
+    assert out.factor[0] == BARRIERS["max_factor"]  # 6 x 3 x 2 x 1.3 is capped; the far point matched nothing
+
+
+def test_city_steps_and_barriers_change_the_price():
+    e = {
+        "steps": True,
+        "grade": None,
+        "highway": "footway",
+        "footway": None,
+        "sidewalk": None,
+        "surface": None,
+        "raised_kerb": False,
+    }
+    assert routing.penalty(e) == float("inf")
+    assert routing.penalty({**e, "steps": False, "barrier_factor": 3.0}) == 3.0
+    assert ev.weaken(6.0, 0.5) == 3.5

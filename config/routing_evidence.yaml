@@ -55,3 +55,33 @@ signals:
       upgrade_kinds: [none, marked]
       audible_field: PUSHBUTTON_TYPE      # a value containing one of these means a vibrating or audible button
       audible_contains: [vibro, audible]
+
+steps:
+  # City public-stairway lines. A walkable edge that lies wholly along one (its ends and middle within radius_m of the
+  # line, and pointing the same way within max_angle_deg) is stairs, even if OSM does not say so. Roads and crossings
+  # are never changed. Calibrated on Cincinnati: 5 m flags 83 footway edges along 41 of the 160 stairway lines.
+  regions:
+    cincinnati:
+      source: cagis_public_steps
+      radius_m: 5
+      max_angle_deg: 25
+
+barriers:
+  # Point inventories of things in the way of a sidewalk (DC: DDOT ADA transition plan). The free-text type is sorted
+  # by the first class whose pattern matches; the nearest walkable edge within radius_m is multiplied by the class
+  # factor (several points on one edge multiply, capped at max_factor). Patterns allow the typos in the real data.
+  # Classes and factors are starting guesses. DC has no walking network yet, so this has only been tested on fixtures.
+  max_factor: 8
+  classes:
+    - {name: missing_sidewalk, factor: 6.0, match: 'no ?s[a-z]*w[a-z]*k|missing|(side\s?walk|sidewlk).{0,6}end|end of side|incomplete|gap|no ?(par|width|side ?width)|pavement missing'}
+    - {name: narrow, factor: 3.0, match: 'par.{0,25}(less|not|min|then)|less (than|then) ?[34]|narrow|small side|too narrow|width'}
+    - {name: vertical, factor: 3.0, match: 'vert|trip hazard|protrusion'}
+    - {name: obstruction, factor: 2.0, match: 'pole|post|tree|trash|garbage|hydrant|bollard|ballard|box|sign|dumpster|fence|gate|mailbox|meter|shelter|planter|cone|construction|block|transformer'}
+    - {name: horizontal, factor: 1.5, match: 'horiz|horz|hotiz|displace'}
+    - {name: surface, factor: 1.3, match: 'crack|slope|uneven|water|grass|dirt|brick|root|broken|damag|debris|slipper|flood'}
+  default_factor: 1.2
+  regions:
+    dc:
+      source: dc_ada_barriers
+      radius_m: 5
+      type_field: ASSET_TYPE

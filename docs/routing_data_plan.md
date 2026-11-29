@@ -1,6 +1,6 @@
 # Routing with city data: implementation plan
 
-**Status:** phases 0 to 4 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
+**Status:** phases 0 to 5 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
 **Goal:** make the walking router use everything we already collect that affects a wheelchair or blind traveller's route, not only OpenStreetMap (OSM) tags and one elevation model. Cost stays $0 and nothing is checked by hand (trust is scored automatically, see [system_overview.md](system_overview.md) section 4).
 
 How routing works today: [routing_usage.md](routing_usage.md). Code: `src/atlas/routing.py` (rules), `export_routing.py` (graph file), `web/routing.js` (search), `web/directions.js` (wording), `web/map/nav.js` (live navigation).
@@ -452,6 +452,37 @@ Built as planned (`routing_evidence.build_signals`, `routing._crossing_signals`)
 
 The gain is small because OSM already tags signals well here. Signals do not change the wheelchair price, so these routes are the same; only the wording ("Cross at the traffic signal") and the blind profile move. Oxford's golden routes were regenerated because it has `pedestrian_signals` crossings too.
 
+## Phase 5 results (city stairs and barriers)
+
+**Stairs (Cincinnati, built and measured).** `routing_evidence.build_steps` marks a walkable edge as stairs when it lies wholly along one of the city's 160 public-stairway lines: both ends and the middle within 5 m of the line, pointing the same way within 25 degrees. Roads, crossings and edges OSM already calls steps are never touched. Settings in `config/routing_evidence.yaml`.
+
+| | |
+|---|---|
+| OSM `steps` edges already | 1,351 |
+| New stair edges from the city lines | **83** (1.4 km, all footways) |
+| City stairway lines that match a new edge | 41 of 160 |
+| City lines with an OSM stairs edge | 70 of 160 |
+| City lines with no walkable edge near them (outside the OSM network or unmapped) | 41 |
+| Test routes (352) that sent a wheelchair user up a stairway OSM did not tag | **4** (1.1%) |
+| Those routes after the change | rerouted, +214 m on average, at most +320 m |
+
+A first, looser match (edges within 6 m of a line, any road type) flagged 267 edges including 64 roads and service drives, which is wrong: those are streets running beside stairs. Requiring the whole edge to lie along the line, and skipping roads, cut it to 83 true stair edges. Reachable pairs stay at 70.4%.
+
+**Barriers (DC data, built and unit-tested only).** The DDOT inventory has 12,826 points whose type is free text with many spellings ("sidewalk ends", "SIDEWALK ENDS", "vertical dispalcement", "PAR less then 4'"). `barrier_class` sorts them by keyword patterns (typos included) into six classes in `config/routing_evidence.yaml`; 97% of the real types land in a class and the rest get the default x1.2:
+
+| Class | Example types | Price on the nearest walkable edge within 5 m |
+|---|---|---|
+| missing sidewalk | no sidewalk, sidewalk ends, no width | x6 |
+| narrow passage | PAR less than 4', small sidewalk | x3 |
+| vertical displacement | vertical displacement, trip hazard | x3 |
+| obstruction | pole, tree, trash can, hydrant, sign | x2 |
+| horizontal displacement | horizontal displacement | x1.5 |
+| surface | cracked, grass, slope, water | x1.3 |
+
+Several points on one edge multiply, capped at x8. Tier B halves the effect. These prices are guesses with no calibration data, and DC has no walking network yet, so nothing in Cincinnati or Oxford uses them. The first run on DC should be checked with the regression script before anyone relies on it.
+
+Not done from the plan: unmatched city stair lines are not written out as a list (41 lines match no walkable edge; adding never-used infinite edges would change nothing), and `wheelchair=no` does not yet feed the "avoids N stairways" sentence.
+
 ## Progress and to-do
 
 | Phase | Status | Notes |
@@ -462,7 +493,7 @@ The gain is small because OSM already tags signals well here. Signals do not cha
 | 2 Curb ramps | Done 2026-11-29 | `config/routing_evidence.yaml`, `src/atlas/routing_evidence.py`, `routing.network()`; results below. The DC code path is written and unit-tested but DC has no walking network yet |
 | 3 Sidewalks | Done 2026-11-29 | `routing_evidence.build_sidewalks`, `sidewalk_factor`, width cross-check; results above. Sidewalk-only walkable edges not built (not needed so far) |
 | 4 Signals | Done 2026-11-29 | `build_signals`, `_crossing_signals`; results above. `PUSHBUTTON_TYPE` values read; 311 audible reports are all closed |
-| 5 Stairs and barriers | To do | read DC `ASSET_TYPE` values first |
+| 5 Stairs and barriers | Done 2026-11-29 | `build_steps` (Cincinnati, measured), `build_barriers` (DC, fixtures only); results above |
 | 6 311 hazards | To do | |
 | 7 Second DEM | To do | |
 | 8 Destination end | To do | |
