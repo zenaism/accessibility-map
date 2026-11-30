@@ -658,7 +658,7 @@ flowchart LR
 ```
 
 
-## 22. Routing with city data (D-112, 2026-11-29, phases 0 to 6 built)
+## 22. Routing with city data (D-112, 2026-11-29, phases 0 to 7 built)
 
 Green = exists, blue = planned. Details and phases: [routing_data_plan.md](routing_data_plan.md).
 
@@ -666,7 +666,7 @@ Green = exists, blue = planned. Details and phases: [routing_data_plan.md](routi
 flowchart LR
   OSM["OSM walk network"]:::ex --> J["routing_evidence.py: ramps, sidewalks, signals and stairs built, rest planned"]:::plan
   CITY["City ramps, sidewalks, signals and stairs (used)"]:::ex --> J
-  DEM["Two elevation models"]:::ex --> J
+  DEM["Two elevation models (used in Cincinnati)"]:::ex --> J
   J --> P["routing.py penalty()"]:::plan --> X["graph.json v2"]:::plan --> B["Browser A* search"]:::ex
   H["311 open reports"]:::ex --> O["hazards.json overlay: built weekly"]:::ex --> B
   classDef ex fill:#d1fae5,stroke:#047857,color:#064e3b

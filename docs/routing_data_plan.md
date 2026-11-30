@@ -1,6 +1,6 @@
 # Routing with city data: implementation plan
 
-**Status:** phases 0 to 6 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
+**Status:** phases 0 to 7 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
 **Goal:** make the walking router use everything we already collect that affects a wheelchair or blind traveller's route, not only OpenStreetMap (OSM) tags and one elevation model. Cost stays $0 and nothing is checked by hand (trust is scored automatically, see [system_overview.md](system_overview.md) section 4).
 
 How routing works today: [routing_usage.md](routing_usage.md). Code: `src/atlas/routing.py` (rules), `export_routing.py` (graph file), `web/routing.js` (search), `web/directions.js` (wording), `web/map/nav.js` (live navigation).
@@ -523,6 +523,45 @@ Checks: 12 new Python tests, 6 new JavaScript tests, and a golden file (`tests/g
 
 Refresh: `scripts/refresh.sh` now fetches `cincy_311` and, once a graph has been committed with `git add -f`, commits it together with its overlay (the overlay only works with the graph it was built for). The 311 data on disk is from 2026-11-07, so the overlay expires on 2026-12-07 unless `refresh.sh` or `atlas fetch cincy_311` and `python -m atlas.routing_hazards` run before then. A stale "open" report is worse than none, so the page then drops the overlay.
 
+## Phase 7 results (second elevation model)
+
+Cincinnati's grades now come from two independent elevation models: USGS 3DEP (1 m, as before) and the Hamilton County (CAGIS) LiDAR DEM. Where they disagree, the router takes the steeper grade.
+
+Getting the second model: the plan assumed `slope_cagis`, but that source asks the CAGIS ImageServer for one point batch at a time (27 s for 300 points, so about 5 hours for the 190,174 walking nodes) and was never collected. `src/atlas/dem_cagis.py` asks for raster tiles instead (`exportImage`, 2,000 x 2,000 cells of 10 ft in Ohio South State Plane): 24 tiles, 277 MB, about 10 minutes, saved in `data/dem/` (git-ignored; `cagis_cincinnati_tiles.csv` records what was fetched). Sampling is local and bilinear. Run `python -m atlas.dem_cagis --region cincinnati` once, then rebuild the walking network. The cells are 3 m, coarser than 3DEP's 1 m, so this model smooths small features: it checks grades over 10 m or more.
+
+How it is used:
+- `walk_nodes.parquet` gets `z2` and `walk_edges.parquet` gets `grade2`, computed exactly like `z` and `grade` (10 m minimum length, blank on bridges and tunnels). 99.96% of nodes have a second height. Oxford has none (CAGIS covers Hamilton County only) and is unchanged.
+- `routing.merge_grades`: one model missing, use the other; both present and within 3 points, keep 3DEP; further apart than 3 points, take the steeper and mark the edge. Everything downstream (the x1.6 and x6 slope prices, the "steeper than a ramp" caution, the steep flag in the graph) reads the merged grade, so the JavaScript needed no change. The OSM `incline` tag is used only where neither model has a grade.
+- `routing_evidence.build_dem_agreement` writes `data/processed/<region>/dem_agreement.json` on every export. This is the first automatic cross-source agreement number in the project (see `agreement` in `config/trust.yaml`).
+
+How well the two models agree (Cincinnati, 214,655 edges with both):
+
+| | |
+|---|---|
+| Median height difference at a node | 0.12 m (a steady offset; it cancels in a grade) |
+| Median difference in grade | 0.20 points |
+| 90th percentile | 0.8 points |
+| Within the 3-point tolerance | 98.5% |
+| Correlation of the two grades | 0.94 |
+| Edges in a different ADA band (up to 5%, 5 to 8.33%, over 8.33%) | 3.25% |
+| Second model steeper by more than 3 points | 1,490 edges |
+| 3DEP steeper by more than 3 points | 1,725 edges |
+
+Effect on the 352 routable test pairs (routes with the merge compared with routes from 3DEP alone):
+
+| | |
+|---|---|
+| 3DEP-only routes that cross a steep (over 8.33%) section only the second model sees | 79 (22%) |
+| Routes that changed | 51 (14%), +13 m on average, at most +98 m |
+| Mean steep sections per route, judged by both models | 1.96 down to 1.82 |
+| Reachable pairs | 70.4%, unchanged |
+
+So one route in five would have been sent over a steep section that 3DEP alone could not see, and avoiding those costs about 13 m on the routes that change.
+
+Not done from the plan: grading sidewalks separately from roads. Every edge is already graded from its own end heights, and OSM draws sidewalks as separate lines, so those edges have their own grade; a road edge with a city sidewalk beside it uses the road centreline's grade as a stand-in. Cross slope (tilt across the path, the thing that tips a wheelchair sideways) is in neither model's data and stays unknown; the words do not claim it.
+
+No trust-tier gate on the second model: it is a raster service, not a card in `data/cards/`. Its provenance is the tile list, and its only effect is to make slopes more cautious.
+
 ## Progress and to-do
 
 | Phase | Status | Notes |
@@ -535,7 +574,7 @@ Refresh: `scripts/refresh.sh` now fetches `cincy_311` and, once a graph has been
 | 4 Signals | Done 2026-11-29 | `build_signals`, `_crossing_signals`; results above. `PUSHBUTTON_TYPE` values read; 311 audible reports are all closed |
 | 5 Stairs and barriers | Done 2026-11-29 | `build_steps` (Cincinnati, measured), `build_barriers` (DC, fixtures only); results above |
 | 6 311 hazards | Done 2026-11-29 | `routing_hazards.py`, overlay in `routing.js` and `directions.js`, weekly refresh in `scripts/refresh.sh`; results above. Audible-signal repair rule not added (none open) |
-| 7 Second DEM | To do | |
+| 7 Second DEM | Done 2026-11-30 | `dem_cagis.py`, `merge_grades`, `dem_agreement.json`; results above. The `slope_cagis` source stays uncollected (it would take 5 hours of point queries) |
 | 8 Destination end | To do | |
 | 9 Evidence and agreement | To do | |
 | 10 Tests | To do | starts with phase 0 |

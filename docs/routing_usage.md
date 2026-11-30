@@ -26,6 +26,13 @@ Which regions get the panel is `ROUTING_REGIONS` in `src/atlas/routing_ui.py` (O
 2026-11-29; Cincinnati's graph is 12.8 MB raw, 4.3 MB gzipped, loaded only when Directions opens). A region without a graph keeps
 the old Google Maps "Directions" link and shows no Directions button.
 
+### Second elevation model (Cincinnati, once)
+
+Grades come from USGS 3DEP and, in Hamilton County, also from the CAGIS LiDAR DEM; where they differ by more than 3 points the steeper
+one is used. Fetch the CAGIS tiles once with `python -m atlas.dem_cagis --region cincinnati` (24 tiles, 277 MB, about 10 minutes), then
+rebuild the walking network (`atlas fetch osm_walk_network --region cincinnati`) and the graph. How well they agree is in
+`data/processed/cincinnati/dem_agreement.json`.
+
 ### Open 311 reports (weekly)
 
 `export_routing` also writes `data/map/routing/<region>.hazards.json`, a small overlay of open sidewalk and curb reports from the city's
@@ -97,6 +104,7 @@ python -m pytest -q tests/test_directions_ui.py              # Chromium via Play
 
 * Open 311 reports (hazardous sidewalk, obstruction, broken curb) make a stretch cost more and are named in the
   step. They come from a weekly snapshot, not a live feed, and the file expires after 30 days.
+* Cross slope (tilt across the path) is not in any data we have, so the router and the words say nothing about it.
 * Routes follow OpenStreetMap paths and USGS elevation, and in Cincinnati the city's curb-ramp inventory (a
   crossing end with no ramp on file costs more) and its sidewalk polygons (a road with no sidewalk beside it costs more) signal points (confirm a signalled crossing) and stairway lines (mark stairs OSM missed). Recent changes are not known. Nothing is checked on site; the panel says so on every route.
 * Points more than 150 m (500 feet) from a mapped path are refused with a message.

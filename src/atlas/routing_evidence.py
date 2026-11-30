@@ -1,4 +1,4 @@
-"""City data the walking router uses besides OpenStreetMap (docs/routing_data_plan.md, phases 2 to 5).
+"""City data the walking router uses besides OpenStreetMap (docs/routing_data_plan.md, phases 2 to 5, 7).
 
 build(region) matches each KERB END of a crossing (a crossing node that also touches a footway or path) to the
 region's curb-ramp inventory and writes, in data/processed/<region>/:
@@ -553,6 +553,55 @@ def load_barriers(region: str, n_edges: int) -> dict | None:
     return {"tier": info["tier"], "factor": dict(zip(df.edge_row, df.factor, strict=True))}
 
 
+# ------------------------------------------------------------------------------- two elevation models
+
+
+def dem_agreement(edges: pd.DataFrame, tolerance: float | None = None) -> dict | None:
+    """How well the two elevation models agree on the grade of the same edges (phase 7). Compares only edges
+    where both have a grade. The share of edges whose grade falls in a different band of the ADA limits
+    (up to 5%, 5 to 8.33%, over 8.33%) is what matters for routing; the rest is for the trust score."""
+    from .routing import DEM_TOLERANCE
+
+    tol = DEM_TOLERANCE if tolerance is None else tolerance
+    if "grade2" not in edges or edges.grade2.notna().sum() == 0:
+        return None
+    both = edges[edges.grade.notna() & edges.grade2.notna()]
+    if both.empty:
+        return None
+    diff = (both.grade2 - both.grade).astype(float)
+    band = lambda g: np.digitize(g.astype(float), [5.0, 8.33])  # noqa: E731
+    flips = band(both.grade) != band(both.grade2)
+    steeper = (both.grade2 - both.grade) > tol
+    return {
+        "edges": len(edges),
+        "with_both": len(both),
+        "median_abs_diff_points": round(float(diff.abs().median()), 2),
+        "p90_abs_diff_points": round(float(diff.abs().quantile(0.9)), 2),
+        "mean_diff_points": round(float(diff.mean()), 3),  # second minus first
+        "within_tolerance": round(float((diff.abs() <= tol).mean()), 4),
+        "tolerance_points": tol,
+        "different_ada_band": round(float(flips.mean()), 4),
+        "second_steeper_by_more_than_tolerance": int(steeper.sum()),
+        "first_steeper_by_more_than_tolerance": int(((both.grade - both.grade2) > tol).sum()),
+        "correlation": round(float(np.corrcoef(both.grade, both.grade2)[0, 1]), 4),
+    }
+
+
+def build_dem_agreement(region: str, out_dir: Path | None = None) -> dict | None:
+    """Write dem_agreement.json where the region has a second elevation model; else remove a stale one."""
+    out = out_dir or PROCESSED / region
+    path = out / "dem_agreement.json"
+    edges = pd.read_parquet(out / "walk_edges.parquet")
+    info = dem_agreement(edges)
+    if info is None:
+        path.unlink(missing_ok=True)
+        return None
+    info = {"built": now(), "region": region, **info}
+    path.write_text(json.dumps(info, indent=1))
+    log.info("[%s] elevation models: %s", region, info)
+    return info
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--region")
@@ -570,6 +619,7 @@ def main() -> None:
             print(r, json.dumps(build_signals(r), indent=1))
             print(r, json.dumps(build_steps(r), indent=1))
             print(r, json.dumps(build_barriers(r), indent=1))
+            print(r, json.dumps(build_dem_agreement(r), indent=1))
         else:
             print(r, "has no walking network yet")
 

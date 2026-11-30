@@ -132,6 +132,7 @@ def write(region: str, out_dir: Path = OUT_DIR) -> dict:
     routing_evidence.build_signals(region)
     routing_evidence.build_steps(region)
     routing_evidence.build_barriers(region)
+    routing_evidence.build_dem_agreement(region)
     routing_hazards.write(region)  # 311 overlay, a separate small file (bound to this graph by its id)
     out_dir.mkdir(parents=True, exist_ok=True)
     data = build(region)

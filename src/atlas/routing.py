@@ -66,6 +66,7 @@ ROADS = {
 }
 FT = 3.28084
 SMOOTHNESS = {"bad": 2, "very_bad": 4, "horrible": 8, "very_horrible": 8, "impassable": 20}
+DEM_TOLERANCE = 3.0  # percentage points: two elevation models further apart than this disagree
 STEEP_INCLINE = 9.0  # percent assumed for incline=steep with no number (above the 8.33% ramp limit)
 NARROW_M, TIGHT_M = 0.9, 1.2
 
@@ -211,6 +212,17 @@ def sidewalk_factor(
     return legacy + (new - legacy) * strength
 
 
+def merge_grades(primary, second, tolerance: float = DEM_TOLERANCE):
+    """(grade, disagree) from two elevation models. One missing: use the other. Both present and further
+    apart than `tolerance` points: take the steeper (the cautious one) and flag the edge. Else the primary."""
+    primary, second = _clean(primary), _clean(second)
+    if primary is None or second is None:
+        return (second if primary is None else primary), False
+    if abs(primary - second) > tolerance:
+        return max(primary, second), True
+    return primary, False
+
+
 def kerb_state(kerb, ramp: dict | None) -> str:
     """What we know about the ramp at one kerb end of a crossing: OSM kerb tag plus the city's ramp record."""
     if ramp is not None and ramp.get("ramp_cond") == "non_compliant":
@@ -256,7 +268,9 @@ def network(region: str):
         e["raised_kerb"] = e["u"] in raised or e["v"] in raised
         e["lowered_kerb"] = e["u"] in lowered or e["v"] in lowered
         # slope from the elevation model; where it is missing (bridges, no tiles) use the OSM incline tag
-        e["grade"] = parse_incline(e.get("incline")) if pd.isna(e["grade"]) else float(e["grade"])
+        dem = None if pd.isna(e["grade"]) else float(e["grade"])
+        grade, e["dem_disagree"] = merge_grades(dem, e.get("grade2"))
+        e["grade"] = parse_incline(e.get("incline")) if grade is None else grade
         for k in ("wheelchair", "smoothness", "width", "island", "incline"):
             e[k] = _clean(e.get(k))
         for k in ("crossing", "sound", "vibration"):

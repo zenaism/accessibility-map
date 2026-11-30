@@ -2,9 +2,11 @@
 between consecutive nodes, with the details a wheelchair route needs.
 
 Output (data/processed/<region>/):
-  walk_nodes.parquet  node_id, lon, lat, z (metres, USGS 3DEP), kerb (raised/lowered/flush/...)
+  walk_nodes.parquet  node_id, lon, lat, z (metres, USGS 3DEP), z2 (metres, CAGIS LiDAR, Cincinnati only),
+                      kerb (raised/lowered/flush/...)
   walk_edges.parquet  u, v, way_id, highway, name, length_m, grade (percent, from node
-                      elevations), steps, bridge, sidewalk, surface, foot, wheelchair, incline (raw tag),
+                      elevations), grade2 (the same from the second model, where there is one), steps, bridge,
+                      sidewalk, surface, foot, wheelchair, incline (raw tag),
                       smoothness, width (raw tag), crossing details (crossing, signals, sound, vibration,
                       tactile, island)
 
@@ -115,11 +117,23 @@ def run(name: str, spec: dict, region: str) -> None:
     except Exception as e:  # no DEM tiles: routes still work, without slope
         log.warning("[%s] %s: no elevation (%s); grades left empty", region, name, e)
         nd["z"] = float("nan")
+    nd["z2"] = float("nan")  # a second elevation model (Hamilton County LiDAR), where the region has one
+    try:
+        from ..dem_cagis import sample as sample_cagis
+
+        nd["z2"] = sample_cagis(region, nd.lon.values, nd.lat.values)
+    except FileNotFoundError:
+        pass  # no second model for this region
+    except Exception as e:
+        log.warning("[%s] %s: second elevation model failed (%s); grade2 left empty", region, name, e)
     ed = pd.DataFrame(edges)
     z = nd.set_index("node_id").z
     dz = (ed.v.map(z) - ed.u.map(z)).abs()
     # grade over at least 10 m so tiny edges do not turn DEM noise into cliffs
     ed["grade"] = (dz / ed.length_m.clip(lower=10) * 100).where(~ed.bridge).round(1)
+    z2 = nd.set_index("node_id").z2
+    dz2 = (ed.v.map(z2) - ed.u.map(z2)).abs()
+    ed["grade2"] = (dz2 / ed.length_m.clip(lower=10) * 100).where(~ed.bridge).round(1)
     d = out_dir(region)
     nd.to_parquet(d / "walk_nodes.parquet", index=False)
     ed.to_parquet(d / "walk_edges.parquet", index=False)
