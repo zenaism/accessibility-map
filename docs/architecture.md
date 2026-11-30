@@ -673,3 +673,21 @@ flowchart LR
   classDef ex fill:#d1fae5,stroke:#047857,color:#064e3b
   classDef plan fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
 ```
+
+
+## 23. All places on the map (D-128, 2026-11-30)
+
+The grey dots are background only. Atlas places (with ratings) stay the only things in the list.
+
+```mermaid
+flowchart LR
+  OV[Overture places file for the city]:::ext --> MK[make_place_tiles.py<br/>filter open and confident]:::done
+  MK --> TP[tippecanoe]:::ext --> PM[cincinnati_places.pmtiles<br/>11.9 MB on GitHub Pages]:::done
+  PM -- range requests --> RD[bundled PMTiles reader]:::done --> LY[grey dots layer in the map]:::done
+  AT[atlas places with ratings]:::done --> PIN[rated pins and the list]:::done
+  LY -. tap .-> CARD[card: no accessibility information yet]:::done
+  LY -. next .-> SR[search over all places]:::plan
+  classDef done fill:#d4edda,stroke:#2e7d32
+  classDef plan fill:#d6e6f8,stroke:#1565c0
+  classDef ext fill:#e6e6e6,stroke:#666
+```

@@ -150,6 +150,18 @@
     iconCreateFunction: (c) => L.divIcon({ className: 'pinwrap', iconSize: [44, 44], html: '<div class="cluster">' + c.getChildCount() + '</div>' }),
   }).addTo(map);
   const trails = L.layerGroup().addTo(map);
+  // All places in the city as grey dots (D-128): background context only, not part of the list or the ratings.
+  const places = window.AtlasPlaces ? window.AtlasPlaces(map, CFG.tiles) : null;
+  if (places) {
+    const btn = $('#places-toggle'), PK = 'atlas.allplaces';
+    const apply = (v, say) => {
+      places.set(v);
+      if (btn) { btn.hidden = false; btn.setAttribute('aria-pressed', String(v)); btn.setAttribute('aria-label', v ? 'Hide all places' : 'Show all places'); btn.title = btn.getAttribute('aria-label'); btn.classList.toggle('on', v); }
+      if (say) toast(v ? 'Showing all places as grey dots. Zoom in to see them.' : 'All places hidden.');
+    };
+    apply(store.get(PK) !== '0', false);
+    if (btn) btn.onclick = () => { const v = !places.isOn(); store.set(PK, v ? '1' : '0'); apply(v, true); };
+  }
   const paneRoute = map.createPane('route'); paneRoute.style.zIndex = 450;
   const paneYou = map.createPane('you'); paneYou.style.zIndex = 650;
   let selected = null, shownKey = '', youMarker = null, youRing = null, routeLayers = [];

@@ -226,3 +226,13 @@ body:has(.sheet.filtersheet) .scrim { background: color-mix(in srgb, #0a0d10 22%
 .ax .fb .faces .btn-secondary:hover { background: var(--bg); }
 /* the pop-up's title and face words are pure black in the light theme (dark theme keeps its light text) */
 html:not([data-theme="dark"]) .ax dialog.fbdlg h2, html:not([data-theme="dark"]) .ax .fb .faces .btn-secondary { color: #000; }
+
+/* All places layer (D-128): a pressed toggle, and the small card shown when a grey dot is tapped */
+.ax #places-toggle[aria-pressed="true"] { background: var(--surface); border-color: var(--focus, currentColor); box-shadow: var(--shadow), inset 0 0 0 2px var(--focus, currentColor); }
+.ax .plpop { display: grid; gap: 2px; max-width: 220px; color: var(--text); }
+.ax .plpop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ax .plpop li { display: grid; gap: 1px; }
+.ax .plpop span { color: var(--text-muted, var(--text)); font-size: var(--fs-small); text-transform: capitalize; }
+.ax .plpop em { font-style: normal; font-size: var(--fs-small); margin-top: 4px; }
+.ax .plpopwrap .leaflet-popup-content-wrapper { background: var(--surface); color: var(--text); border-radius: var(--r-md, 12px); }
+.ax .plpopwrap .leaflet-popup-tip { background: var(--surface); }

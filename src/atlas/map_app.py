@@ -20,6 +20,7 @@ from . import ui_foundation as ui
 from .assistant import page as chat_page
 
 WEB = Path(__file__).with_name("web") / "map"
+VENDOR_TILES = Path(__file__).with_name("web") / "vendor" / "pmtiles"
 REPORT_FALLBACK = "#report"  # the Report tab fires atlas:open-report; no GitHub link any more
 ASK_FALLBACK = "ask.html"
 
@@ -79,7 +80,13 @@ def _map_js() -> str:
         .replace("/*__NAV__*/", (WEB / "nav.js").read_text())
         .replace("/*__REGION__*/", (WEB / "regionui.js").read_text())
     )
-    return (WEB / "region.js").read_text() + "\n" + body
+    return (WEB / "places.js").read_text() + "\n" + (WEB / "region.js").read_text() + "\n" + body
+
+
+def _tiles() -> dict[str, str]:
+    """Regions that have an all-places tile file (scripts/make_place_tiles.py), as paths relative to the page."""
+    d = Path(__file__).resolve().parents[2] / "data" / "map" / "tiles"
+    return {f.name.removesuffix("_places.pmtiles"): "tiles/" + f.name for f in sorted(d.glob("*_places.pmtiles"))}
 
 
 def _regions() -> list[dict]:
@@ -114,6 +121,7 @@ def page_html(data: dict, title: str = "Accessibility Map", nav: str = "") -> st
         "view": {r["id"]: [r["center"], r["zoom"]] for r in regions.catalog()},
         "routing": routing_ui.config(),
         "title": title,
+        "tiles": _tiles(),
     }
     chat = chat_page.embed()
     top = ui.topbar("map", _hrefs(), settings=False)
@@ -150,8 +158,11 @@ def page_html(data: dict, title: str = "Accessibility Map", nav: str = "") -> st
         '<div class="zoom"><button type="button" class="btn btn-icon btn-secondary" id="zin" aria-label="Zoom in">+</button>'
         '<button type="button" class="btn btn-icon btn-secondary" id="zout" aria-label="Zoom out">\u2212</button>'
         + ui.button("Show my location", "secondary", "near", icon_only=True, id="locate")
+        + (ui.button("Show all places", "secondary", "pin", icon_only=True, id="places-toggle", hidden=True) if cfg["tiles"] else "")
         + "</div>"
-        '<span class="credit">USGS The National Map</span></div>' + chat["html"] + "</main>"
+        '<span class="credit">USGS The National Map'
+        + (" \u00b7 Places: Overture Maps" if cfg["tiles"] else "")
+        + "</span></div>" + chat["html"] + "</main>"
         f'<div class="only-phone">{ui.tabbar("map", _hrefs())}</div>'
         '<p class="vh" id="live" role="status" aria-live="polite"></p><span id="asof" hidden></span>'
     )
@@ -164,6 +175,7 @@ def page_html(data: dict, title: str = "Accessibility Map", nav: str = "") -> st
         + ui.head_snippet()
         + "\n"
         + leaflet.head()
+        + ("<script>\n" + (VENDOR_TILES / "atlas-tiles.js").read_text() + "\n</script>\n" if cfg["tiles"] else "")
         + f"<style>\n{ui.css()}\n{(WEB / 'map.css').read_text()}\n{chat['css']}\n{report_form.css()}\n</style></head>"
         f'<body class="ax mapapp">{ui.body_snippet()}\n{body}\n'
         f"<script>{ui.js()}</script>\n"
