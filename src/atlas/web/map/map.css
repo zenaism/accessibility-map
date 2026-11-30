@@ -63,7 +63,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   .ax .main { display: flex; }
   .ax .leftcol { display: flex; flex-direction: column; width: 400px; flex: none; z-index: 800; background: var(--bg); border-right: 1px solid var(--line); min-height: 0; position: relative; }
   .ax .mapwrap { position: relative; inset: auto; flex: 1; min-width: 0; }
-  .ax .topstack { position: static; padding: var(--s3) var(--s4) var(--s2); }
+  .ax .topstack { position: static; z-index: 750; padding: var(--s3) var(--s4) var(--s2); }
   .ax .panel { position: static; max-height: none; flex: 1; border: 0; border-radius: 0; box-shadow: none; background: var(--bg); }
   .ax .panel .grab { display: none; }
   .ax .panel-body { padding-top: var(--s2); }

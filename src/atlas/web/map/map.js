@@ -446,6 +446,12 @@
     + '<div class="rate-line"><p class="lbl" id="rt-' + it.i + '">How was it?</p>'
     + '<div class="stars" role="group" aria-labelledby="rt-' + it.i + '">' + [1, 2, 3, 4, 5].map((n) => '<button type="button" class="star" data-rate="' + n + '" data-for="' + it.i + '" aria-label="' + n + (n === 1 ? ' star' : ' stars') + '">' + icon('star') + '</button>').join('') + '</div></div>'
     + '<div class="rate-line wrong-line"><p class="lbl">Something wrong?</p><button type="button" class="linkbtn" data-report="' + it.i + '">Report' + icon('right') + '</button></div></div>' : '';
+  function viewDot() {
+    const d = S.dot; $('#hint').hidden = true;
+    show('<div class="place"><h2 class="name" tabindex="-1" id="h-dot">' + esc(d.n) + '</h2><p class="muted">' + esc([places.human(d.c), d.a].filter(Boolean).join(' \u00b7 ')) + '</p>'
+      + '<p>' + icon('info') + ' No accessibility information yet. This does not mean it is inaccessible.</p>'
+      + '<p class="muted">This place comes from Overture Maps, a list of businesses and public places. We have no source for its entrance, restroom or parking.</p></div>');
+  }
   function viewCard(it) {
     $('#hint').hidden = true;
     const k = rating(it);
@@ -595,19 +601,26 @@
     if (!t) return closeSug();
     const types = TYPES.filter((x) => x.label.toLowerCase().includes(t)).map((x) => ({ kind: 'type', id: x.id, label: x.label, sub: ITEMS.filter((it) => it.p.region === S.region && x.test(it)).length + ' places', icon: x.icon }));
     const layers = [...new Set(ITEMS.filter((it) => it.p.region === S.region).map((it) => it.p.layer))].filter((l) => LAYER[l].toLowerCase().includes(t)).map((l) => ({ kind: 'layer', id: l, label: LAYER[l], sub: ITEMS.filter((it) => it.p.region === S.region && it.p.layer === l).length + ' places', icon: 'search' }));
-    const places = results().slice(0, 4).map((it) => ({ kind: 'place', it, label: it.p.name, sub: it.dist != null ? fmtDist(it.dist) : layerLabel(it), icon: 'pin' }));
-    sugRows = [...types, ...layers, ...places];
+    const places_ = results().slice(0, 4).map((it) => ({ kind: 'place', it, label: it.p.name, sub: it.dist != null ? fmtDist(it.dist) : layerLabel(it), icon: 'pin' }));
+    // other places in the city (grey dots with no accessibility facts), from the name index; loads on the first keystrokes
+    let dots = [];
+    if (places && t.length >= 2) {
+      if (!places.ready()) places.load().then(() => { if (q.value.trim().toLowerCase() === t) suggest(); });
+      else { const have = new Set(ITEMS.map((it) => it.p.name.toLowerCase())); const c = map.getCenter(); dots = places.search(t, c, 4, have).map((d) => ({ kind: 'dot', d, label: d.n, sub: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), icon: 'pin' })); }
+    }
+    sugRows = [...types, ...layers, ...places_, ...dots];
     if (!sugRows.length) return closeSug();
     sugIdx = 0;
-    const tp = sugRows.filter((r) => r.kind !== 'place'), pl = sugRows.filter((r) => r.kind === 'place');
+    const tp = sugRows.filter((r) => r.kind === 'type' || r.kind === 'layer'), pl = sugRows.filter((r) => r.kind === 'place'), od = sugRows.filter((r) => r.kind === 'dot');
     const row = (r) => '<div class="opt-row" role="option" id="o' + sugRows.indexOf(r) + '" aria-selected="' + (sugRows.indexOf(r) === sugIdx) + '" data-sug="' + sugRows.indexOf(r) + '">' + icon(r.icon) + '<span><b>' + esc(r.label) + '</b><small>' + esc(r.sub) + '</small></span>' + (r.kind === 'place' ? badge(rating(r.it)) : '<span></span>') + '</div>';
-    sug.innerHTML = (tp.length ? '<div class="gh" role="presentation">Types</div>' + tp.map(row).join('') : '') + (pl.length ? '<div class="gh" role="presentation">Places</div>' + pl.map(row).join('') : '');
+    sug.innerHTML = (tp.length ? '<div class="gh" role="presentation">Types</div>' + tp.map(row).join('') : '') + (pl.length ? '<div class="gh" role="presentation">Places</div>' + pl.map(row).join('') : '') + (od.length ? '<div class="gh" role="presentation">Other places in the city</div>' + od.map(row).join('') : '');
     sug.hidden = false; q.setAttribute('aria-expanded', 'true'); q.setAttribute('aria-activedescendant', 'o' + sugIdx);
   }
   function closeSug() { sug.hidden = true; sug.innerHTML = ''; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); sugRows = []; sugIdx = -1; }
   function chooseSug(i) {
     const r = sugRows[i]; if (!r) return;
     closeSug();
+    if (r.kind === 'dot') { q.value = r.label; S.q = ''; S.type = null; S.it = null; S.dot = r.d; clearSel(); map.setView([r.d.lat, r.d.lng], Math.max(map.getZoom(), 17), { animate: !REDUCED.matches }); places.markHere(r.d); go('dot'); say(r.d.n + '. No accessibility information yet.'); return; }
     if (r.kind === 'place') { q.value = r.label; S.q = r.label; S.type = null; openPlace(r.it); return; }
     if (r.kind === 'type') { S.type = r.id; S.q = ''; q.value = ''; } else { S.q = r.label.split(' ')[0]; q.value = S.q; }
     S.shown = 10; S.near = false; S.az = false; S.it = null; clearSel(); go('results'); fit(results());
@@ -661,6 +674,7 @@
     if (S.view === 'start') { select(null); viewStart(); }
     else if (S.view === 'results') viewResults();
     else if (S.view === 'card' && it) viewCard(it);
+    else if (S.view === 'dot' && S.dot) viewDot();
     else if (S.view === 'details' && it) viewDetails(it);
     else if (S.view === 'route' && it) navRender();
     else if (S.view === 'locating') viewLocating();

@@ -4,7 +4,7 @@
 
 Reads the cached Overture places file (data/raw/overture/<release>_<region>.parquet, made by `atlas fetch overture_places`),
 keeps open, confident places inside the region, and packs them with tippecanoe (brew install tippecanoe) into one PMTiles
-file. The map reads it with HTTP range requests, so nothing is loaded until you zoom in. Overture places carry no
+file, plus a small name index (<region>_places.json) the map searches. The map reads it with HTTP range requests, so nothing is loaded until you zoom in. Overture places carry no
 accessibility facts: the layer is background context, and the atlas places drawn on top keep their ratings (D-128).
 """
 
@@ -32,6 +32,9 @@ def release() -> str:
     return yaml.safe_load((ROOT / "config" / "sources.yaml").read_text())["overture_places"]["release"]
 
 
+yield_index: list = []
+
+
 def features(region: str):
     poly = area(region)
     src = RAW / "overture" / f"{release()}_{region}.parquet"
@@ -46,6 +49,7 @@ def features(region: str):
         pt = wkb.loads(bytes(w))
         if not poly.contains(pt):
             continue
+        yield_index.append([name, cat or "", addr or "", round(pt.y, 5), round(pt.x, 5)])
         props = {"i": pid, "n": name, "c": cat or ""}
         if addr:
             props["a"] = addr
@@ -68,6 +72,11 @@ def main(region: str) -> None:
              "--drop-densest-as-needed", "--extend-zooms-if-still-dropping", "--maximum-tile-bytes=300000", str(nd)],
             check=True,
         )
+    cats = sorted({r[1] for r in yield_index})
+    ci = {c: i for i, c in enumerate(cats)}
+    idx = OUT / f"{region}_places.json"
+    idx.write_text(json.dumps({"c": cats, "r": [[r[0], ci[r[1]], r[2], r[3], r[4]] for r in yield_index]}, separators=(",", ":"), ensure_ascii=False))
+    print(f"{region}: search index {idx.relative_to(ROOT)} ({idx.stat().st_size / 1e6:.1f} MB)")
     print(f"{region}: {n:,} places -> {out.relative_to(ROOT)} ({out.stat().st_size / 1e6:.1f} MB)")
 
 

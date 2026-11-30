@@ -686,7 +686,7 @@ flowchart LR
   PM -- range requests --> RD[bundled PMTiles reader]:::done --> LY[grey dots layer in the map]:::done
   AT[atlas places with ratings]:::done --> PIN[rated pins and the list]:::done
   LY -. tap .-> CARD[card: no accessibility information yet]:::done
-  LY -. next .-> SR[search over all places]:::plan
+  PM --> IX[cincinnati_places.json<br/>name index, loads on first typing]:::done --> SR[search: Other places in the city]:::done
   classDef done fill:#d4edda,stroke:#2e7d32
   classDef plan fill:#d6e6f8,stroke:#1565c0
   classDef ext fill:#e6e6e6,stroke:#666

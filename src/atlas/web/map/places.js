@@ -96,8 +96,33 @@
       if (fs.length) L.popup({ offset: [0, -4], className: 'plpopwrap', autoPan: true }).setLatLng([fs[0].lat, fs[0].lng]).setContent(popupHtml(fs)).openOn(map);
     });
 
+    // search: the name index (<region>_places.json) loads the first time someone types, then is matched on this device
+    const indexes = {};
+    let failed = false;                              // no index (for example the page was opened from disk): stop trying
+    const loadAll = () => Promise.all(names.map((r) => indexes[r] || (indexes[r] = fetch(new URL(urls[r].replace(/\.pmtiles$/, '.json'), location.href).href)
+      .then((x) => x.json()).then((j) => ({ cats: j.c, rows: j.r, lc: j.r.map((x) => x[0].toLowerCase()) })).catch(() => { failed = true; return null; }))));
+    const ready = () => failed || names.every((r) => indexes[r] && indexes[r].then === undefined);
+    function search(term, centre, limit, skip) {
+      const t = term.trim().toLowerCase(), out = [];
+      if (t.length < 2) return out;
+      names.forEach((r) => {
+        const ix = indexes[r]; if (!ix || ix.then) return;
+        for (let i = 0; i < ix.rows.length; i++) {
+          const lc = ix.lc[i], start = lc.startsWith(t);
+          if (!start && !lc.includes(' ' + t)) continue;
+          if (skip && skip.has(lc)) continue;
+          const x = ix.rows[i], d = Math.hypot((x[3] - centre.lat) * 111, (x[4] - centre.lng) * 85);
+          out.push({ n: x[0], c: ix.cats[x[1]], a: x[2], lat: x[3], lng: x[4], rank: (start ? 0 : 1000) + d });
+        }
+      });
+      return out.sort((a, b) => a.rank - b.rank).slice(0, limit);
+    }
+    // swap resolved promises for their value so ready() and search() can read them without waiting
+    const load = () => loadAll().then((all) => { names.forEach((r, i) => { if (all[i]) indexes[r] = all[i]; }); });
+
     return {
-      layer,
+      layer, load, ready, search, human,
+      markHere(f) { L.popup({ offset: [0, -4], className: 'plpopwrap', autoPan: true }).setLatLng([f.lat, f.lng]).setContent(popupHtml([{ p: { n: f.n, c: f.c, a: f.a } }])).openOn(map); },
       add() { layer.addTo(map); },
       isOn() { return on; },
       set(v) { on = !!v; if (on) { if (!map.hasLayer(layer)) layer.addTo(map); else layer.redraw(); } else { loaded.clear(); layer.redraw(); map.closePopup(); } },
