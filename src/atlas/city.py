@@ -4,6 +4,7 @@
     crawler oxford --only osm,gtfs_bcrta   just these sources
     crawler oxford --skip slope_3dep_local leave these out
     crawler oxford --no-map         fetch only, leave the map as it is
+    crawler oxford --time-limit 10  give each source at most 10 minutes (default 20; 0 = no limit)
     crawler oxford --dry-run        show what would run
     crawler add "Springfield, Ohio" new city: find its OSM boundary, register it, fetch, build its map
     crawler list                    cities and how many sources each has
@@ -11,15 +12,20 @@
 
 Logs: data/logs/<city>/<YYYYMMDD-HHMMSS>.log (everything, including the web crawler's own output).
 After the fetch the map is rebuilt (`atlas map`) so it uses the new data.
-Sources are the same ones `atlas fetch` runs; a failed source is logged and the run goes on.
+Sources are the same ones `atlas fetch` runs; a failed or timed-out source is logged and the run goes on.
+A source can set its own limit with `time_limit_min:` in config/sources.yaml. Each source runs in its own
+process, so a source that hangs (a stuck request, a browser) is killed at its limit and the run goes on.
 """
 
 from __future__ import annotations
 
 import argparse
-import contextlib
 import logging
+import os
+import signal
+import subprocess
 import sys
+import threading
 import time
 from datetime import datetime
 
@@ -28,17 +34,74 @@ from .core import ROOT, config, log
 LOGS = ROOT / "data" / "logs"
 
 
-class _ToLog:
-    """File-like object that sends print() output from the connectors into the log."""
+DEFAULT_LIMIT_MIN = 20
 
-    def write(self, text: str) -> int:
-        for line in text.splitlines():
-            if line.strip():
-                log.info("  | %s", line.rstrip())
-        return len(text)
 
-    def flush(self) -> None:
+def _child_cmd(source: str, city: str) -> list[str]:
+    return [sys.executable, "-m", "atlas.city", "_run", source, city]
+
+
+def _kill(proc: subprocess.Popen) -> None:
+    """Stop the source and everything it started (a headless browser, a crawler)."""
+    try:
+        if hasattr(os, "killpg"):
+            os.killpg(proc.pid, signal.SIGKILL)
+        else:
+            proc.kill()
+    except (ProcessLookupError, PermissionError):
         pass
+
+
+def run_source(source: str, city: str, minutes: float) -> tuple[str, str]:
+    """Run one source in its own process, relay its output into the log, kill it after `minutes`.
+
+    Returns (status, message): ok, FAILED (message = the last line it printed) or TIMEOUT."""
+    proc = subprocess.Popen(
+        _child_cmd(source, city),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        start_new_session=True,  # its own process group, so one kill reaches the browsers it started
+    )
+    expired = threading.Event()
+
+    def stop() -> None:
+        expired.set()
+        _kill(proc)
+
+    timer = threading.Timer(minutes * 60, stop) if minutes else None
+    if timer:
+        timer.start()
+    last = ""
+    try:
+        for line in proc.stdout:
+            line = line.rstrip()
+            if line:
+                log.info("  | %s", line)
+                last = line
+        code = proc.wait()
+    finally:
+        if timer:
+            timer.cancel()
+        if proc.poll() is None:
+            _kill(proc)
+            proc.wait()
+    if expired.is_set():
+        return "TIMEOUT", f"timed out after {minutes:g} min"
+    return ("ok", "") if code == 0 else ("FAILED", last[:90])
+
+
+def run_one(source: str, city: str) -> int:
+    """The child side of run_source: fetch one source for one city (same code as `atlas fetch`)."""
+    from .cli import _run
+
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    try:
+        _run(source, city)
+    except Exception:
+        log.exception("[%s] %s failed", city, source)  # the traceback ends with the error the parent shows
+        return 1
+    return 0
 
 
 def resolve_city(text: str) -> str | None:
@@ -166,8 +229,14 @@ def _rebuild_map(city: str) -> tuple[str, str, float, str]:
         return ("map rebuild", "FAILED", time.time() - t0, f"{type(exc).__name__}: {exc}"[:90])
 
 
-def run_city(city: str, only: list[str], skip: list[str], rebuild_map: bool = True) -> int:
-    from .cli import _run
+def run_city(
+    city: str,
+    only: list[str],
+    skip: list[str],
+    rebuild_map: bool = True,
+    limit_min: float = DEFAULT_LIMIT_MIN,
+) -> int:
+    from .cli import _ledger
 
     todo = [s for s in sources_for(city) if (not only or s in only) and s not in skip]
     LOGS.joinpath(city).mkdir(parents=True, exist_ok=True)
@@ -182,18 +251,36 @@ def run_city(city: str, only: list[str], skip: list[str], rebuild_map: bool = Tr
     root.addHandler(fh)
     root.addHandler(sh)
 
-    log.info("crawler %s: %d sources, log %s", city, len(todo), logfile.relative_to(ROOT))
+    log.info(
+        "crawler %s: %d sources, log %s",
+        city,
+        len(todo),
+        logfile.relative_to(ROOT) if logfile.is_relative_to(ROOT) else logfile,
+    )
     results: list[tuple[str, str, float, str]] = []
     for i, s in enumerate(todo, 1):
         log.info("[%d/%d] %s", i, len(todo), s)
         t0 = time.time()
-        try:
-            with contextlib.redirect_stdout(_ToLog()):  # type: ignore[type-var]
-                _run(s, city)
-            results.append((s, "ok", time.time() - t0, ""))
-        except Exception as exc:  # one bad source must not stop the city
-            log.exception("[%s] %s failed", city, s)
-            results.append((s, "FAILED", time.time() - t0, f"{type(exc).__name__}: {exc}"[:90]))
+        spec = config("sources").get(s, {})
+        minutes = spec.get("time_limit_min", limit_min)
+        status, msg = run_source(s, city, minutes)
+        if status == "TIMEOUT":
+            log.error("[%s] %s %s; going on with the next source", city, s, msg)
+            _ledger(
+                {
+                    "source": s,
+                    "region": city,
+                    "type": spec.get("type", ""),
+                    "url": spec.get("url", ""),
+                    "started": datetime.fromtimestamp(t0).astimezone().isoformat(timespec="seconds"),
+                    "status": "error",
+                    "error": msg,
+                    "seconds": round(time.time() - t0, 1),
+                }
+            )
+        elif status == "FAILED":
+            log.error("[%s] %s failed: %s", city, s, msg)
+        results.append((s, status, time.time() - t0, msg))
     try:  # keep the source list and dataset cards current, as `atlas fetch` does
         from .cards import write as write_cards
         from .inventory import write as write_inventory
@@ -218,12 +305,22 @@ def run_city(city: str, only: list[str], skip: list[str], rebuild_map: bool = Tr
 
 
 def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if args[:1] == ["_run"] and len(args) == 3:  # child process of run_source
+        return run_one(args[1], args[2])
     ap = argparse.ArgumentParser(prog="crawler", description="Fetch all the data for one city.")
     ap.add_argument("city", nargs="?", help="city name, e.g. oxford (or: list, logs <city>)")
     ap.add_argument("extra", nargs="?", help="for `logs`: the city")
     ap.add_argument("--only", default="", help="comma-separated sources to run")
     ap.add_argument("--skip", default="", help="comma-separated sources to leave out")
     ap.add_argument("--no-map", action="store_true", help="fetch only; do not rebuild the map afterwards")
+    ap.add_argument(
+        "--time-limit",
+        type=float,
+        default=DEFAULT_LIMIT_MIN,
+        metavar="MIN",
+        help="minutes per source (0 = no limit)",
+    )
     ap.add_argument("--dry-run", action="store_true", help="show what would run, fetch nothing")
     a = ap.parse_args(argv)
 
@@ -255,7 +352,7 @@ def main(argv: list[str] | None = None) -> int:
             if (not only or s in only) and s not in skip:
                 print(s)
         return 0
-    return run_city(city, only, skip, not a.no_map)
+    return run_city(city, only, skip, not a.no_map, a.time_limit)
 
 
 if __name__ == "__main__":
