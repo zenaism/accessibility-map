@@ -659,7 +659,7 @@ flowchart LR
 ```
 
 
-## 22. Routing with city data (D-112, 2026-11-29, phases 0 to 10 built, 11 partly)
+## 22. Routing with city data (D-112, 2026-11-29, phases 0 to 11 built)
 
 Green = exists, blue = planned. Details and phases: [routing_data_plan.md](routing_data_plan.md).
 

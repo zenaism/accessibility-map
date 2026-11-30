@@ -140,3 +140,21 @@ def test_no_grade_at_all_says_so():
         "slope_two_pct": 0,
         "slope_known_pct": 0,
     }
+
+
+def test_the_sentence_does_not_read_a_failed_or_missing_ramp_as_no_ramp():
+    conf = {
+        "ramps": {"assessed": 34, "on_file": 11, "none": 5, "raised": 0, "failed": 15, "missing": 3},
+        "slope_two_pct": 0,
+        "slope_known_pct": 100,
+    }
+    assert routing.confidence_sentence(conf, 34, 0) == (
+        "Curb ramp on file at 11 of 34 street crossings; "
+        "the City's inventory marks 15 as failing the ADA check and 3 as having no ramp. "
+        "Slope from one elevation model."
+    )
+    one = {**conf, "ramps": {"assessed": 4, "on_file": 1, "none": 0, "raised": 2, "failed": 1, "missing": 0}}
+    assert routing.confidence_sentence(one, 4, 0).startswith(
+        "Curb ramp on file at 1 of 4 street crossings; "
+        "the City's inventory marks 1 as failing the ADA check; 2 mapped as raised curbs."
+    )

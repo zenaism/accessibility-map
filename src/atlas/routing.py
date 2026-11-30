@@ -617,7 +617,17 @@ def confidence_sentence(conf: dict, crossings: int, reports: int) -> str:
     r = conf["ramps"]
     if r["assessed"]:
         n = r["assessed"]
-        parts.append(f"Curb ramp on file at {r['on_file']} of {n} street crossing{'s' if n > 1 else ''}.")
+        text = f"Curb ramp on file at {r['on_file']} of {n} street crossing{'s' if n > 1 else ''}"
+        city = []  # what the inventory says about the rest, so "on file" is not read as "no ramp"
+        if r["failed"]:
+            city.append(f"{r['failed']} as failing the ADA check")
+        if r["missing"]:
+            city.append(f"{r['missing']} as having no ramp")
+        if city:
+            text += "; the City's inventory marks " + " and ".join(city)
+        if r["raised"]:
+            text += f"; {r['raised']} mapped as raised curb{'s' if r['raised'] > 1 else ''}"
+        parts.append(text + ".")
     elif crossings:
         parts.append("Curb ramps are not in the data for this area.")
     if conf["slope_two_pct"]:

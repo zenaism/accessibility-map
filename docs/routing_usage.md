@@ -33,6 +33,12 @@ from two elevation models, and how many stretches have an open City report. A cr
 ramp on file" where the city has a ramp inventory. The graph file (version 2) carries a `why` column for this. To refresh how well OSM and the
 city data agree (the trust score's agreement part): `python -m atlas.cli agree --region cincinnati`, then `python -m atlas.cli cards`.
 
+### Adding a city
+
+Follow the recipe at the end of the phase 11 section of [`routing_data_plan.md`](routing_data_plan.md). The elevation step is
+`python -m atlas.dem --region X` followed by `python -m atlas.dem --region X --fill-gaps` (it adds a second lidar product for
+any 10 km tile where the newest one covers only part of the city). Washington DC is built this way and is not yet shown on a map page.
+
 ### Second elevation model (Cincinnati, once)
 
 Grades come from USGS 3DEP and, in Hamilton County, also from the CAGIS LiDAR DEM; where they differ by more than 3 points the steeper
