@@ -176,7 +176,7 @@
     if (!d) { d = crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)); try { localStorage.setItem('atlas-device', d); } catch (e) { /* kept for this visit only */ } }
     return d;
   };
-  const FB_MSG = { ask: 'Tap a face.', saving: 'Saving…', sent: 'Thank you. Saved.', error: 'Could not save. Tap a face to try again.' };
+  const FB_MSG = { ask: '', saving: 'Saving…', sent: 'Thank you. Saved.', error: 'Could not save. Tap a face to try again.' };
   function feedbackBlock() {
     const f = N.fb; if (!feedbackOn() || !f || f.skipped) return '';
     return '<section class="fb" aria-labelledby="fb-h"><h2 class="sec" id="fb-h" style="font-size:var(--fs-lead);margin:0">How was the route?</h2>'

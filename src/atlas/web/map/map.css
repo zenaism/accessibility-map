@@ -224,3 +224,5 @@ body:has(.sheet.filtersheet) .scrim { background: color-mix(in srgb, #0a0d10 22%
 .ax .fb .btn[data-nav=fbskip] { min-height: var(--target); }
 .ax .fb .faces .btn-secondary { border-color: transparent; background: transparent; box-shadow: none; }
 .ax .fb .faces .btn-secondary:hover { background: var(--bg); }
+/* the pop-up's title and face words are pure black in the light theme (dark theme keeps its light text) */
+html:not([data-theme="dark"]) .ax dialog.fbdlg h2, html:not([data-theme="dark"]) .ax .fb .faces .btn-secondary { color: #000; }
