@@ -19,6 +19,13 @@ Status is one of: accepted, proposed (not yet approved), superseded.
 
 ---
 
+### D-129: Indianapolis added with `atlas.city add`; the OSM destinations fetch asks per 2x2 tile (2026-11-30, accepted)
+Decision: Indianapolis, Indiana (OSM relation 18438530, 966 km2) is registered and fetched with `python -m atlas.city add "Indianapolis, Indiana"`, and its map is switched on. `osm_destinations` now sends each layer's Overpass query once per quarter of the city's bounding box instead of once for the whole box.
+Why: for a city this size the single query answered HTTP 502 or timed out on both the main Overpass server and a mirror (about 17 minutes each). With four tiles it finished in about 19 minutes. Elements seen in two tiles are dropped by their OSM id, so the result is the same set.
+Alternatives: an empty placeholder file so the map builds (hides missing data); waiting for the server to recover (not under our control); more tiles (not needed yet).
+Costs / revisit if: four times as many requests for every city, so Overpass is asked more often; a mirror is available through `ATLAS_OVERPASS_URL`. Revisit if requests are refused for volume. Indianapolis has no routing graph, no assistant data and no city-government sources yet (OSM, Overture and OSM entrances only).
+Basis: recorded (this session's run log, `data/logs/indianapolis/`)
+
 ### D-125: After arriving, one tap on five faces rates the route; it goes to its own Supabase table (2026-11-30, accepted)
 **Decision:** a small pop-up window (a native dialog over the map, dimmed behind) asks "How was the route?" right after "You are here", with five small buttons (a drawn face and a word each: Awful, Bad, Okay, Good, Great). One tap saves it; the pop-up closes by itself 1.4 s after the save, or at once with "Not now" or Esc. It is written by `submit_route_feedback()` into a new table `route_feedback` (`supabase/route_feedback.sql`): score 1 to 5, destination `link_id`, region, whether the route was a graph or saved route, its length in feet, an arrival id made in the browser, the random device id, times. No position, no route line, no text. The weekly backup copies the table too.
 **Why:** the owner wants to learn which routes people were unhappy with. A separate table keeps a route answer from overwriting or diluting a place's accessibility rating (`ratings` has one row per place and device). The arrival id lets a device change its answer without a second row.
