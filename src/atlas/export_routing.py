@@ -3,6 +3,7 @@
 Python keeps every rule (penalty(), blind_penalty()); the browser only searches and words the result.
 Output: data/map/routing/<region>.graph.json, columnar so it gzips well:
 
+  id      short fingerprint of the edge list; the 311 overlay (routing_hazards.py) must carry the same one
   scale   coordinates are integers of degrees x scale (1e7 = OSM's own precision, so bearings match Python)
   lat0    radians; the projection routing.py uses for snapping (x = lon*cos(lat0)*111320, y = lat*111320)
   nodes   {lon: [...], lat: [...]}     delta-encoded integers
@@ -19,11 +20,12 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import json
 import math
 from pathlib import Path
 
-from . import routing, routing_evidence
+from . import routing, routing_evidence, routing_hazards
 from .core import ROOT
 
 SCALE = 10_000_000
@@ -75,6 +77,17 @@ def _delta(vals: list[int]) -> list[int]:
     return [v - p for v, p in zip(vals, [0, *vals[:-1]], strict=True)]
 
 
+def edge_order(g, nodes) -> tuple[list[tuple[int, int]], dict[int, int]]:
+    """The graph's edges in the order the file lists them, and the node index of every OSM node id."""
+    index = {int(n): i for i, n in enumerate(nodes.node_id)}
+    return sorted(g.edges(), key=lambda t: (index[t[0]], index[t[1]])), index
+
+
+def graph_id(us: list[int], vs: list[int]) -> str:
+    """A short fingerprint of the edge list, so an overlay can tell which graph file it was built for."""
+    return hashlib.sha1(json.dumps([us, vs], separators=(",", ":")).encode()).hexdigest()[:12]
+
+
 def build(region: str) -> dict:
     """The graph as a JSON-ready dict (deterministic: same input gives identical output)."""
     g, nodes, _, lat0 = routing.network(region)
@@ -97,6 +110,7 @@ def build(region: str) -> dict:
         cols["grade"].append(None if e["grade"] is None else round(e["grade"], 1))
     return {
         "version": 1,
+        "id": graph_id(cols["u"], cols["v"]),
         "region": region,
         "scale": SCALE,
         "lat0": lat0,
@@ -118,6 +132,7 @@ def write(region: str, out_dir: Path = OUT_DIR) -> dict:
     routing_evidence.build_signals(region)
     routing_evidence.build_steps(region)
     routing_evidence.build_barriers(region)
+    routing_hazards.write(region)  # 311 overlay, a separate small file (bound to this graph by its id)
     out_dir.mkdir(parents=True, exist_ok=True)
     data = build(region)
     raw = json.dumps(data, separators=(",", ":"), allow_nan=False).encode()

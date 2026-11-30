@@ -19,6 +19,13 @@ Status is one of: accepted, proposed (not yet approved), superseded.
 
 ---
 
+### D-121: 311 reports are a weekly overlay with an expiry, priced as a nudge and a warning, never a closure (2026-11-29, accepted)
+**Decision:** open 311 sidewalk, obstruction, bush and curb reports are written to a separate `<region>.hazards.json`, bound to the graph by an id and expiring 30 days after the data was fetched. An affected edge costs x1.5 to x3 (fading with the report's age; an open hazard report keeps a x1.5 floor) and its step says "open City report as of <date>: <what>, filed <date>". Ice and pedestrian-incident reports are cautions only. Nothing is ever banned.
+**Why:** the graph changes every few months, reports change daily, so a separate 32 KB file can be refreshed weekly without republishing 4 MB. Open reports are a complaint log, not a closure notice: the median open "hazardous sidewalk" report is 17 months old. A cost nudge plus an honest sentence tells the traveller without sending them on a long detour for a report the city may never have checked. The expiry and the id make the failure mode "no overlay", never "wrong overlay" or "stale overlay".
+**Alternatives:** put 311 into the graph (stale within days, forces a graph rebuild); ban reported edges (closes streets on complaint-log evidence); show reports only on the map (the route would still go through them without warning).
+**Costs / revisit if:** the snapshot is only as fresh as the last `refresh.sh`; the prices are guesses; curb reports rarely land on a mapped crossing (only 7 hazard edges are crossings, from 50 open curb reports). Revisit the x1.5 floor if the city starts closing reports reliably. The audible-signal repair rule waits until one is open.
+**Basis:** owner request (use the city data, including anything else that affects routing).
+
 ### D-120: City stairway lines mark stairs only where an edge lies wholly along them; DC barrier prices are provisional (2026-11-29, accepted)
 **Decision:** a walkable edge (not a road, crossing or existing stairs edge) becomes stairs, with infinite cost, when its ends and middle are within 5 m of a city stairway line and it points the same way within 25 degrees. DC's barrier points are sorted by keyword into six classes and price the nearest walkable edge within 5 m (x6 missing sidewalk down to x1.3 surface, capped at x8).
 **Why:** OSM misses stairs: 4 of 352 Cincinnati test routes sent a wheelchair user up a city stairway, and stairs are the one hard ban. A looser match (6 m, any edge) flagged 64 roads that run beside stairs, so the rule demands the whole edge lies along the line. DC's barrier type is free text with hundreds of spellings, so patterns with typos are the only way to use it without hand coding.

@@ -1,0 +1,60 @@
+# Open city service requests (311) that make a stretch of the walking route harder, applied as a small overlay
+# on top of the graph (src/atlas/routing_hazards.py, docs/routing_data_plan.md phase 6).
+# The overlay is rebuilt weekly without rebuilding the graph; the page ignores it once valid_days have passed.
+# Only OPEN requests count. All numbers are starting guesses: tune them with the regression script.
+
+regions:
+  cincinnati:
+    source: cincy_311
+    type_field: sr_type_desc
+    status_field: sr_status_flag      # value OPEN
+    date_field: date_created
+    radius_m: 15                      # request location to the nearest walkable edge
+    valid_days: 30                    # the overlay expires this long after the data was retrieved
+    max_multiplier: 4.0               # cap for several reports on one edge
+
+# Per request type: where it lands, how much it costs when new (start) and when old (end), how fast it fades,
+# and after how many days it is dropped (null = never). start = end = 1.0 means a caution in the words only.
+rules:
+  - types: ["SIDEWALK, REPAIR HAZ", "SIDEWALK REPAIR HAZ, INVSTG"]
+    label: hazardous sidewalk
+    target: sidewalk
+    start: 3.0
+    end: 1.5
+    fade_days: 180
+    drop_days: null
+  - types: ["SIDEWALK, OBSTRUCTIONS"]
+    label: sidewalk obstruction
+    target: sidewalk
+    start: 3.0
+    end: 1.0
+    fade_days: 60
+    drop_days: 120
+  - types: ["SIDEWALK, BUSHES ENCUMBERING"]
+    label: overgrown bushes on the sidewalk
+    target: sidewalk
+    start: 1.5
+    end: 1.0
+    fade_days: 90
+    drop_days: 180
+  - types: ["CURBS, REPAIR"]
+    label: broken curb
+    target: crossing
+    start: 2.0
+    end: 1.0
+    fade_days: 180
+    drop_days: 365
+  - types: ["ICY, SNOWY STREETS"]
+    label: ice or snow
+    target: sidewalk
+    start: 1.0
+    end: 1.0
+    fade_days: 7
+    drop_days: 7
+  - types: ["PEDESTRIAN INCIDENT REPORT"]
+    label: pedestrian incident
+    target: sidewalk
+    start: 1.0
+    end: 1.0
+    fade_days: 90
+    drop_days: 90

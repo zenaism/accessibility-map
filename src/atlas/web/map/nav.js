@@ -7,7 +7,7 @@
     if (backends[region]) return backends[region];
     const url = new URL(CFG.routing.base + region + '.graph.json', location.href).href;
     const b = { url, promise: null, worker: null, G: null, next: 1, waiting: new Map() };
-    const GLUE = "let G=null;self.onmessage=async(e)=>{const m=e.data;try{if(m.type==='load'){const r=await fetch(m.url);if(!r.ok)throw new Error('HTTP '+r.status);G=AtlasRoutingCore.loadGraph(await r.json());self.postMessage({type:'ready',id:m.id});}else if(m.type==='route'){self.postMessage({type:'result',id:m.id,result:AtlasDirections.route(G,...m.args)});}}catch(err){self.postMessage({type:'error',id:m.id,message:String((err&&err.message)||err)});}};";
+    const GLUE = "let G=null;self.onmessage=async(e)=>{const m=e.data;try{if(m.type==='load'){const r=await fetch(m.url);if(!r.ok)throw new Error('HTTP '+r.status);G=AtlasRoutingCore.loadGraph(await r.json());await AtlasRoutingCore.loadHazards(G,m.url);self.postMessage({type:'ready',id:m.id});}else if(m.type==='route'){self.postMessage({type:'result',id:m.id,result:AtlasDirections.route(G,...m.args)});}}catch(err){self.postMessage({type:'error',id:m.id,message:String((err&&err.message)||err)});}};";
     const ask = (msg) => new Promise((resolve, reject) => {
       const id = b.next++;
       b.waiting.set(id, { resolve, reject });
@@ -16,7 +16,7 @@
     });
     async function inline(msg) {
       if (!window.AtlasRoutingCore) new Function(CORE)();
-      if (msg.type === 'load') { b.G = window.AtlasRoutingCore.loadGraph(await (await fetch(msg.url)).json()); return { type: 'ready' }; }
+      if (msg.type === 'load') { b.G = window.AtlasRoutingCore.loadGraph(await (await fetch(msg.url)).json()); await window.AtlasRoutingCore.loadHazards(b.G, msg.url); return { type: 'ready' }; }
       return { type: 'result', result: window.AtlasDirections.route(b.G, ...msg.args) };
     }
     b.start = () => {

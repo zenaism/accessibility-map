@@ -235,6 +235,7 @@ self.onmessage = async (e) => {
       const json = await res.json();
       const t1 = performance.now();
       G = AtlasRoutingCore.loadGraph(json);
+      await AtlasRoutingCore.loadHazards(G, m.url);
       self.postMessage({type: 'ready', id: m.id, fetchParse: t1 - t0, build: performance.now() - t1, nodes: G.n, edges: G.m});
     } else if (m.type === 'route') {
       const t0 = performance.now();
@@ -268,6 +269,7 @@ self.onmessage = async (e) => {
         const json = await (await fetch(msg.url)).json();
         const t1 = performance.now();
         b.G = window.AtlasRoutingCore.loadGraph(json);
+        await window.AtlasRoutingCore.loadHazards(b.G, msg.url);
         return { type: 'ready', fetchParse: t1 - t0, build: performance.now() - t1, nodes: b.G.n, edges: b.G.m };
       }
       const t0 = performance.now();
@@ -899,6 +901,7 @@ self.onmessage = async (e) => {
     if (S.profile === 'blind' && s.warnings.includes('crossing-not-audible')) labels.push('no audible signal');
     if (s.warnings.includes('steep')) labels.push('steep');
     if (s.warnings.includes('no-sidewalk')) labels.push('no sidewalk');
+    if (s.warnings.includes('reported-hazard')) labels.push('City report');
     return labels.length ? `<strong class="dp-caution">${svg('warn')}Caution: ${labels.join(', ')}.</strong> ` : '';
   }
   function selectStep(i, opts) {

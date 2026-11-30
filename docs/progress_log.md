@@ -10,6 +10,7 @@ The maps are live: [Cincinnati](https://zenaism.github.io/accessibility-map/data
 
 | Date | What | Where |
 | --- | --- | --- |
+| 2026-11-29 | **Routing plan, phase 6**: open 311 sidewalk and curb reports (644 in Cincinnati, 291 edges) become a weekly overlay file bound to the graph by an id; affected steps say "open City report as of ..."; 57 of 352 test routes detour (+12 ft on average). `scripts/refresh.sh` fetches 311 and publishes the overlay. | [routing_data_plan.md](routing_data_plan.md) |
 | 2026-11-29 | **Routing plan, phase 5**: Cincinnati's 160 city stairway lines mark 83 more footway edges as stairs (never used by the step-free route); 4 of 352 test routes had sent a wheelchair user up one. DC barrier classifier and prices written, tested on fixtures only. | [routing_data_plan.md](routing_data_plan.md) |
 | 2026-11-29 | **Routing plan, phase 4**: city signal points confirm signalised crossings (15 m, only untagged or `marked` ones), and OSM `pedestrian_signals` / `controlled` now count: 123 more Cincinnati crossings signalled (3,552 to 3,675); little change to routes. | [routing_data_plan.md](routing_data_plan.md) |
 | 2026-11-29 | **Routing plan, phase 3**: Cincinnati's 220,792 city sidewalk polygons now decide whether a road with no OSM sidewalk tag has one beside it (found for 91% of roads OSM tags with sidewalks). Road with no sidewalk per route fell 74 m to 61 m; 642 suspicious OSM width tags are ignored. | [routing_data_plan.md](routing_data_plan.md) |

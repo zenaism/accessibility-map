@@ -69,6 +69,7 @@
     const G = {
       n,
       m,
+      id: j.id || null, // fingerprint of the edge list: a 311 overlay must carry the same one
       scale: j.scale,
       lat0: j.lat0,
       lonDeg,
@@ -260,6 +261,37 @@
     return astar(G, a, b, G.len, 1);
   }
 
+  /** Make edges with an open city (311) report cost more and carry a note for the directions.
+   *  `h` is <region>.hazards.json. It is used only if it was built for this very graph (same id) and has not
+   *  expired. Returns true when applied. A report never bans an edge: costs only go up, so the search heuristic
+   *  (lowest cost per metre) stays a valid lower bound. */
+  function applyHazards(G, h, nowMs) {
+    if (!h || h.version !== 1 || !G.id || h.graph_id !== G.id) return false;
+    if (Date.parse(h.valid_until) + 86400000 <= (nowMs === undefined ? Date.now() : nowMs)) return false;
+    if (G.hazardNote) return true; // already applied
+    const note = new Map();
+    for (let i = 0; i < h.edges.length; i++) {
+      const e = h.edges[i];
+      if (e < 0 || e >= G.m) continue;
+      G.cost[e] *= h.mult[i];
+      G.blind[e] *= h.mult[i];
+      note.set(e, h.note[i]);
+    }
+    G.hazardNote = note;
+    G.hazardsAsOf = h.asof;
+    return true;
+  }
+
+  /** Fetch <region>.hazards.json next to the graph file and apply it. Never throws: no file, no overlay. */
+  async function loadHazards(G, graphUrl) {
+    try {
+      const r = await fetch(graphUrl.replace('.graph.json', '.hazards.json'));
+      if (r.ok) applyHazards(G, await r.json());
+    } catch (_) {
+      /* routes still work without it */
+    }
+  }
+
   /** The edge joining two neighbouring nodes (the network has at most one per pair). */
   function edgeBetween(G, a, b) {
     for (let k = G.adjStart[a]; k < G.adjStart[a + 1]; k++) {
@@ -269,5 +301,5 @@
     return -1;
   }
 
-  return { MAX_SNAP_M, loadGraph, snap, findPath, shortestPath, edgeBetween };
+  return { MAX_SNAP_M, loadGraph, applyHazards, loadHazards, snap, findPath, shortestPath, edgeBetween };
 });

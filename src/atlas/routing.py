@@ -348,7 +348,7 @@ def _turn(prev: float, new: float) -> str:
     return f"turn {side}" if abs(d) > 60 else f"bear {side}"
 
 
-def _legs(g, nodes_xy: dict, path: list[int]) -> list[dict]:
+def _legs(g, nodes_xy: dict, path: list[int], notes: dict | None = None) -> list[dict]:
     """Group consecutive edges with the same street or path name into legs."""
     legs = []
     for a, b in zip(path, path[1:], strict=False):
@@ -382,6 +382,9 @@ def _legs(g, nodes_xy: dict, path: list[int]) -> list[dict]:
             legs.append(leg)
         leg["length_m"] += e["length_m"]
         leg["end_bearing"] = brg
+        note = (notes or {}).get((a, b))
+        if note and note not in leg.setdefault("notes", []):
+            leg["notes"].append(note)
         if no_sidewalk_mapped(e):
             leg["road_m"] = leg.get("road_m", 0.0) + e["length_m"]
         if name == "the crosswalk":
@@ -408,6 +411,9 @@ def _legs(g, nodes_xy: dict, path: list[int]) -> list[dict]:
                 c["kind"] = c["kind"] or leg["cross"]["kind"]
             out[-1]["length_m"] += leg["length_m"]
             out[-1]["end_bearing"] = leg["end_bearing"]
+            out[-1].setdefault("notes", []).extend(
+                n for n in leg.get("notes", []) if n not in out[-1]["notes"]
+            )
             out[-1]["steep"] += leg["steep"]
             out[-1]["max_grade"] = max(out[-1]["max_grade"], leg["max_grade"])
             continue
@@ -452,6 +458,8 @@ def _describe(legs: list[dict]) -> list[str]:
         if leg["steep"]:
             n = leg["steep"]
             s += f"; caution: {n} short section{'s' if n > 1 else ''} steeper than a ramp"
+        for note in leg.get("notes", []):
+            s += f"; {note}"
         steps.append(s + ".")
     return steps
 
@@ -507,15 +515,28 @@ def crossing_sentence(c: dict) -> str:
     return f"{n} street crossing{'s' if n > 1 else ''}: " + ", ".join(parts) + "."
 
 
-def step_free_weight(profile: str):
+def step_free_weight(profile: str, hazards: dict | None = None):
     """networkx weight function: the profile's cost, with stairs (infinite cost) left out as the browser
-    search does. Plain infinite weights make networkx's bidirectional Dijkstra raise "Contradictory paths"."""
+    search does. Plain infinite weights make networkx's bidirectional Dijkstra raise "Contradictory paths".
+    `hazards` (routing_hazards.load) multiplies the cost of edges with an open city report."""
     key = "cost_blind" if profile == "blind" else "cost"
-    return lambda _u, _v, d: d[key] if math.isfinite(d[key]) else None
+    mult = hazards["mult"] if hazards else {}
+
+    def weight(u, v, d):
+        c = d[key]
+        return c * mult.get((u, v), 1.0) if math.isfinite(c) else None
+
+    return weight
 
 
 def route(
-    region: str, from_lat: float, from_lon: float, to_lat: float, to_lon: float, profile: str = "wheelchair"
+    region: str,
+    from_lat: float,
+    from_lon: float,
+    to_lat: float,
+    to_lon: float,
+    profile: str = "wheelchair",
+    hazards: dict | None = None,
 ) -> dict | None:
     """Easiest wheelchair route between two points, with directions in words, plus a comparison
     with the shortest route. profile="blind" also prefers signalised (ideally audible) crossings
@@ -527,12 +548,12 @@ def route(
     if da > 150 or db > 150:
         return None
     try:
-        easy = nx.shortest_path(g, a, b, weight=step_free_weight(profile))
+        easy = nx.shortest_path(g, a, b, weight=step_free_weight(profile, hazards))
     except nx.NetworkXNoPath:
         return None  # no step-free route
     short = nx.shortest_path(g, a, b, weight="length_m")
     xy = dict(zip(nodes.node_id, zip(nodes.lon, nodes.lat, strict=True), strict=True))
-    legs = _legs(g, xy, easy)
+    legs = _legs(g, xy, easy, hazards["note"] if hazards else None)
     s_easy, s_short = _summary(g, easy), _summary(g, short)
     extra = s_easy["length_m"] - s_short["length_m"]
     why = []
@@ -545,7 +566,7 @@ def route(
         if extra > 15 and why
         else "This is also the shortest way."
     )
-    return {
+    out = {
         "length_feet": round(s_easy["length_m"] * FT),
         "steep_sections": s_easy["steep_sections"],
         "steps": s_easy["steps"],
@@ -566,3 +587,10 @@ def route(
         "note": "Computed from OpenStreetMap paths and USGS elevation; not checked on site. "
         "Slopes are estimates; sidewalks and curb ramps may be missing from the map.",
     }
+    if hazards:  # open city reports along the route, in the order met (only present when there are any)
+        seen = [
+            hazards["note"][(a, b)] for a, b in zip(easy, easy[1:], strict=False) if (a, b) in hazards["note"]
+        ]
+        if seen:
+            out["hazards"] = list(dict.fromkeys(seen))
+    return out

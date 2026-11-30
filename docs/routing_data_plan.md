@@ -1,6 +1,6 @@
 # Routing with city data: implementation plan
 
-**Status:** phases 0 to 5 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
+**Status:** phases 0 to 6 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
 **Goal:** make the walking router use everything we already collect that affects a wheelchair or blind traveller's route, not only OpenStreetMap (OSM) tags and one elevation model. Cost stays $0 and nothing is checked by hand (trust is scored automatically, see [system_overview.md](system_overview.md) section 4).
 
 How routing works today: [routing_usage.md](routing_usage.md). Code: `src/atlas/routing.py` (rules), `export_routing.py` (graph file), `web/routing.js` (search), `web/directions.js` (wording), `web/map/nav.js` (live navigation).
@@ -483,6 +483,46 @@ Several points on one edge multiply, capped at x8. Tier B halves the effect. The
 
 Not done from the plan: unmatched city stair lines are not written out as a list (41 lines match no walkable edge; adding never-used infinite edges would change nothing), and `wheelchair=no` does not yet feed the "avoids N stairways" sentence.
 
+## Phase 6 results (311 hazards)
+
+Built as planned: open sidewalk and curb reports from the city's 311 data become a small overlay file that makes the affected edges cost more and adds a sentence to the directions. It is separate from the graph so it can be rebuilt every week without republishing the 4 MB graph.
+
+How it works:
+- `src/atlas/routing_hazards.py` and `config/routing_hazards.yaml` hold the logic and the rules per request type. `export_routing.write()` builds the overlay after the graph; `python -m atlas.routing_hazards --region cincinnati` rebuilds only the overlay.
+- The graph file gained an `id` (a fingerprint of its edge list). The overlay carries the same id and the browser ignores it if they differ, so an overlay can never be applied to the wrong graph. It also carries `valid_until` (30 days after the 311 data was fetched) and is ignored after that.
+- `routing.js` `applyHazards` multiplies the edge costs on load (costs only go up, so the search stays correct), and `directions.js` appends the note to the step. The same file is fetched by the panel and by live navigation (`panel.js`, `nav.js`). The Python `routing.route(..., hazards=routing_hazards.load(region))` does the same for tests; the default is no overlay, so the golden routes and the regression baseline do not depend on today's date.
+- A report never bans an edge. Wording example: "Head north on the sidewalk for 300 feet; open City report as of 2026-11-07: hazardous sidewalk, filed 2025-06-10." The panel step gets a "City report" label.
+
+Rules (all starting guesses, in `config/routing_hazards.yaml`):
+
+| 311 type (open only) | Lands on | Price when new, when old | Fades over | Dropped after |
+|---|---|---|---|---|
+| `SIDEWALK, REPAIR HAZ`, `SIDEWALK REPAIR HAZ, INVSTG` | sidewalk (else the road beside it) | x3, x1.5 | 180 days | never |
+| `SIDEWALK, OBSTRUCTIONS` | sidewalk | x3, x1 | 60 days | 120 days |
+| `SIDEWALK, BUSHES ENCUMBERING` | sidewalk | x1.5, x1 | 90 days | 180 days |
+| `CURBS, REPAIR` | the nearest crossing within 15 m | x2, x1 | 180 days | 365 days |
+| `ICY, SNOWY STREETS`, `PEDESTRIAN INCIDENT REPORT` | sidewalk | caution only | | 7 and 90 days |
+
+Not used: investigation requests, parking signs, litter on steps and audible-signal repairs (all 132 of those reports are closed, so there is nothing to clear; add a rule when one is open).
+
+What the real data gives (Cincinnati, 311 data retrieved 2026-11-07):
+
+| | |
+|---|---|
+| Open requests of the types above | 644 (of 864 open in all) |
+| Edges they land on | 291 (7 are crossings; most curb reports are not at a crossing) |
+| Overlay file | 32 KB |
+| Median price / at the x4 cap | x1.5 / 1 edge |
+| Wheelchair routes rerouted (of 352) | 57 (16%), +12 ft on average, at most +117 ft |
+| Blind routes rerouted (of 352) | 25 (7%), +7 ft on average, at most +113 ft |
+| Routes that still pass a reported edge and say so | 12 wheelchair (3.4%), 7 blind (2.0%) |
+
+Open "hazardous sidewalk" reports have a median age of 512 days (the city leaves them open), so most sit at the x1.5 floor: the overlay mostly adds a caution, not a detour. That matches the plan: a report is a nudge and a warning, never a closure.
+
+Checks: 12 new Python tests, 6 new JavaScript tests, and a golden file (`tests/golden_hazards_oxford.json`, a hand-made overlay on three Oxford routes: one reroutes, two keep the route and carry the notes). On 1,500 random Cincinnati routes with the real overlay, JavaScript and Python agree on 1,399, both find no route on 100, and one differs by a cost tie (3720.2608 against 3720.2603, caused by the graph file rounding costs to four decimals).
+
+Refresh: `scripts/refresh.sh` now fetches `cincy_311` and, once a graph has been committed with `git add -f`, commits it together with its overlay (the overlay only works with the graph it was built for). The 311 data on disk is from 2026-11-07, so the overlay expires on 2026-12-07 unless `refresh.sh` or `atlas fetch cincy_311` and `python -m atlas.routing_hazards` run before then. A stale "open" report is worse than none, so the page then drops the overlay.
+
 ## Progress and to-do
 
 | Phase | Status | Notes |
@@ -494,7 +534,7 @@ Not done from the plan: unmatched city stair lines are not written out as a list
 | 3 Sidewalks | Done 2026-11-29 | `routing_evidence.build_sidewalks`, `sidewalk_factor`, width cross-check; results above. Sidewalk-only walkable edges not built (not needed so far) |
 | 4 Signals | Done 2026-11-29 | `build_signals`, `_crossing_signals`; results above. `PUSHBUTTON_TYPE` values read; 311 audible reports are all closed |
 | 5 Stairs and barriers | Done 2026-11-29 | `build_steps` (Cincinnati, measured), `build_barriers` (DC, fixtures only); results above |
-| 6 311 hazards | To do | |
+| 6 311 hazards | Done 2026-11-29 | `routing_hazards.py`, overlay in `routing.js` and `directions.js`, weekly refresh in `scripts/refresh.sh`; results above. Audible-signal repair rule not added (none open) |
 | 7 Second DEM | To do | |
 | 8 Destination end | To do | |
 | 9 Evidence and agreement | To do | |

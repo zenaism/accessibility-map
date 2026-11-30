@@ -10,6 +10,9 @@ Files: report/results/routing_baseline_<region>.json (the saved run) and routing
 (written by --compare). Pairs are chosen with a fixed seed from the points in data/map/<region>_atlas.geojson,
 so the same places are used every time (until the place list itself changes; the file stores the pairs).
 
+--hazards adds the open 311 reports (data/map/routing/<region>.hazards.json); the saved baseline has none, so
+use it to see what the overlay changes, not to replace the baseline.
+
 --compare exits 1 when, for either profile, reachable pairs drop by more than 0.5 percentage points or the
 median easiest-route length rises by more than 10%.
 """
@@ -24,7 +27,7 @@ import statistics
 import sys
 import time
 
-from atlas import routing
+from atlas import routing, routing_hazards
 from atlas.core import ROOT
 
 OUT = ROOT / "report" / "results"
@@ -64,9 +67,9 @@ def choose_pairs(region: str, n: int, seed: int) -> list[dict]:
     return out
 
 
-def run_pair(region: str, pair: dict, profile: str) -> dict:
+def run_pair(region: str, pair: dict, profile: str, hazards: dict | None = None) -> dict:
     a, b = pair["from"], pair["to"]
-    r = routing.route(region, a[0], a[1], b[0], b[1], profile)
+    r = routing.route(region, a[0], a[1], b[0], b[1], profile, hazards=hazards)
     if r is None:
         _, da = routing._snap(region, *a)
         _, db = routing._snap(region, *b)
@@ -122,10 +125,10 @@ def summarise(rows: list[dict]) -> dict:
     }
 
 
-def measure(region: str, pairs: list[dict]) -> dict:
+def measure(region: str, pairs: list[dict], hazards: dict | None = None) -> dict:
     routing.network(region)  # build once, outside the timer
     t0 = time.time()
-    per = {p: [run_pair(region, pair, p) for pair in pairs] for p in PROFILES}
+    per = {p: [run_pair(region, pair, p, hazards) for pair in pairs] for p in PROFILES}
     return {
         "region": region,
         "seconds": round(time.time() - t0, 1),
@@ -162,6 +165,9 @@ def main() -> None:
     ap.add_argument("--region", default="cincinnati")
     ap.add_argument("--pairs", type=int, default=500)
     ap.add_argument("--seed", type=int, default=20261129)
+    ap.add_argument(
+        "--hazards", action="store_true", help="route with the 311 overlay (the baseline has none)"
+    )
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--save", action="store_true", help="write the baseline")
     g.add_argument("--compare", action="store_true", help="compare with the saved baseline")
@@ -179,7 +185,12 @@ def main() -> None:
     else:
         pairs = choose_pairs(a.region, a.pairs, a.seed)
 
-    res = measure(a.region, pairs)
+    hazards = routing_hazards.load(a.region) if a.hazards else None
+    if a.hazards and not hazards:
+        sys.exit(
+            f"no usable {a.region}.hazards.json (missing or expired); run python -m atlas.routing_hazards"
+        )
+    res = measure(a.region, pairs, hazards)
     print(f"{a.region}: {len(pairs)} pairs, {res['seconds']} s")
     for p in PROFILES:
         show(p, res["summary"][p])

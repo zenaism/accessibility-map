@@ -26,6 +26,13 @@ Which regions get the panel is `ROUTING_REGIONS` in `src/atlas/routing_ui.py` (O
 2026-11-29; Cincinnati's graph is 12.8 MB raw, 4.3 MB gzipped, loaded only when Directions opens). A region without a graph keeps
 the old Google Maps "Directions" link and shows no Directions button.
 
+### Open 311 reports (weekly)
+
+`export_routing` also writes `data/map/routing/<region>.hazards.json`, a small overlay of open sidewalk and curb reports from the city's
+311 data (rules in `config/routing_hazards.yaml`). It is bound to the graph by an id and expires 30 days after the 311 data was
+fetched. To refresh only the overlay: `atlas fetch cincy_311` then `python -m atlas.routing_hazards --region cincinnati`.
+`scripts/refresh.sh` does both every week and publishes the overlay with its graph. Publish the two files together.
+
 ## Serve and open
 
 Browsers cannot fetch the graph from `file://`, so serve the folder over HTTP:
@@ -88,6 +95,8 @@ python -m pytest -q tests/test_directions_ui.py              # Chromium via Play
 
 ## Limits
 
+* Open 311 reports (hazardous sidewalk, obstruction, broken curb) make a stretch cost more and are named in the
+  step. They come from a weekly snapshot, not a live feed, and the file expires after 30 days.
 * Routes follow OpenStreetMap paths and USGS elevation, and in Cincinnati the city's curb-ramp inventory (a
   crossing end with no ramp on file costs more) and its sidewalk polygons (a road with no sidewalk beside it costs more) signal points (confirm a signalled crossing) and stairway lines (mark stairs OSM missed). Recent changes are not known. Nothing is checked on site; the panel says so on every route.
 * Points more than 150 m (500 feet) from a mapped path are refused with a message.

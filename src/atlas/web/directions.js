@@ -126,6 +126,11 @@
       leg.length_m += e.lengthM;
       leg.end_bearing = brg;
       leg.toIdx = i + 1;
+      const note = G.hazardNote ? G.hazardNote.get(edges[i]) : undefined;
+      if (note) {
+        if (!leg.notes) leg.notes = [];
+        if (!leg.notes.includes(note)) leg.notes.push(note);
+      }
       if (e.roadNoSidewalk) leg.road_m = (leg.road_m || 0.0) + e.lengthM;
       if (name === 'the crosswalk') {
         if (!leg.cross) leg.cross = { signals: false, audible: false, tactile: false, kind: null };
@@ -161,6 +166,10 @@
         last.length_m += leg.length_m;
         last.end_bearing = leg.end_bearing;
         last.toIdx = leg.toIdx;
+        if (leg.notes) {
+          if (!last.notes) last.notes = [];
+          for (const n of leg.notes) if (!last.notes.includes(n)) last.notes.push(n);
+        }
         last.steep += leg.steep;
         last.max_grade = Math.max(last.max_grade, leg.max_grade);
         continue;
@@ -226,6 +235,10 @@
         const n = leg.steep;
         s += `; caution: ${n} short section${n > 1 ? 's' : ''} steeper than a ramp`;
         warnings.push('steep');
+      }
+      if (leg.notes && leg.notes.length) {
+        for (const note of leg.notes) s += `; ${note}`;
+        warnings.push('reported-hazard');
       }
       if (leg.name === 'the crosswalk') {
         const c = leg.cross || {};
@@ -325,7 +338,7 @@
         ? `About ${feet(extra)} longer than the shortest way, to avoid ` + why.join(' and ') + '.'
         : 'This is also the shortest way.';
     const stepList = describeDetailed(legs);
-    return {
+    const out = {
       length_feet: pyRound(sEasy.length_m * FT),
       steep_sections: sEasy.steep_sections,
       steps: sEasy.steps,
@@ -347,6 +360,14 @@
       edges: easy.edges,
       stepList,
     };
+    // open city reports along the route, in the order met (present only when there are any)
+    const seen = [];
+    for (const e of easy.edges) {
+      const n = G.hazardNote ? G.hazardNote.get(e) : undefined;
+      if (n && !seen.includes(n)) seen.push(n);
+    }
+    if (seen.length) out.hazards = seen;
+    return out;
   }
 
   return {
