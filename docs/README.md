@@ -24,10 +24,11 @@ One topic per file. Where two files touch the same subject, the "owner" below is
 | [`assistant_design.md`](assistant_design.md) | Tool-using assistant design and the 44-question bank | assistant, evaluation questions |
 | [`system_overview.md`](system_overview.md) | **Start here.** How the system works, automatic rating, pros and cons, comparison with other architectures, status | the overview |
 | [`architecture.md`](architecture.md) | Mermaid diagrams: system, discovery, crawl and completeness checks, extraction, data model, storage, assistant | how the system fits together |
+| [`database_guide.md`](database_guide.md) | What we store, how many GB fit (Supabase 500 MB, local disk), retention, limits before real users, backups, how to fetch and where to keep data | before the pilot |
 | [`source_types.md`](source_types.md) | Non-government source types, licences, region findings (DC, MD, Dayton) | which kinds of sources we need |
 | [`problem_reports.md`](problem_reports.md) | "Report a problem" with photo: how it works, privacy, turning it on, how the accessibility team reads reports | visitor problem reports |
-| [`decisions.md`](decisions.md) | Decision log: what we chose, why, alternatives, costs | the reasoning behind choices |
 | [`routing_data_plan.md`](routing_data_plan.md) | Step-by-step plan to make routing use city curb-ramp, sidewalk, signal, stairs and 311 data (planned) | routing data integration |
+| [`decisions.md`](decisions.md) | Decision log: what we chose, why, alternatives, costs | the reasoning behind choices |
 | [`progress_log.md`](progress_log.md) | Dated progress, findings, collection status, to-do (snapshot of the Claude Doc) | what has been done |
 | [`outreach_emails.md`](outreach_emails.md) | Draft emails to data owners (not sent) | outreach |
 | [`archive/`](archive/) | Finished or replaced plans: implementation, assistant and routing plans, improvement plan, UX brief, session prompts, answered questions, one-off sync and deploy reports | history only, do not follow as current |

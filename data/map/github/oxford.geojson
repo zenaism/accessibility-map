@@ -3590,15 +3590,15 @@
 "geometry": {
 "type": "Point",
 "coordinates": [
--84.73691121,
-39.50387202
+-84.73214282117432,
+39.504991020990126
 ]
 },
 "properties": {
-"Name": "Goggin Ice Center",
+"Name": "Souers Recital Hall",
 "Type": "Event venue",
 "Accessibility": "No information yet",
-"Upcoming events": "60: 2026-11-29 Sunday Public Skate; 2026-11-29 Thanksgiving Holiday Skate; 2026-12-01 Learn to Play Hockey | Session 3",
+"Upcoming events": "2: 2026-12-01 Marion Peraza Faculty Recital; 2026-12-05 Composition Concert",
 "marker-color": "#8C8C8C",
 "marker-symbol": "star",
 "marker-size": "medium"
@@ -3609,15 +3609,15 @@
 "geometry": {
 "type": "Point",
 "coordinates": [
--84.73214282117432,
-39.504991020990126
+-84.73691121,
+39.50387202
 ]
 },
 "properties": {
-"Name": "Souers Recital Hall",
+"Name": "Goggin Ice Center",
 "Type": "Event venue",
 "Accessibility": "No information yet",
-"Upcoming events": "2: 2026-12-01 Marion Peraza Faculty Recital; 2026-12-05 Composition Concert",
+"Upcoming events": "58: 2026-12-01 Learn to Play Hockey | Session 3; 2026-12-05 Friday Public Skate; 2026-12-05 Try Ice Skating for Free Day!",
 "marker-color": "#8C8C8C",
 "marker-symbol": "star",
 "marker-size": "medium"

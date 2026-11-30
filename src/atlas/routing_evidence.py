@@ -3,7 +3,8 @@
 build(region) matches each KERB END of a crossing (a crossing node that also touches a footway or path) to the
 region's curb-ramp inventory and writes, in data/processed/<region>/:
   walk_evidence.parquet   one row per kerb end that has a ramp within radius_m:
-                          node_id, ramp_dist_m, ramp_cond (compliant / non_compliant / None), ramp_tactile
+                          node_id, ramp_dist_m, ramp_cond (compliant / non_compliant / missing / None),
+                          ramp_tactile
   walk_evidence.json      what was used: source, trust tier, radius, counts
 
 build_sidewalks(region) does the same for ROAD edges and the city sidewalk polygons, writing
@@ -98,7 +99,7 @@ def ramp_evidence(region: str, cfg: dict, ends: pd.DataFrame) -> pd.DataFrame:
         rec = ent.iloc[t]
         cond = None
         if cond_field and not pd.isna(rec.get(cond_field)):
-            cond = "non_compliant" if "non" in str(rec[cond_field]).lower() else "compliant"
+            cond = cfg.get("condition_values", {}).get(str(rec[cond_field]).strip().lower())
         rows.append(
             {
                 "node_id": int(ends.node_id.iloc[i]),
@@ -144,6 +145,7 @@ def build(region: str, out_dir: Path | None = None) -> dict | None:
         ),
         "osm_raised_ends": int((ends.kerb == "raised").sum()),
         "non_compliant": int((ev.ramp_cond == "non_compliant").sum()),
+        "missing": int((ev.ramp_cond == "missing").sum()),
         "tactile_yes": int((ev.ramp_tactile == True).sum()),  # noqa: E712
     }
     meta_path.write_text(json.dumps(info, indent=1))

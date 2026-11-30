@@ -71,3 +71,14 @@ keyboard, a phone-sized screen and error cases (`tests/test_report_ui.py`).
 - Photos are stored inside the database rows (simple and reliable with the public key). At about 100 to 300 KB each, a free
   500 MB database holds a few thousand photos; if reports grow beyond that, move photos to Supabase Storage.
 - Reports are not moderated or published; the team decides what to do with them.
+
+## Weekly backup (added 2026-11-28)
+The free Supabase plan has no automatic backups, so `scripts/backup_supabase.py` copies ratings and reports to
+`data/private/backups/supabase/` (git ignores it). Each run asks only for rows new or changed since the last run
+(`state.json` remembers where it stopped), keeps rows deleted on the server, and logs counts in `backup_log.jsonl`.
+`scripts/weekly_backup.sh` runs it with the secret key from the macOS Keychain and then `rclone copy`s the folder to
+the `accessibility_map_data` folder of the team Google Drive (override with `ATLAS_BACKUP_REMOTE`, or `none` for local only). Add the key once:
+`security add-generic-password -s atlas-supabase-service -a "$USER" -w` (it prompts; the key never goes in a file).
+The read also counts as database activity, which helps against the 7-day pause (not guaranteed by Supabase's docs).
+The backup holds contact details and photos: store it only in access-controlled storage (never "anyone with the link").
+A report a visitor deletes stays in the backup until you remove it by hand. See `docs/database_guide.md`.

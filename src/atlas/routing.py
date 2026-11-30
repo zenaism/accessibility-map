@@ -73,6 +73,7 @@ WHY = {
     "rampNone": 2,  # a crossing with a kerb end that has no ramp on file
     "rampRaised": 4,  # a crossing with a kerb end mapped as raised and no city ramp
     "rampFailed": 8,  # a crossing with a ramp the city inspected and failed (ADA)
+    "rampMissing": 2048,  # a crossing where the city inspected a kerb end and found no ramp at all
     "sidewalkCity": 16,  # a road edge with a city sidewalk beside it
     "sidewalkNoneCity": 32,  # a road edge with none beside it, in an area the city data covers
     "signalCity": 64,  # signalised because a city signal point is near, not because OSM says so
@@ -86,6 +87,7 @@ RAMP_WORDS = {
     2: "no curb ramp on file",
     3: "curb mapped as raised",
     4: "curb ramp failed the ADA check",
+    5: "City inventory: no curb ramp here",
 }
 DEM_TOLERANCE = 3.0  # percentage points: two elevation models further apart than this disagree
 STEEP_INCLINE = 9.0  # percent assumed for incline=steep with no number (above the 8.33% ramp limit)
@@ -205,8 +207,10 @@ def _crossing_signals(e: dict, city_audible: bool | None, sg: dict | None) -> No
 
 def ramp_level(e: dict) -> int:
     """What we know about the curb ramps at a crossing's kerb ends: 0 not assessed, 1 on file, 2 none on file,
-    3 a raised curb, 4 a ramp that failed the ADA check (the worst end counts)."""
+    3 a raised curb, 4 a ramp that failed the ADA check, 5 no ramp at all (the worst end counts)."""
     states = e.get("kerb_ends") or []
+    if "missing" in states:
+        return 5
     if "noncompliant" in states:
         return 4
     if "raised" in states:
@@ -220,7 +224,13 @@ def edge_why(e: dict) -> int:
     """The WHY bits of one edge (see WHY)."""
     w = 0
     level = ramp_level(e) if is_crossing(e) else 0
-    w |= {1: WHY["rampOnFile"], 2: WHY["rampNone"], 3: WHY["rampRaised"], 4: WHY["rampFailed"]}.get(level, 0)
+    w |= {
+        1: WHY["rampOnFile"],
+        2: WHY["rampNone"],
+        3: WHY["rampRaised"],
+        4: WHY["rampFailed"],
+        5: WHY["rampMissing"],
+    }.get(level, 0)
     city = e.get("sidewalk_city")
     if city in ("both", "one"):
         w |= WHY["sidewalkCity"]
@@ -280,6 +290,8 @@ def merge_grades(primary, second, tolerance: float = DEM_TOLERANCE):
 
 def kerb_state(kerb, ramp: dict | None) -> str:
     """What we know about the ramp at one kerb end of a crossing: OSM kerb tag plus the city's ramp record."""
+    if ramp is not None and ramp.get("ramp_cond") == "missing":
+        return "missing"  # the city looked at this corner and there is no ramp
     if ramp is not None and ramp.get("ramp_cond") == "non_compliant":
         return "noncompliant"
     if ramp is not None:
@@ -296,7 +308,7 @@ def kerb_factor(states: list[str], factors: dict, strength: float) -> float:
         v = factors[st]
         f *= (
             routing_evidence.weaken(v, strength)
-            if st in ("unknown", "raised_conflict", "noncompliant")
+            if st in ("unknown", "raised_conflict", "noncompliant", "missing")
             else v
         )
     return f
@@ -580,14 +592,14 @@ def _crossing_counts(es: list[dict]) -> dict:
 def _confidence(es: list[dict]) -> dict:
     """How well the data backs a route: curb ramps per street crossed, and how much of the route has a slope
     from one or two elevation models (shares of its length, whole percent)."""
-    ramps = {"assessed": 0, "on_file": 0, "none": 0, "raised": 0, "failed": 0}
+    ramps = {"assessed": 0, "on_file": 0, "none": 0, "raised": 0, "failed": 0, "missing": 0}
     group, prev = 0, False
     for e in es + [None]:
         cur = e is not None and is_crossing(e)
         if prev and not cur:  # a crossing just ended: count it once, by its worst kerb end
             if group:
                 ramps["assessed"] += 1
-                ramps[{1: "on_file", 2: "none", 3: "raised", 4: "failed"}[group]] += 1
+                ramps[{1: "on_file", 2: "none", 3: "raised", 4: "failed", 5: "missing"}[group]] += 1
             group = 0
         if cur:
             group = max(group, ramp_level(e))

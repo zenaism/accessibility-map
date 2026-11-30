@@ -11,6 +11,7 @@ curb_ramps:
     raised_conflict: 1.5    # OSM says raised kerb, but the city has a ramp at this end (city record wins)
     raised: 4.0             # OSM says raised kerb and the city has no ramp there
     noncompliant: 2.5       # the city inspected the ramp and it fails the ADA check
+    missing: 4.0            # the city inspected this corner and found no ramp at all
   regions:
     cincinnati:
       source: cagis_curb_ramps
@@ -19,7 +20,12 @@ curb_ramps:
     dc:
       source: dc_ada_curb_ramps
       radius_m: 6
-      condition_field: CONDITION                    # value 'Non-Compliant' = fails the ADA check
+      condition_field: CONDITION
+      condition_values:                             # what each value means (lower case); others give no condition
+        good: compliant
+        fair: compliant
+        non-compliant: non_compliant                # fails the ADA check
+        missing: missing                            # no ramp at this corner
 
 sidewalks:
   # A road edge with no sidewalk tag is priced by whether the city's sidewalk polygons run beside it.

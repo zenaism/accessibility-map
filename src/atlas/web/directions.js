@@ -32,6 +32,7 @@
     'no curb ramp on file',
     'curb mapped as raised',
     'curb ramp failed the ADA check',
+    'City inventory: no curb ramp here',
   ];
 
   // ---- Python number behaviour -------------------------------------------------------------------
@@ -93,7 +94,7 @@
     const W = G.WHY || {};
     return {
       // curb ramp level (routing.ramp_level) and elevation models that gave a grade, from the why bits
-      ramp: why & W.rampFailed ? 4 : why & W.rampRaised ? 3 : why & W.rampNone ? 2 : why & W.rampOnFile ? 1 : 0,
+      ramp: why & W.rampMissing ? 5 : why & W.rampFailed ? 4 : why & W.rampRaised ? 3 : why & W.rampNone ? 2 : why & W.rampOnFile ? 1 : 0,
       slopeModels: why & W.slopeTwo ? 2 : why & W.slopeOne ? 1 : 0,
       lengthM: G.len[e],
       name: G.nameIdx[e] >= 0 ? G.names[G.nameIdx[e]] : null,
@@ -294,8 +295,8 @@
   /** How well the data backs a route (routing._confidence): curb ramps per street crossed, and the share of the
    *  route's length with a slope from two or from at least one elevation model, in whole percent. */
   function confidence(es) {
-    const ramps = { assessed: 0, on_file: 0, none: 0, raised: 0, failed: 0 };
-    const keys = ['', 'on_file', 'none', 'raised', 'failed'];
+    const ramps = { assessed: 0, on_file: 0, none: 0, raised: 0, failed: 0, missing: 0 };
+    const keys = ['', 'on_file', 'none', 'raised', 'failed', 'missing'];
     let group = 0;
     let prev = false;
     for (const e of es.concat([null])) {

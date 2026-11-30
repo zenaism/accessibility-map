@@ -14,6 +14,7 @@ test('crossing words say what is known about the ramp, before tactile paving', (
   assert.equal(words({ kind: 'marked', ramp: 2 }), 'no signal; no curb ramp on file');
   assert.equal(words({ kind: 'marked', ramp: 3 }), 'no signal; curb mapped as raised');
   assert.equal(words({ kind: 'marked', ramp: 4 }), 'no signal; curb ramp failed the ADA check');
+  assert.equal(words({ kind: 'marked', ramp: 5 }), 'no signal; City inventory: no curb ramp here');
   assert.equal(
     words({ signals: true, audible: true, tactile: true, ramp: 1 }),
     'audible signal; curb ramp on file; tactile paving at the curb'
@@ -31,7 +32,7 @@ test('each crossing counts once, by its worst kerb end, and slope shares are of 
     edge(8, 0),
   ];
   const c = D.confidence(path);
-  assert.deepEqual(c.ramps, { assessed: 2, on_file: 1, none: 1, raised: 0, failed: 0 });
+  assert.deepEqual(c.ramps, { assessed: 2, on_file: 1, none: 1, raised: 0, failed: 0, missing: 0 });
   assert.equal(c.slope_two_pct, 78);
   assert.equal(c.slope_known_pct, 95);
 });
@@ -46,7 +47,7 @@ test('with no ramp inventory it says so instead of pretending', () => {
 });
 
 test('the full sentence, singular and plural, and an unknown slope', () => {
-  const conf = { ramps: { assessed: 9, on_file: 7, none: 2, raised: 0, failed: 0 }, slope_two_pct: 98, slope_known_pct: 100 };
+  const conf = { ramps: { assessed: 9, on_file: 7, none: 2, raised: 0, failed: 0, missing: 0 }, slope_two_pct: 98, slope_known_pct: 100 };
   assert.equal(
     D.confidenceSentence(conf, 9, 1),
     'Curb ramp on file at 7 of 9 street crossings. Slope checked with two elevation models for 98% of the route. ' +
@@ -57,7 +58,7 @@ test('the full sentence, singular and plural, and an unknown slope', () => {
   assert.ok(D.confidenceSentence(one, 1, 2).endsWith('Open City report on 2 stretches of the route.'));
   assert.equal(D.confidenceSentence(D.confidence([edge(40, 0)]), 0, 0), 'Slope not known for this route.');
   assert.deepEqual(D.confidence([]), {
-    ramps: { assessed: 0, on_file: 0, none: 0, raised: 0, failed: 0 },
+    ramps: { assessed: 0, on_file: 0, none: 0, raised: 0, failed: 0, missing: 0 },
     slope_two_pct: 0,
     slope_known_pct: 0,
   });

@@ -19,19 +19,19 @@
   "bbox": null,
   "observed_range": null,
   "last_retrieved": "2026-11-12",
-  "failed_fetches": 3,
+  "failed_fetches": 4,
   "robots_skipped": 0,
   "pages_fetched": 3,
   "age_days": 17,
   "refresh_days": 180,
   "trust": {
-    "score": 72.8,
+    "score": 71.5,
     "tier": "B",
     "components": {
       "authority": 0.55,
       "provenance": 0.7,
       "freshness": 1.0,
-      "completeness": 0.5,
+      "completeness": 0.429,
       "quality": 1.0,
       "agreement": null,
       "track_record": null
@@ -45,6 +45,6 @@
     ]
   },
   "known_issues": [
-    "3 pages failed to fetch"
+    "4 pages failed to fetch"
   ]
 }

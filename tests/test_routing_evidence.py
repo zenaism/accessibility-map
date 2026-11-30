@@ -51,6 +51,8 @@ def test_trust_strength_and_weaken():
         ("lowered", {"ramp_cond": None}, "confirmed"),
         ("raised", {"ramp_cond": None}, "raised_conflict"),
         (None, {"ramp_cond": "non_compliant"}, "noncompliant"),
+        ("raised", {"ramp_cond": "missing"}, "missing"),
+        (None, {"ramp_cond": "missing"}, "missing"),
         ("raised", None, "raised"),
         ("lowered", None, "confirmed"),
         ("flush", None, "confirmed"),
@@ -125,7 +127,11 @@ def test_condition_and_tactile_come_from_the_nearest_ramp(tmp_path, monkeypatch)
         pts,
         {"COND": ["Compliant", "Non-Compliant"], "T1": ["Y", None], "T2": [None, "N"]},
     )
-    cfg.update(condition_field="COND", tactile_fields=["T1", "T2"])
+    cfg.update(
+        condition_field="COND",
+        condition_values={"compliant": "compliant", "non-compliant": "non_compliant", "missing": "missing"},
+        tactile_fields=["T1", "T2"],
+    )
     out = ev.ramp_evidence("r", cfg, ends_table(0, 4)).set_index("node_id")
     assert out.loc[0, "ramp_cond"] == "compliant" and out.loc[0, "ramp_tactile"] == True  # noqa: E712
     assert out.loc[1, "ramp_cond"] == "non_compliant" and out.loc[1, "ramp_tactile"] == False  # noqa: E712

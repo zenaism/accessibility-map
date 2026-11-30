@@ -38,7 +38,14 @@ MAX_LONGER = 0.10
 
 
 def places(region: str) -> list[tuple[str, float, float]]:
-    d = json.loads((ROOT / "data" / "map" / f"{region}_atlas.geojson").read_text())
+    """The named places of the region's map, or random points of its walking network when it has no map yet
+    (a city can be routed and measured before it has a page)."""
+    f = ROOT / "data" / "map" / f"{region}_atlas.geojson"
+    if not f.exists():
+        _, nodes, _, _ = routing.network(region)
+        pool = nodes.sample(min(len(nodes), 4000), random_state=1)
+        return [(f"node {int(r.node_id)}", r.lat, r.lon) for r in pool.itertuples()]
+    d = json.loads(f.read_text())
     return [
         (f["properties"]["name"], f["geometry"]["coordinates"][1], f["geometry"]["coordinates"][0])
         for f in d["features"]

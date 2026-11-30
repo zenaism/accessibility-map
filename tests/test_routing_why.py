@@ -21,6 +21,7 @@ def crossing(*states, **kw):
         (["confirmed", "unknown"], 2),
         (["unknown", "raised"], 3),
         (["raised", "noncompliant"], 4),
+        (["noncompliant", "missing", "confirmed"], 5),
     ],
 )
 def test_ramp_level_is_the_worst_kerb_end(states, level):
@@ -33,6 +34,7 @@ def test_edge_why_bits():
     assert routing.edge_why(crossing("unknown")) & w["rampNone"]
     assert routing.edge_why(crossing("raised")) & w["rampRaised"]
     assert routing.edge_why(crossing("noncompliant")) & w["rampFailed"]
+    assert routing.edge_why(crossing("missing")) & w["rampMissing"]
     road = {
         "highway": "residential",
         "footway": None,
@@ -62,6 +64,7 @@ def test_bits_are_distinct_powers_of_two():
         (2, "no signal; no curb ramp on file"),
         (3, "no signal; curb mapped as raised"),
         (4, "no signal; curb ramp failed the ADA check"),
+        (5, "no signal; City inventory: no curb ramp here"),
     ],
 )
 def test_crossing_words_say_what_is_known_about_the_ramp(ramp, words):
@@ -97,7 +100,7 @@ def test_confidence_counts_each_crossing_once_by_its_worst_end():
         edge(8, models=0),
     ]
     c = routing._confidence(path)
-    assert c["ramps"] == {"assessed": 2, "on_file": 1, "none": 1, "raised": 0, "failed": 0}
+    assert c["ramps"] == {"assessed": 2, "on_file": 1, "none": 1, "raised": 0, "failed": 0, "missing": 0}
     assert c["slope_two_pct"] == 78 and c["slope_known_pct"] == 95  # 132 and 162 of 170 m
 
 
@@ -115,7 +118,7 @@ def test_confidence_with_no_inventory_does_not_pretend():
 
 def test_confidence_sentence_full():
     conf = {
-        "ramps": {"assessed": 9, "on_file": 7, "none": 2, "raised": 0, "failed": 0},
+        "ramps": {"assessed": 9, "on_file": 7, "none": 2, "raised": 0, "failed": 0, "missing": 0},
         "slope_two_pct": 98,
         "slope_known_pct": 100,
     }
@@ -133,7 +136,7 @@ def test_no_grade_at_all_says_so():
     c = routing._confidence([edge(40, models=0)])
     assert routing.confidence_sentence(c, 0, 0) == "Slope not known for this route."
     assert routing._confidence([]) == {
-        "ramps": {"assessed": 0, "on_file": 0, "none": 0, "raised": 0, "failed": 0},
+        "ramps": {"assessed": 0, "on_file": 0, "none": 0, "raised": 0, "failed": 0, "missing": 0},
         "slope_two_pct": 0,
         "slope_known_pct": 0,
     }
