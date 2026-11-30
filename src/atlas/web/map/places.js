@@ -13,6 +13,10 @@
     const archives = {};
     Object.keys(urls).forEach((r) => { archives[r] = new T.PMTiles(new T.FetchSource(new URL(urls[r], location.href).href)); });
     const names = Object.keys(archives);
+    // links (<region>_places_links.json): places the other sources know, found automatically by name and location (D-130)
+    const links = {};
+    const linksReady = Promise.all(names.map((r) => fetch(new URL(urls[r].replace(/\.pmtiles$/, '_links.json'), location.href).href)
+      .then((x) => x.json()).then((j) => Object.assign(links, j.links || {})).catch(() => null)));
     const loaded = new Map();                        // "z/x/y" -> [{lat, lng, p}] for tap lookup
     let on = true;
 
@@ -27,6 +31,17 @@
       return names.find((r) => { const h = headers[r]; return h && lng >= h.minLon - 0.1 && lng <= h.maxLon + 0.1 && lat >= h.minLat - 0.1 && lat <= h.maxLat + 0.1; });
     }
 
+    const BADGE = { yes: ['--pin-yes', '#0072B2'], partial: ['--pin-partial', '#E69F00'], no: ['--pin-no', '#B84A00'] };
+    function badge(g, x, y, k, grey) {              // coloured disc with a symbol, so colour is never the only signal
+      const b = BADGE[k], r = b ? 5.4 : 4.2;
+      g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fillStyle = b ? css(b[0], b[1]) : grey; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
+      if (!b) return;
+      g.strokeStyle = '#fff'; g.lineWidth = 1.7; g.lineCap = 'round'; g.beginPath();
+      if (k === 'yes') { g.moveTo(x - 2.4, y); g.lineTo(x - 0.6, y + 2); g.lineTo(x + 2.6, y - 2); }
+      else if (k === 'no') { g.moveTo(x - 2, y - 2); g.lineTo(x + 2, y + 2); g.moveTo(x + 2, y - 2); g.lineTo(x - 2, y + 2); }
+      else { g.moveTo(x - 2.4, y); g.lineTo(x + 2.4, y); }
+      g.stroke();
+    }
     const Layer = L.GridLayer.extend({
       createTile(c, done) {
         const size = this.getTileSize(), cv = document.createElement('canvas');
@@ -34,7 +49,7 @@
         const key = c.z + '/' + c.x + '/' + c.y, r = on && c.z >= FEAT_ZOOM.min ? archiveFor(c.z, c.x, c.y) : null;
         if (!r) { setTimeout(() => done(null, cv), 0); return cv; }
         const d = Math.max(0, c.z - NATIVE), z0 = c.z - d, ax = c.x >> d, ay = c.y >> d, s = Math.pow(2, d);
-        archives[r].getZxy(z0, ax, ay).then((res) => {
+        Promise.all([archives[r].getZxy(z0, ax, ay), linksReady]).then(([res]) => {
           if (!res || !res.data) { done(null, cv); return; }
           const tile = new T.VectorTile(new T.PbfReader(new Uint8Array(res.data))), lyr = tile.layers.places;
           if (!lyr) { done(null, cv); return; }
@@ -51,10 +66,11 @@
             const spot = Math.round(px) + ',' + Math.round(py);     // many places share one building: draw one dot
             if (!seen.has(spot)) {
               seen.add(spot);
-              if (c.z >= 15) {                                      // the same look as a rated pin: white disc, dark edge, grey "not known" badge
+              if (c.z >= 15) {                                      // the same look as a rated pin: white disc, dark edge, and a badge for what is known
+                const lk = links[String(p.i).replace(/-/g, '').slice(0, 12)], k = lk && lk.k !== 'unknown' ? lk.k : 'unknown';
                 g.beginPath(); g.arc(px, py, 8, 0, 6.2832); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = edge; g.stroke();
                 g.beginPath(); g.arc(px, py, 2.6, 0, 6.2832); g.fillStyle = edge; g.fill();
-                g.beginPath(); g.arc(px + 7, py - 7, 4.2, 0, 6.2832); g.fillStyle = fill; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
+                badge(g, px + 7, py - 7, k, fill);
               } else {
                 g.beginPath(); g.arc(px, py, rad, 0, 6.2832);
                 g.fillStyle = fill; g.fill(); g.lineWidth = rad < 3 ? 1 : 1.5; g.strokeStyle = '#fff'; g.stroke();
@@ -125,7 +141,7 @@
           if (!start && !lc.includes(' ' + t)) continue;
           if (skip && skip.has(lc)) continue;
           const x = ix.rows[i], d = Math.hypot((x[3] - centre.lat) * 111, (x[4] - centre.lng) * 85);
-          out.push({ n: x[0], c: ix.cats[x[1]], a: x[2], lat: x[3], lng: x[4], id: x[5], rank: (start ? 0 : 1000) + d });
+          out.push({ n: x[0], c: ix.cats[x[1]], a: x[2], lat: x[3], lng: x[4], id: x[5], k: (links[x[5]] || {}).k, link: links[x[5]], rank: (start ? 0 : 1000) + d });
         }
       });
       return out.sort((a, b) => a.rank - b.rank).slice(0, limit);
@@ -134,7 +150,7 @@
     const load = () => loadAll().then((all) => { names.forEach((r, i) => { if (all[i]) indexes[r] = all[i]; }); });
 
     return {
-      layer, load, ready, search, human,
+      layer, load, ready, search, human, linkOf: (id) => links[id], linksReady,
       add() { layer.addTo(map); },
       isOn() { return on; },
       set(v) { on = !!v; if (on) { if (!map.hasLayer(layer)) layer.addTo(map); else layer.redraw(); } else { loaded.clear(); layer.redraw(); map.closePopup(); } },

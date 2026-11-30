@@ -448,14 +448,22 @@
     + '<div class="rate-line wrong-line"><p class="lbl">Something wrong?</p><button type="button" class="linkbtn" data-report="' + it.i + '">Report' + icon('right') + '</button></div></div>' : '';
   // A place from the city-wide list (grey dots, search) becomes a real place the first time it is opened: the same card, rating form,
   // report form and route as any other. Its id is "ov-" and the first 12 characters of the Overture id; no access facts yet.
-  const dotNote = (it) => it.p.dot ? '<div class="banner info" role="note">' + icon('info') + '<span><b>No accessibility information yet</b><br>This place is from Overture Maps, a list of businesses and public places. Be the first to rate it or report a problem.</span></div>' : '';
+  const dotNote = (it) => !it.p.dot ? '' : it.p.linked ? '<div class="banner info" role="note">' + icon('info') + '<span><b>Matched automatically</b><br>The place list is Overture Maps. The access tag is from OpenStreetMap and was matched by name and location, so it can be wrong. Rate it or report a problem if it is.</span></div>' : '<div class="banner info" role="note">' + icon('info') + '<span><b>No accessibility information yet</b><br>This place is from Overture Maps, a list of businesses and public places. Be the first to rate it or report a problem.</span></div>';
   function openDot(d) {
+    const lk = places.linkOf(d.id);
+    if (lk && lk.a && byId.get(lk.a)) { openPlace(byId.get(lk.a)); return; }   // the same place is already in the atlas: open that one
     const id = 'ov-' + d.id;
     let it = byId.get(id);
     if (!it) {
       const region = S.region || (window.atlasRegion && window.atlasRegion()) || Object.keys(DATA)[0];
-      const f = { type: 'Feature', geometry: { type: 'Point', coordinates: [d.lng, d.lat] }, properties: { link_id: id, name: d.n, layer: 'service', access_rating: 'unknown', summary: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), dot: true, region } };
-      addItems(region, { features: [f] });
+      const p = { link_id: id, name: d.n, layer: 'service', access_rating: 'unknown', summary: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), dot: true, region };
+      if (lk && lk.w) {   // an OpenStreetMap wheelchair tag matched to this place by name and location
+        p.access_rating = { partial: 'partial', no: 'not_accessible' }[lk.k] || 'unknown';
+        p.keys = [['Entrance', { yes: 'yes', designated: 'yes', limited: 'partly', no: 'no' }[lk.w] || 'not known']];
+        p.facts = [{ attribute: 'wheelchair', value: lk.w, detail: 'OpenStreetMap place "' + lk.n + '", matched to this place by name and location (' + (lk.m === 'h' ? 'close match' : 'likely match') + ')', quote: '', source: lk.u, date: '' }];
+        p.linked = true;
+      }
+      addItems(region, { features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [d.lng, d.lat] }, properties: p }] });
       it = byId.get(id);
     }
     cluster.addLayer(it.marker);
@@ -615,13 +623,13 @@
     let dots = [];
     if (places && t.length >= 2) {
       if (!places.ready()) places.load().then(() => { if (q.value.trim().toLowerCase() === t) suggest(); });
-      else { const have = new Set(ITEMS.map((it) => it.p.name.toLowerCase())); const c = map.getCenter(); dots = places.search(t, c, 4, have).map((d) => ({ kind: 'dot', d, label: d.n, sub: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), icon: 'pin' })); }
+      else { const have = new Set(ITEMS.map((it) => it.p.name.toLowerCase())); const c = map.getCenter(); dots = places.search(t, c, 12, have).filter((d) => !(d.link && d.link.a)).slice(0, 4).map((d) => ({ kind: 'dot', d, label: d.n, sub: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), icon: 'pin' })); }
     }
     sugRows = [...types, ...layers, ...places_, ...dots];
     if (!sugRows.length) return closeSug();
     sugIdx = 0;
     const tp = sugRows.filter((r) => r.kind === 'type' || r.kind === 'layer'), pl = sugRows.filter((r) => r.kind === 'place'), od = sugRows.filter((r) => r.kind === 'dot');
-    const row = (r) => '<div class="opt-row" role="option" id="o' + sugRows.indexOf(r) + '" aria-selected="' + (sugRows.indexOf(r) === sugIdx) + '" data-sug="' + sugRows.indexOf(r) + '">' + icon(r.icon) + '<span><b>' + esc(r.label) + '</b><small>' + esc(r.sub) + '</small></span>' + (r.kind === 'place' ? badge(rating(r.it)) : '<span></span>') + '</div>';
+    const row = (r) => '<div class="opt-row" role="option" id="o' + sugRows.indexOf(r) + '" aria-selected="' + (sugRows.indexOf(r) === sugIdx) + '" data-sug="' + sugRows.indexOf(r) + '">' + icon(r.icon) + '<span><b>' + esc(r.label) + '</b><small>' + esc(r.sub) + '</small></span>' + (r.kind === 'place' ? badge(rating(r.it)) : r.kind === 'dot' && r.d.k && r.d.k !== 'unknown' ? badge(r.d.k) : '<span></span>') + '</div>';
     sug.innerHTML = (tp.length ? '<div class="gh" role="presentation">Types</div>' + tp.map(row).join('') : '') + (pl.length ? '<div class="gh" role="presentation">Places</div>' + pl.map(row).join('') : '') + (od.length ? '<div class="gh" role="presentation">Other places in the city</div>' + od.map(row).join('') : '');
     sug.hidden = false; q.setAttribute('aria-expanded', 'true'); q.setAttribute('aria-activedescendant', 'o' + sugIdx);
   }

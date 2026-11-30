@@ -691,3 +691,25 @@ flowchart LR
   classDef plan fill:#d6e6f8,stroke:#1565c0
   classDef ext fill:#e6e6e6,stroke:#666
 ```
+
+### 23.1 How the city-wide places are matched to other sources (D-130)
+
+```mermaid
+flowchart TD
+  OV[Overture place<br/>name, spot, no access facts]:::ext
+  AT[Atlas place<br/>rated, with facts and sources]:::done
+  OSM[OpenStreetMap place<br/>wheelchair tag]:::ext
+  OV --> M{same place?<br/>shared name words<br/>and within 60 m}:::done
+  AT --> M
+  OSM --> M
+  M -- "close and names agree: high" --> H[link kept]:::done
+  M -- "within 60 m, most words agree: medium" --> H
+  M -- "weaker" --> X[dropped: stays not known]:::grey
+  H --> F[places_links.json<br/>Overture id to atlas id or OSM tag]:::done
+  F --> P1[map draws the rating badge]:::done
+  F --> P2[tap opens the atlas place, or an OSM-rated card with a match note]:::done
+  P2 --> R[visitor stars and reports<br/>id ov- plus Overture id]:::done
+  classDef done fill:#d4edda,stroke:#2e7d32
+  classDef ext fill:#e6e6e6,stroke:#666
+  classDef grey fill:#f5f5f5,stroke:#999,color:#555
+```

@@ -4105,6 +4105,10 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
     const archives = {};
     Object.keys(urls).forEach((r) => { archives[r] = new T.PMTiles(new T.FetchSource(new URL(urls[r], location.href).href)); });
     const names = Object.keys(archives);
+    // links (<region>_places_links.json): places the other sources know, found automatically by name and location (D-130)
+    const links = {};
+    const linksReady = Promise.all(names.map((r) => fetch(new URL(urls[r].replace(/\.pmtiles$/, '_links.json'), location.href).href)
+      .then((x) => x.json()).then((j) => Object.assign(links, j.links || {})).catch(() => null)));
     const loaded = new Map();                        // "z/x/y" -> [{lat, lng, p}] for tap lookup
     let on = true;
 
@@ -4119,6 +4123,17 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
       return names.find((r) => { const h = headers[r]; return h && lng >= h.minLon - 0.1 && lng <= h.maxLon + 0.1 && lat >= h.minLat - 0.1 && lat <= h.maxLat + 0.1; });
     }
 
+    const BADGE = { yes: ['--pin-yes', '#0072B2'], partial: ['--pin-partial', '#E69F00'], no: ['--pin-no', '#B84A00'] };
+    function badge(g, x, y, k, grey) {              // coloured disc with a symbol, so colour is never the only signal
+      const b = BADGE[k], r = b ? 5.4 : 4.2;
+      g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fillStyle = b ? css(b[0], b[1]) : grey; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
+      if (!b) return;
+      g.strokeStyle = '#fff'; g.lineWidth = 1.7; g.lineCap = 'round'; g.beginPath();
+      if (k === 'yes') { g.moveTo(x - 2.4, y); g.lineTo(x - 0.6, y + 2); g.lineTo(x + 2.6, y - 2); }
+      else if (k === 'no') { g.moveTo(x - 2, y - 2); g.lineTo(x + 2, y + 2); g.moveTo(x + 2, y - 2); g.lineTo(x - 2, y + 2); }
+      else { g.moveTo(x - 2.4, y); g.lineTo(x + 2.4, y); }
+      g.stroke();
+    }
     const Layer = L.GridLayer.extend({
       createTile(c, done) {
         const size = this.getTileSize(), cv = document.createElement('canvas');
@@ -4126,7 +4141,7 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
         const key = c.z + '/' + c.x + '/' + c.y, r = on && c.z >= FEAT_ZOOM.min ? archiveFor(c.z, c.x, c.y) : null;
         if (!r) { setTimeout(() => done(null, cv), 0); return cv; }
         const d = Math.max(0, c.z - NATIVE), z0 = c.z - d, ax = c.x >> d, ay = c.y >> d, s = Math.pow(2, d);
-        archives[r].getZxy(z0, ax, ay).then((res) => {
+        Promise.all([archives[r].getZxy(z0, ax, ay), linksReady]).then(([res]) => {
           if (!res || !res.data) { done(null, cv); return; }
           const tile = new T.VectorTile(new T.PbfReader(new Uint8Array(res.data))), lyr = tile.layers.places;
           if (!lyr) { done(null, cv); return; }
@@ -4143,10 +4158,11 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
             const spot = Math.round(px) + ',' + Math.round(py);     // many places share one building: draw one dot
             if (!seen.has(spot)) {
               seen.add(spot);
-              if (c.z >= 15) {                                      // the same look as a rated pin: white disc, dark edge, grey "not known" badge
+              if (c.z >= 15) {                                      // the same look as a rated pin: white disc, dark edge, and a badge for what is known
+                const lk = links[String(p.i).replace(/-/g, '').slice(0, 12)], k = lk && lk.k !== 'unknown' ? lk.k : 'unknown';
                 g.beginPath(); g.arc(px, py, 8, 0, 6.2832); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = edge; g.stroke();
                 g.beginPath(); g.arc(px, py, 2.6, 0, 6.2832); g.fillStyle = edge; g.fill();
-                g.beginPath(); g.arc(px + 7, py - 7, 4.2, 0, 6.2832); g.fillStyle = fill; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
+                badge(g, px + 7, py - 7, k, fill);
               } else {
                 g.beginPath(); g.arc(px, py, rad, 0, 6.2832);
                 g.fillStyle = fill; g.fill(); g.lineWidth = rad < 3 ? 1 : 1.5; g.strokeStyle = '#fff'; g.stroke();
@@ -4217,7 +4233,7 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
           if (!start && !lc.includes(' ' + t)) continue;
           if (skip && skip.has(lc)) continue;
           const x = ix.rows[i], d = Math.hypot((x[3] - centre.lat) * 111, (x[4] - centre.lng) * 85);
-          out.push({ n: x[0], c: ix.cats[x[1]], a: x[2], lat: x[3], lng: x[4], id: x[5], rank: (start ? 0 : 1000) + d });
+          out.push({ n: x[0], c: ix.cats[x[1]], a: x[2], lat: x[3], lng: x[4], id: x[5], k: (links[x[5]] || {}).k, link: links[x[5]], rank: (start ? 0 : 1000) + d });
         }
       });
       return out.sort((a, b) => a.rank - b.rank).slice(0, limit);
@@ -4226,7 +4242,7 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
     const load = () => loadAll().then((all) => { names.forEach((r, i) => { if (all[i]) indexes[r] = all[i]; }); });
 
     return {
-      layer, load, ready, search, human,
+      layer, load, ready, search, human, linkOf: (id) => links[id], linksReady,
       add() { layer.addTo(map); },
       isOn() { return on; },
       set(v) { on = !!v; if (on) { if (!map.hasLayer(layer)) layer.addTo(map); else layer.redraw(); } else { loaded.clear(); layer.redraw(); map.closePopup(); } },
@@ -4718,14 +4734,22 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
     + '<div class="rate-line wrong-line"><p class="lbl">Something wrong?</p><button type="button" class="linkbtn" data-report="' + it.i + '">Report' + icon('right') + '</button></div></div>' : '';
   // A place from the city-wide list (grey dots, search) becomes a real place the first time it is opened: the same card, rating form,
   // report form and route as any other. Its id is "ov-" and the first 12 characters of the Overture id; no access facts yet.
-  const dotNote = (it) => it.p.dot ? '<div class="banner info" role="note">' + icon('info') + '<span><b>No accessibility information yet</b><br>This place is from Overture Maps, a list of businesses and public places. Be the first to rate it or report a problem.</span></div>' : '';
+  const dotNote = (it) => !it.p.dot ? '' : it.p.linked ? '<div class="banner info" role="note">' + icon('info') + '<span><b>Matched automatically</b><br>The place list is Overture Maps. The access tag is from OpenStreetMap and was matched by name and location, so it can be wrong. Rate it or report a problem if it is.</span></div>' : '<div class="banner info" role="note">' + icon('info') + '<span><b>No accessibility information yet</b><br>This place is from Overture Maps, a list of businesses and public places. Be the first to rate it or report a problem.</span></div>';
   function openDot(d) {
+    const lk = places.linkOf(d.id);
+    if (lk && lk.a && byId.get(lk.a)) { openPlace(byId.get(lk.a)); return; }   // the same place is already in the atlas: open that one
     const id = 'ov-' + d.id;
     let it = byId.get(id);
     if (!it) {
       const region = S.region || (window.atlasRegion && window.atlasRegion()) || Object.keys(DATA)[0];
-      const f = { type: 'Feature', geometry: { type: 'Point', coordinates: [d.lng, d.lat] }, properties: { link_id: id, name: d.n, layer: 'service', access_rating: 'unknown', summary: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), dot: true, region } };
-      addItems(region, { features: [f] });
+      const p = { link_id: id, name: d.n, layer: 'service', access_rating: 'unknown', summary: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), dot: true, region };
+      if (lk && lk.w) {   // an OpenStreetMap wheelchair tag matched to this place by name and location
+        p.access_rating = { partial: 'partial', no: 'not_accessible' }[lk.k] || 'unknown';
+        p.keys = [['Entrance', { yes: 'yes', designated: 'yes', limited: 'partly', no: 'no' }[lk.w] || 'not known']];
+        p.facts = [{ attribute: 'wheelchair', value: lk.w, detail: 'OpenStreetMap place "' + lk.n + '", matched to this place by name and location (' + (lk.m === 'h' ? 'close match' : 'likely match') + ')', quote: '', source: lk.u, date: '' }];
+        p.linked = true;
+      }
+      addItems(region, { features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [d.lng, d.lat] }, properties: p }] });
       it = byId.get(id);
     }
     cluster.addLayer(it.marker);
@@ -5613,13 +5637,13 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
     let dots = [];
     if (places && t.length >= 2) {
       if (!places.ready()) places.load().then(() => { if (q.value.trim().toLowerCase() === t) suggest(); });
-      else { const have = new Set(ITEMS.map((it) => it.p.name.toLowerCase())); const c = map.getCenter(); dots = places.search(t, c, 4, have).map((d) => ({ kind: 'dot', d, label: d.n, sub: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), icon: 'pin' })); }
+      else { const have = new Set(ITEMS.map((it) => it.p.name.toLowerCase())); const c = map.getCenter(); dots = places.search(t, c, 12, have).filter((d) => !(d.link && d.link.a)).slice(0, 4).map((d) => ({ kind: 'dot', d, label: d.n, sub: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), icon: 'pin' })); }
     }
     sugRows = [...types, ...layers, ...places_, ...dots];
     if (!sugRows.length) return closeSug();
     sugIdx = 0;
     const tp = sugRows.filter((r) => r.kind === 'type' || r.kind === 'layer'), pl = sugRows.filter((r) => r.kind === 'place'), od = sugRows.filter((r) => r.kind === 'dot');
-    const row = (r) => '<div class="opt-row" role="option" id="o' + sugRows.indexOf(r) + '" aria-selected="' + (sugRows.indexOf(r) === sugIdx) + '" data-sug="' + sugRows.indexOf(r) + '">' + icon(r.icon) + '<span><b>' + esc(r.label) + '</b><small>' + esc(r.sub) + '</small></span>' + (r.kind === 'place' ? badge(rating(r.it)) : '<span></span>') + '</div>';
+    const row = (r) => '<div class="opt-row" role="option" id="o' + sugRows.indexOf(r) + '" aria-selected="' + (sugRows.indexOf(r) === sugIdx) + '" data-sug="' + sugRows.indexOf(r) + '">' + icon(r.icon) + '<span><b>' + esc(r.label) + '</b><small>' + esc(r.sub) + '</small></span>' + (r.kind === 'place' ? badge(rating(r.it)) : r.kind === 'dot' && r.d.k && r.d.k !== 'unknown' ? badge(r.d.k) : '<span></span>') + '</div>';
     sug.innerHTML = (tp.length ? '<div class="gh" role="presentation">Types</div>' + tp.map(row).join('') : '') + (pl.length ? '<div class="gh" role="presentation">Places</div>' + pl.map(row).join('') : '') + (od.length ? '<div class="gh" role="presentation">Other places in the city</div>' + od.map(row).join('') : '');
     sug.hidden = false; q.setAttribute('aria-expanded', 'true'); q.setAttribute('aria-activedescendant', 'o' + sugIdx);
   }
