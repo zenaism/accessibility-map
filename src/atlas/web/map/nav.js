@@ -91,7 +91,7 @@
   }
   const stepAt = (model, idx) => { const i = model.steps.findIndex((s) => idx >= s.fromIdx && idx < s.toIdx); return i < 0 ? model.steps.length - 1 : i; };
 
-  const N = { it: null, model: null, from: null, status: 'idle', watch: null, fix: null, following: true, step: 0, auto: -1, aheadFor: -1, started: false, compass: 'unknown', heading: null, course: null, offCount: 0, past: [], detour: [], off: false, walkedTo: 0, lastAlong: 0, backCount: 0, lastOn: null, msgKind: '', msgTimer: null, lastRoute: 0, idleTimer: null, noFixTimer: null, compassTimer: null, wasActive: false, msg: '', layers: [] };
+  const N = { it: null, fb: null, model: null, from: null, status: 'idle', watch: null, fix: null, following: true, step: 0, auto: -1, aheadFor: -1, started: false, compass: 'unknown', heading: null, course: null, offCount: 0, past: [], detour: [], off: false, walkedTo: 0, lastAlong: 0, backCount: 0, lastOn: null, msgKind: '', msgTimer: null, lastRoute: 0, idleTimer: null, noFixTimer: null, compassTimer: null, wasActive: false, msg: '', layers: [] };
   const WRONG_WAY = 'Wrong way. Turn around.', ROUGH = 50, ARRIVE = 25, OFF = 45, IDLE_MS = 5 * 60 * 1000;
   function clearRouteLayers() { N.layers.forEach((l) => map.removeLayer(l)); N.layers = []; }
   // ---- the dots: grey for the part you walked (and any wrong turn), light blue for what is ahead, hollow grey if you are off the route
@@ -113,7 +113,7 @@
   }
   function resetWalk() { N.past = []; N.detour = []; N.off = false; N.walkedTo = 0; N.lastAlong = 0; N.backCount = 0; N.lastOn = null; N.msgKind = ''; clearTimeout(N.msgTimer); }
   function setMsg(text, kind, ms) { N.msg = text; N.msgKind = kind || ''; clearTimeout(N.msgTimer); if (ms) N.msgTimer = setTimeout(() => { N.msg = ''; if (S.view === 'route') navRender(); }, ms); }
-  function navLeave() { navStopWatch(); clearRouteLayers(); resetWalk(); if (youMarker && N.status !== 'idle') { /* keep the dot if Near me placed it */ } N.status = 'idle'; N.it = null; N.model = null; N.fix = null; clearTimeout(N.idleTimer); window.removeEventListener('deviceorientationabsolute', onOrient, true); window.removeEventListener('deviceorientation', onOrient, true); }
+  function navLeave() { closeFeedback(); navStopWatch(); clearRouteLayers(); resetWalk(); if (youMarker && N.status !== 'idle') { /* keep the dot if Near me placed it */ } N.status = 'idle'; N.it = null; N.model = null; N.fix = null; clearTimeout(N.idleTimer); window.removeEventListener('deviceorientationabsolute', onOrient, true); window.removeEventListener('deviceorientation', onOrient, true); }
   async function navOpen(it) {
     navLeave();
     N.it = it; S.it = it; N.step = 0; N.auto = -1; N.aheadFor = -1; N.started = false; N.following = true; N.msg = ''; resetWalk();
@@ -166,6 +166,52 @@
     box.querySelector('#voicestatus').textContent = voiceStatus();
   }
   document.addEventListener('toggle', (e) => { if (e.target && e.target.id === 'voiceset') voiceOpen = e.target.open; }, true);
+  // ---- "How was the route?" once you arrive: five faces, sad to happy. One tap saves it (Supabase submit_route_feedback).
+  // Nothing about where you walked is sent: only the score, the place, the route's length, and this browser's random id.
+  const FACES = [['Awful', 'M9.5 24 Q16 15 22.5 24'], ['Bad', 'M10 23 Q16 18.5 22 23'], ['Okay', 'M10 21.5 H22'], ['Good', 'M10 19.5 Q16 24.5 22 19.5'], ['Great', 'M8.5 18.5 Q16 29 23.5 18.5']];
+  const faceSvg = (n) => '<svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="16" cy="16" r="14"/><circle cx="11" cy="12.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="21" cy="12.5" r="1.4" fill="currentColor" stroke="none"/><path d="' + FACES[n - 1][1] + '"' + (n === 5 ? ' fill="currentColor" fill-opacity=".15"' : '') + '/></svg>';
+  const feedbackOn = () => !!(window.__RATECFG && window.__RATECFG.url && window.__RATECFG.key);
+  const deviceId = () => {
+    let d = null; try { d = localStorage.getItem('atlas-device'); } catch (e) { /* private mode */ }
+    if (!d) { d = crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16)); try { localStorage.setItem('atlas-device', d); } catch (e) { /* kept for this visit only */ } }
+    return d;
+  };
+  const FB_MSG = { ask: 'Tap a face.', saving: 'Saving…', sent: 'Thank you. Saved.', error: 'Could not save. Tap a face to try again.' };
+  function feedbackBlock() {
+    const f = N.fb; if (!feedbackOn() || !f || f.skipped) return '';
+    return '<section class="fb" aria-labelledby="fb-h"><h2 class="sec" id="fb-h" style="font-size:var(--fs-lead);margin:0">How was the route?</h2>'
+      + '<div class="faces" role="radiogroup" aria-labelledby="fb-h">' + FACES.map((w, k) => '<button type="button" class="btn ' + (f.score === k + 1 ? 'btn-primary' : 'btn-secondary') + '" role="radio" aria-checked="' + (f.score === k + 1) + '" data-nav="fb" data-score="' + (k + 1) + '">' + faceSvg(k + 1) + '<span>' + w[0] + '</span></button>').join('') + '</div>'
+      + '<p class="muted small" id="fb-msg" role="status">' + FB_MSG[f.state] + '</p>'
+      + '<button type="button" class="btn btn-secondary block" data-nav="fbskip"><span>Not now</span></button></section>';
+  }
+  let fbDlg = null, fbTimer = null;
+  function closeFeedback() { clearTimeout(fbTimer); if (fbDlg) { const d = fbDlg; fbDlg = null; if (d.open) d.close(); d.remove(); } }
+  function openFeedback() {   // a small pop-up window over the map
+    closeFeedback();
+    if (!feedbackOn() || !N.fb || N.fb.skipped) return;
+    const d = document.createElement('dialog'); d.className = 'fbdlg'; d.setAttribute('aria-labelledby', 'fb-h'); d.innerHTML = feedbackBlock();
+    d.addEventListener('close', () => { if (fbDlg === d) { fbDlg = null; d.remove(); } });
+    document.querySelector('.ax').appendChild(d); fbDlg = d;
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  }
+  function paintFeedback() {   // update in place so the focus stays on the face that was tapped
+    const f = N.fb, box = document.querySelector('.fb'); if (!f || !box) return;
+    box.querySelectorAll('[data-score]').forEach((b) => { const on = +b.dataset.score === f.score; b.setAttribute('aria-checked', String(on)); b.className = 'btn ' + (on ? 'btn-primary' : 'btn-secondary'); });
+    box.querySelector('#fb-msg').textContent = FB_MSG[f.state];
+  }
+  async function sendFeedback(score) {
+    const f = N.fb, it = N.it, m = N.model; if (!f || !it || !m || !feedbackOn()) return;
+    f.score = score; f.state = 'saving'; paintFeedback();
+    const c = window.__RATECFG;
+    const body = { p_feedback_id: f.id, p_device_id: deviceId(), p_region: it.p.region, p_link_id: it.p.link_id, p_score: score, p_route_source: m.source === 'saved' ? 'saved' : 'graph', p_route_feet: Math.max(0, Math.round(m.feet || 0)) };
+    try {
+      const r = await fetch(c.url + '/rest/v1/rpc/submit_route_feedback', { method: 'POST', headers: { apikey: c.key, Authorization: 'Bearer ' + c.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (N.fb === f) f.state = 'sent';
+    } catch (e) { if (N.fb === f) f.state = 'error'; }
+    if (N.fb === f) { paintFeedback(); say(FB_MSG[f.state]); }
+    clearTimeout(fbTimer); if (N.fb === f && f.state === 'sent') fbTimer = setTimeout(closeFeedback, 1400);
+  }
   function navRender() {
     const it = N.it, m = N.model;
     if (!it || !m) return;
@@ -282,7 +328,7 @@
     const z = map.getZoom();
     map.setView(map.unproject(map.project(L.latLng(pos), z).add([0, panelHeight() / 2 - 20]), z), z, { animate: !REDUCED.matches });
   }
-  function arrive() { navStopWatch(); N.walkedTo = N.model ? N.model.cum[N.model.cum.length - 1] : 0; N.off = false; if (N.model) drawRoute(false); N.status = 'arrived'; navRender(); hear('You are here. ' + N.model.steps[N.model.steps.length - 1].text, VW.arrive(N.it.p.name)); }
+  function arrive() { navStopWatch(); N.walkedTo = N.model ? N.model.cum[N.model.cum.length - 1] : 0; N.off = false; if (N.model) drawRoute(false); N.fb = { id: crypto.randomUUID ? crypto.randomUUID() : deviceId(), score: 0, state: 'ask', skipped: false }; N.status = 'arrived'; navRender(); openFeedback(); hear('You are here. ' + N.model.steps[N.model.steps.length - 1].text, VW.arrive(N.it.p.name)); }
   // ---- compass
   function onOrient(e) {
     let h = null;
@@ -318,6 +364,8 @@
     else if (a === 'cancel') { navStopWatch(); N.status = 'idle'; navRender(); }
     else if (a === 'stop') { navStopWatch(); clearTimeout(N.idleTimer); if (N.status === 'denied') { N.status = 'idle'; back(); return; } N.status = 'stopped'; navRender(); hear('Stopped. Location is off.'); const b = $('[data-nav=start]'); if (b) b.focus(); }
     else if (a === 'done') { back(); }
+    else if (a === 'fb') sendFeedback(+t.dataset.score);
+    else if (a === 'fbskip') { if (N.fb) N.fb.skipped = true; closeFeedback(); }
     else if (a === 'steps') { const el = $('#allsteps'); el.hidden = !el.hidden; }
     else if (a === 'prev' || a === 'next') { N.step = Math.max(0, Math.min(total - 1, N.step + (a === 'next' ? 1 : -1))); navRender(); const b = $('[data-nav=' + a + ']:not([disabled])') || $('.stepcard'); b.focus(); hear('Step ' + (N.step + 1) + ' of ' + total + '. ' + N.model.steps[N.step].text, VW.step(N.model.steps[N.step])); }
     else if (a === 'follow') { N.following = true; if (N.fix) followPan(N.fix); navRender(); const b = $('[data-nav=follow]'); if (b) b.focus(); }

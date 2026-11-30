@@ -215,3 +215,12 @@ body:has(.sheet.filtersheet) .scrim { background: color-mix(in srgb, #0a0d10 22%
   .ax .sheet.modal.filtersheet { left: var(--s3); right: auto; bottom: auto; top: calc(76px*var(--k)); width: 376px; max-width: calc(100vw - 24px); margin: 0; max-height: calc(100dvh - 100px); border: 1px solid var(--line); border-radius: var(--r-card); }
   .ax .sheet.filtersheet .grab { display: none; }
 }
+/* "How was the route?" pop-up after arrival: a small centred dialog, five small faces, each a drawn face and a word (never colour alone) */
+.ax dialog.fbdlg { position: fixed; inset: 0; margin: auto; height: fit-content; width: min(340px, calc(100vw - 32px)); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); color: var(--text); box-shadow: var(--shadow); z-index: 3000; }
+.ax dialog.fbdlg::backdrop { background: rgba(0,0,0,.4); }
+.ax .fb { display: grid; gap: var(--s3); text-align: center; }
+.ax .fb .faces { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.ax .fb .faces .btn { flex-direction: column; gap: 2px; min-height: 56px; min-width: 0; padding: 6px 0; font-size: 12px; }
+.ax .fb .btn[data-nav=fbskip] { min-height: var(--target); }
+.ax .fb .faces .btn-secondary { border-color: transparent; background: transparent; box-shadow: none; }
+.ax .fb .faces .btn-secondary:hover { background: var(--bg); }

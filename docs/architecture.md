@@ -481,6 +481,7 @@ flowchart TD
   RT --> W["Walking graph in a Web Worker<br/>routing.js, directions.js"]:::built
   RT -.->|"graph file missing"| SR["Saved route of the place"]:::built
   RT --> NAV["Live navigation<br/>position, compass, step banner"]:::plan
+  NAV -->|"arrived: five faces, one tap"| FB[("Supabase route_feedback<br/>score, place, route length")]:::ext
   GPS["Phone location and compass<br/>stay on the device"]:::ext --> NAV
   APP -->|"atlas:open-report"| B2["B2 Report"]:::plan
   APP -->|"atlas:open-ask"| B3["B3 Chat"]:::plan

@@ -559,3 +559,36 @@ def test_ask_opens_the_chat_in_the_same_window_without_an_ask_button(browser, cd
             pg.locator('[data-atlas-emit="atlas:open-ask"]:visible').first.click()
             assert not pg.locator("#chat-dock").is_visible()
         pg.close()
+
+
+@pytest.mark.skipif(not GRAPH.exists(), reason="walking graph not exported")
+def test_arriving_asks_how_the_route_was_and_saves_the_face(browser, cdn, site):
+    pg = open_map(browser, cdn, site)
+    calls = []
+
+    def fake(route):
+        calls.append(route.request.post_data_json)
+        route.fulfill(status=204, body="")
+
+    pg.route("**/rest/v1/rpc/submit_route_feedback", fake)
+    search(pg)
+    open_first(pg)
+    pg.get_by_role("button", name="Route here").click()
+    pg.wait_for_selector("[data-nav=start]")
+    end = pg.evaluate("AtlasNav.N.model")["line"][-1]
+    pg.context.set_geolocation({"latitude": end[1], "longitude": end[0], "accuracy": 8})
+    pg.locator("[data-nav=start]").click()
+    pg.wait_for_selector("text=You are here")
+    assert pg.locator("dialog.fbdlg[open]").count() == 1  # a pop-up window, not part of the panel
+    assert pg.get_by_role("radiogroup", name="How was the route?").is_visible()
+    assert pg.locator("[data-nav=fb]").count() == 5
+    pg.get_by_role("radio", name="Good").click()
+    pg.wait_for_selector("text=Thank you. Saved.")
+    assert pg.get_by_role("radio", name="Good").get_attribute("aria-checked") == "true"
+    assert len(calls) == 1 and calls[0]["p_score"] == 4 and calls[0]["p_route_source"] == "graph"
+    assert set(calls[0]) == {"p_feedback_id", "p_device_id", "p_region", "p_link_id", "p_score", "p_route_source", "p_route_feet"}
+    pg.get_by_role("radio", name="Great").click()  # changing the answer re-sends the same arrival id
+    pg.wait_for_function("window.__n = (AtlasNav.N.fb.score === 5 && AtlasNav.N.fb.state === 'sent')")
+    assert len(calls) == 2 and calls[1]["p_feedback_id"] == calls[0]["p_feedback_id"] and calls[1]["p_score"] == 5
+    pg.wait_for_selector("dialog.fbdlg", state="detached")  # closes by itself after the thanks
+    assert not pg.errors
