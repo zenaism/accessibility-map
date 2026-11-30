@@ -7,11 +7,11 @@ import yaml
 from atlas import city, regions
 
 
-def test_register_sources_adds_the_city_only_where_all_limited_cities_are_served(tmp_path, monkeypatch):
+def test_register_sources_adds_the_city_to_generic_sources_only(tmp_path, monkeypatch):
     src = tmp_path / "sources.yaml"
     src.write_text(
-        "osm:   # all\n  type: overpass\n  regions: [cincinnati, dc, dayton]   # kept\n  license: x\n"
-        "gtfs:\n  type: gtfs\n  regions: [cincinnati]\n"
+        "osm:   # all\n  type: overpass\n  regions: [cincinnati, dc]   # kept\n  license: x\n"
+        "gtfs:\n  type: gtfs\n  regions: [cincinnati, dc]\n"
     )
     regs = {
         "cincinnati": {"tier": "full"},
@@ -28,8 +28,8 @@ def test_register_sources_adds_the_city_only_where_all_limited_cities_are_served
     monkeypatch.setattr(city.config, "cache_clear", lambda: None, raising=False)
     assert city.register_sources("newtown") == ["osm"]
     text = src.read_text()
-    assert "regions: [cincinnati, dc, dayton, newtown]   # kept" in text
-    assert "regions: [cincinnati]\n" in text  # a city-specific source is left alone
+    assert "regions: [cincinnati, dc, newtown]   # kept" in text
+    assert "regions: [cincinnati, dc]\n" in text  # a city-specific feed is left alone
 
 
 def test_set_map_switches_one_region_and_keeps_comments(tmp_path, monkeypatch):
