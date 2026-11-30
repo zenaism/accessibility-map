@@ -65,17 +65,18 @@ def list_cities() -> None:
 SOURCES_FILE = ROOT / "config" / "sources.yaml"
 
 
+# Connectors that work for any city from its boundary alone (OSM, Overture); the others are per-city feeds.
+GENERIC_TYPES = {"overpass", "overture", "osm_destinations", "osm_entrances"}
+
+
 def register_sources(key: str) -> list[str]:
-    """Add a new city to every source that already serves all the other limited cities (osm, overture, ...).
+    """Add a new city to every generic source (osm, overture_places, osm_destinations, osm_entrances).
 
     A text edit of the `regions: [...]` line, so sources.yaml comments stay. Returns the sources changed."""
     import re
 
     cfg = config("sources")
-    limited = {k for k, r in config("regions").items() if r.get("tier") == "limited" and k != key}
-    names = [
-        n for n, s in cfg.items() if limited and limited <= set(s["regions"]) and key not in s["regions"]
-    ]
+    names = [n for n, s in cfg.items() if s["type"] in GENERIC_TYPES and key not in s["regions"]]
     lines, current, changed = SOURCES_FILE.read_text().splitlines(), None, []
     for i, line in enumerate(lines):
         m = re.match(r"^([A-Za-z0-9_]+):", line)
@@ -96,24 +97,28 @@ def add_city(query: str, key: str | None = None, buffer_km: float = 15) -> int:
 
     from . import regions as reg
 
-    found = [
-        c
-        for c in reg.search(query)
-        if c["admin_level"] in ("6", "7", "8") or "administrative" in c["category"]
-    ]
-    if not found:
-        print(
-            f'no city boundary found for {query!r}; try: python -m atlas.cli region search "{query}"',
-            file=sys.stderr,
-        )
-        return 2
-    best = found[0]
     key = key or re.sub(r"[^a-z0-9]+", "_", query.split(",")[0].lower()).strip("_")
-    print(f"using OSM relation {best['osm_relation']}: {best['name']}")
-    name = query if "," in query else best["name"].split(",")[0]
-    info = reg.add(key, name, best["osm_relation"], buffer_km, note=f"admin_level={best['admin_level']}")
-    print(f"registered {key}: {info['area_km2']} km2")
-    print("added to sources:", ", ".join(register_sources(key)) or "none")
+    if key in config("regions"):  # a retry after a failed fetch: do not register twice
+        print(f"{key} is already registered; fetching again")
+        register_sources(key)
+    else:
+        found = [
+            c
+            for c in reg.search(query)
+            if c["admin_level"] in ("6", "7", "8") or "administrative" in c["category"]
+        ]
+        if not found:
+            print(
+                f'no city boundary found for {query!r}; try: atlas region search "{query}"', file=sys.stderr
+            )
+            return 2
+        best = found[0]
+        print(f"using OSM relation {best['osm_relation']}: {best['name']}")
+        name = query if "," in query else best["name"].split(",")[0]
+        note = f"admin_level={best['admin_level']}"
+        info = reg.add(key, name, best["osm_relation"], buffer_km, note=note)
+        print(f"registered {key}: {info['area_km2']} km2")
+        print("added to sources:", ", ".join(register_sources(key)) or "none")
     code = run_city(key, [], [], rebuild_map=False)
     need = [f"{s}.entities.parquet" for s in ("osm", "osm_destinations", "overture_places")]
     from .core import PROCESSED
