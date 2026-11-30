@@ -2,13 +2,13 @@
 
     python scripts/link_places.py cincinnati
 
-Two kinds of link, both found automatically (same name and nearby; no hand checking, D-130):
+Two kinds of link, both found automatically (same name and nearby; no hand checking, D-133):
   a  an atlas place (a rated or evidence-backed place) -> the map opens that place, not a second copy, and draws its rating
   w  an OpenStreetMap place with a wheelchair tag that the atlas does not have -> the map shows it with an access rating
      that follows the atlas rule (wheelchair=yes alone is "partial": the rule asks for entry AND restroom stated for "accessible")
 Each link carries a confidence: h (within 30 m and the names agree well) or m (within 60 m and most name words agree).
 Weaker matches are dropped, so a place with no confident link stays "not known" instead of taking a wrong rating.
-The map reads this file when it draws and opens places; the keys are the same short ids the tiles use (D-129).
+The map reads this file when it draws and opens places; the keys are the same short ids the tiles use (D-132).
 """
 
 from __future__ import annotations

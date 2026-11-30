@@ -13,7 +13,7 @@
     const archives = {};
     Object.keys(urls).forEach((r) => { archives[r] = new T.PMTiles(new T.FetchSource(new URL(urls[r], location.href).href)); });
     const names = Object.keys(archives);
-    // links (<region>_places_links.json): places the other sources know, found automatically by name and location (D-130)
+    // links (<region>_places_links.json): places the other sources know, found automatically by name and location (D-133)
     const links = {};
     const linksReady = Promise.all(names.map((r) => fetch(new URL(urls[r].replace(/\.pmtiles$/, '_links.json'), location.href).href)
       .then((x) => x.json()).then((j) => Object.assign(links, j.links || {})).catch(() => null)));
