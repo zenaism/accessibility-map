@@ -26,6 +26,13 @@ Which regions get the panel is `ROUTING_REGIONS` in `src/atlas/routing_ui.py` (O
 2026-11-29; Cincinnati's graph is 12.8 MB raw, 4.3 MB gzipped, loaded only when Directions opens). A region without a graph keeps
 the old Google Maps "Directions" link and shows no Directions button.
 
+### What the data backs (every route)
+
+Each route shows one line under its summary: how many street crossings have a curb ramp on file, what share of the route has a slope
+from two elevation models, and how many stretches have an open City report. A crossing step also says "curb ramp on file" or "no curb
+ramp on file" where the city has a ramp inventory. The graph file (version 2) carries a `why` column for this. To refresh how well OSM and the
+city data agree (the trust score's agreement part): `python -m atlas.cli agree --region cincinnati`, then `python -m atlas.cli cards`.
+
 ### Second elevation model (Cincinnati, once)
 
 Grades come from USGS 3DEP and, in Hamilton County, also from the CAGIS LiDAR DEM; where they differ by more than 3 points the steeper

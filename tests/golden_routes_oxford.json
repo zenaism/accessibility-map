@@ -56,6 +56,18 @@
        "Cross at the marked crosswalk, 100 feet (no signal).",
        "Continue onto the East Chestnut Street sidewalk for 470 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "About 430 feet longer than the shortest way, to avoid 2 stair sections and 1 steep section.",
       "shortest": {
        "length_feet": 8250,
@@ -262,6 +274,18 @@
        "Cross at the marked crosswalk, 50 feet (no signal).",
        "Continue onto the East Chestnut Street sidewalk for 470 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "About 450 feet longer than the shortest way, to avoid 2 stair sections and 1 steep section.",
       "shortest": {
        "length_feet": 8250,
@@ -467,6 +491,18 @@
        "Turn right onto the McGuffey Drive sidewalk for 140 feet.",
        "Turn right onto a footpath for 70 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Slope from one elevation model.",
       "compared_with_shortest": "About 350 feet longer than the shortest way, to avoid 1 stair section and 1 steep section.",
       "shortest": {
        "length_feet": 1148,
@@ -539,6 +575,18 @@
        "Turn right onto the McGuffey Drive sidewalk for 140 feet.",
        "Turn right onto a footpath for 70 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Slope from one elevation model.",
       "compared_with_shortest": "About 350 feet longer than the shortest way, to avoid 1 stair section and 1 steep section.",
       "shortest": {
        "length_feet": 1148,
@@ -629,6 +677,18 @@
        "Continue onto an unnamed way for 30 feet.",
        "Continue onto a footpath for 210 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 98
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "About 150 feet longer than the shortest way, to avoid 1 stair section.",
       "shortest": {
        "length_feet": 5861,
@@ -817,6 +877,18 @@
        "Continue onto an unnamed way for 30 feet.",
        "Continue onto a footpath for 210 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 98
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "About 150 feet longer than the shortest way, to avoid 1 stair section.",
       "shortest": {
        "length_feet": 5861,
@@ -1027,6 +1099,18 @@
        "Continue onto the Oxford Millville Road sidewalk for 200 feet.",
        "Turn right onto a footpath for 610 feet; caution: 3 short sections steeper than a ramp."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 99
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "About 100 feet longer than the shortest way, to avoid 1 stair section and 1 steep section.",
       "shortest": {
        "length_feet": 7038,
@@ -1226,6 +1310,18 @@
        "Continue onto the Oxford Millville Road sidewalk for 200 feet.",
        "Turn right onto a footpath for 610 feet; caution: 3 short sections steeper than a ramp."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 99
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "About 100 feet longer than the shortest way, to avoid 1 stair section and 1 steep section.",
       "shortest": {
        "length_feet": 7038,
@@ -1430,6 +1526,18 @@
        "Turn right onto the Center Drive sidewalk for 380 feet.",
        "Turn right onto a footpath for 120 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "About 100 feet longer than the shortest way, to avoid 1 steep section.",
       "shortest": {
        "length_feet": 2966,
@@ -1546,6 +1654,18 @@
        "Turn right onto the Center Drive sidewalk for 380 feet.",
        "Turn right onto a footpath for 120 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "About 100 feet longer than the shortest way, to avoid 1 steep section.",
       "shortest": {
        "length_feet": 2966,
@@ -1687,6 +1807,18 @@
        "Continue onto the West High Street sidewalk for 210 feet.",
        "Cross at the marked crosswalk, 60 feet (no signal)."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 3148,
@@ -1810,6 +1942,18 @@
        "Turn right onto the West High Street sidewalk for 190 feet.",
        "Turn left onto a service drive for 40 feet; no sidewalk mapped here."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 3148,
@@ -1947,6 +2091,18 @@
        "Continue onto the South Locust Street sidewalk for 130 feet.",
        "Cross at an unmarked crossing, 40 feet (no signal)."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "About 240 feet longer than the shortest way, to avoid 1 steep section.",
       "shortest": {
        "length_feet": 6960,
@@ -2134,6 +2290,18 @@
        "Turn right onto South Locust Street for 260 feet; no sidewalk mapped here.",
        "Cross at an unmarked crossing, 20 feet (no signal)."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "About 50 feet longer than the shortest way, to avoid 1 steep section.",
       "shortest": {
        "length_feet": 6960,
@@ -2334,6 +2502,18 @@
        "Turn right onto the sidewalk for 40 feet.",
        "Bear left onto a footpath for 70 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 6081,
@@ -2499,6 +2679,18 @@
        "Turn right onto the sidewalk for 40 feet.",
        "Bear left onto a footpath for 70 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 6081,
@@ -2678,6 +2870,18 @@
        "Continue onto the sidewalk for 260 feet.",
        "Bear left onto a footpath for 70 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 99
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 2983,
@@ -2808,6 +3012,18 @@
        "Continue onto the sidewalk for 260 feet.",
        "Bear left onto a footpath for 70 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 2983,
@@ -2936,6 +3152,18 @@
        "Continue onto the South College Avenue sidewalk for 160 feet.",
        "Turn left onto a footpath for 60 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 3405,
@@ -3050,6 +3278,18 @@
        "Continue onto the South College Avenue sidewalk for 160 feet.",
        "Turn left onto a footpath for 60 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 3405,
@@ -3166,6 +3406,18 @@
        "Continue onto the East Spring Street sidewalk for 30 feet.",
        "Continue onto a footpath for 0.3 miles."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 97
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 3135,
@@ -3299,6 +3551,18 @@
        "Continue onto the East Spring Street sidewalk for 30 feet.",
        "Continue onto a footpath for 0.3 miles."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 97
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 3135,
@@ -3439,6 +3703,18 @@
        "Turn left onto a pedestrian walkway for 60 feet.",
        "Turn left onto a footpath for 70 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Slope from one elevation model.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 476,
@@ -3502,6 +3778,18 @@
        "Turn left onto a pedestrian walkway for 60 feet.",
        "Turn left onto a footpath for 70 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Slope from one elevation model.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 476,
@@ -3577,6 +3865,18 @@
        "Head northwest on a footpath for 920 feet.",
        "Turn right onto the Oak Street sidewalk for 190 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Slope from one elevation model.",
       "compared_with_shortest": "About 160 feet longer than the shortest way, to avoid 1 stair section.",
       "shortest": {
        "length_feet": 956,
@@ -3627,6 +3927,18 @@
        "Head northwest on a footpath for 920 feet.",
        "Turn right onto the Oak Street sidewalk for 190 feet."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Slope from one elevation model.",
       "compared_with_shortest": "About 160 feet longer than the shortest way, to avoid 1 stair section.",
       "shortest": {
        "length_feet": 956,
@@ -3727,6 +4039,18 @@
        "Bear right onto the South Locust Street sidewalk for 440 feet.",
        "Cross at the traffic signal, 110 feet (no audible signal mapped; tactile paving at the curb)."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "About 180 feet longer than the shortest way, to avoid 2 stair sections and 1 steep section.",
       "shortest": {
        "length_feet": 8317,
@@ -3935,6 +4259,18 @@
        "Turn right onto Reagan Place for 30 feet; no sidewalk mapped here.",
        "Turn left onto South Locust Street for 50 feet; no sidewalk mapped here."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 100
+      },
+      "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
       "compared_with_shortest": "About 200 feet longer than the shortest way, to avoid 2 stair sections and 1 steep section.",
       "shortest": {
        "length_feet": 8317,
@@ -4167,6 +4503,18 @@
       "directions": [
        "Head northwest on a footpath for 0.4 miles."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 99
+      },
+      "confidence_text": "Slope from one elevation model.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 2153,
@@ -4236,6 +4584,18 @@
       "directions": [
        "Head northwest on a footpath for 0.4 miles."
       ],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 99
+      },
+      "confidence_text": "Slope from one elevation model.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 2153,
@@ -4317,6 +4677,18 @@
       "profile": "wheelchair",
       "road_without_sidewalk_feet": 0,
       "directions": [],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 0
+      },
+      "confidence_text": "Slope not known for this route.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 0,
@@ -4351,6 +4723,18 @@
       "profile": "blind",
       "road_without_sidewalk_feet": 0,
       "directions": [],
+      "confidence": {
+       "ramps": {
+        "assessed": 0,
+        "on_file": 0,
+        "none": 0,
+        "raised": 0,
+        "failed": 0
+       },
+       "slope_two_pct": 0,
+       "slope_known_pct": 0
+      },
+      "confidence_text": "Slope not known for this route.",
       "compared_with_shortest": "This is also the shortest way.",
       "shortest": {
        "length_feet": 0,

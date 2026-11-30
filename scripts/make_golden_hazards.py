@@ -74,6 +74,7 @@ def main() -> None:
             out[profile] = {
                 "directions": res["directions"],
                 "length_feet": res["length_feet"],
+                "confidence_text": res["confidence_text"],
                 "hazards": res.get("hazards", []),
                 "same_route_as_without": res["line"] == plain["line"],
                 "line": res["line"],

@@ -66,6 +66,7 @@
       "Continue onto the East Chestnut Street sidewalk for 470 feet."
      ],
      "length_feet": 8694,
+     "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model. Open City report on 1 stretch of the route.",
      "hazards": [
       "open City report as of 2026-11-07: hazardous sidewalk, filed 2026-10-01"
      ],
@@ -702,6 +703,7 @@
       "Continue onto the East Chestnut Street sidewalk for 470 feet."
      ],
      "length_feet": 8745,
+     "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model.",
      "hazards": [],
      "same_route_as_without": false,
      "line": [
@@ -1367,6 +1369,7 @@
       "Continue onto a footpath for 210 feet."
      ],
      "length_feet": 6015,
+     "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model. Open City report on 2 stretches of the route.",
      "hazards": [
       "open City report as of 2026-11-07: hazardous sidewalk, filed 2026-10-01",
       "open City reports as of 2026-11-07: sidewalk obstruction, filed 2026-11-05; broken curb, filed 2026-09-12"
@@ -1959,6 +1962,7 @@
       "Continue onto a footpath for 210 feet."
      ],
      "length_feet": 6015,
+     "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model. Open City report on 2 stretches of the route.",
      "hazards": [
       "open City report as of 2026-11-07: hazardous sidewalk, filed 2026-10-01",
       "open City reports as of 2026-11-07: sidewalk obstruction, filed 2026-11-05; broken curb, filed 2026-09-12"
@@ -2599,6 +2603,7 @@
       "Turn right onto a footpath for 610 feet; caution: 3 short sections steeper than a ramp."
      ],
      "length_feet": 7138,
+     "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model. Open City report on 2 stretches of the route.",
      "hazards": [
       "open City report as of 2026-11-07: hazardous sidewalk, filed 2026-10-01",
       "open City reports as of 2026-11-07: sidewalk obstruction, filed 2026-11-05; broken curb, filed 2026-09-12"
@@ -3211,6 +3216,7 @@
       "Turn right onto a footpath for 610 feet; caution: 3 short sections steeper than a ramp."
      ],
      "length_feet": 7138,
+     "confidence_text": "Curb ramps are not in the data for this area. Slope from one elevation model. Open City report on 2 stretches of the route.",
      "hazards": [
       "open City report as of 2026-11-07: hazardous sidewalk, filed 2026-10-01",
       "open City reports as of 2026-11-07: sidewalk obstruction, filed 2026-11-05; broken curb, filed 2026-09-12"

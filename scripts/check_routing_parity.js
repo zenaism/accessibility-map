@@ -14,7 +14,7 @@ for (const c of cases) {
   const got = D.route(G, c.from[0], c.from[1], c.to[0], c.to[1], c.profile);
   if (c.result === null) { if (got.error) none++; else { bad++; console.log('expected null', JSON.stringify(c.from)); } continue; }
   if (got.error) { bad++; console.log('unexpected', got.error, JSON.stringify(c.from)); continue; }
-  const keys = ['directions', 'length_feet', 'compared_with_shortest', 'crossings_text', 'steep_sections', 'steps', 'road_without_sidewalk_feet', 'raised_kerbs'].concat(process.env.HAZARDS ? ['hazards'] : []);
+  const keys = ['directions', 'length_feet', 'compared_with_shortest', 'crossings_text', 'steep_sections', 'steps', 'road_without_sidewalk_feet', 'raised_kerbs', 'confidence', 'confidence_text'].concat(process.env.HAZARDS ? ['hazards'] : []);
   const diff = keys.filter((k) => JSON.stringify(got[k]) !== JSON.stringify(c.result[k]));
   if (diff.length) { bad++; console.log('DIFF', diff, JSON.stringify(c.from), c.profile); } else ok++;
 }

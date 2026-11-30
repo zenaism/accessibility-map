@@ -16,6 +16,8 @@
 
   /** Turn the parsed JSON into typed arrays, an adjacency list (CSR) and a grid index. */
   function loadGraph(j) {
+    // version 2 added the `why` column; a later format may change what the columns mean, so say so, not guess
+    if (j.version > 2) throw new Error('This map needs a newer page: routing file version ' + j.version);
     const n = j.nodes.lon.length;
     const lonDeg = new Float64Array(n);
     const latDeg = new Float64Array(n);
@@ -83,6 +85,8 @@
       blind,
       cls: Uint8Array.from(E.cls),
       flags: Uint8Array.from(E.flags),
+      why: Uint16Array.from(E.why || new Array(m).fill(0)), // what the data says about each edge (version 2)
+      WHY: j.why_bits || {},
       nameIdx: Int32Array.from(E.name),
       kindIdx: Int32Array.from(E.kind),
       grade: E.grade,

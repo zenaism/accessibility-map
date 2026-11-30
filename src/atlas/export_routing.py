@@ -11,7 +11,8 @@ Output: data/map/routing/<region>.graph.json, columnar so it gzips well:
   kinds   raw crossing=* values
   edges   parallel arrays: u, v (node indexes), len (m), cost, blind (null = stairs, never used),
           cls (class code, see CLASSES), name (index into names or -1), kind (index into kinds or -1),
-          flags (bit field, see FLAGS), grade (percent, one decimal, null = unknown)
+          flags (bit field, see FLAGS), why (bit field, see routing.WHY: what the data says about the edge),
+          grade (percent, one decimal, null = unknown)
 
 Run: python -m atlas.export_routing --region oxford   (or --all for every region with the panel)
 """
@@ -94,7 +95,7 @@ def build(region: str) -> dict:
     index = {int(n): i for i, n in enumerate(nodes.node_id)}
     names: dict[str, int] = {}
     kinds: dict[str, int] = {}
-    cols = {k: [] for k in ("u", "v", "len", "cost", "blind", "cls", "name", "kind", "flags", "grade")}
+    cols = {k: [] for k in ("u", "v", "len", "cost", "blind", "cls", "name", "kind", "flags", "why", "grade")}
     for a, b, e in sorted(g.edges(data=True), key=lambda t: (index[t[0]], index[t[1]])):
         cols["u"].append(index[a])
         cols["v"].append(index[b])
@@ -107,15 +108,17 @@ def build(region: str) -> dict:
         k = e.get("crossing")
         cols["kind"].append(kinds.setdefault(k, len(kinds)) if k else -1)
         cols["flags"].append(_flags(e))
+        cols["why"].append(routing.edge_why(e))
         cols["grade"].append(None if e["grade"] is None else round(e["grade"], 1))
     return {
-        "version": 1,
+        "version": 2,
         "id": graph_id(cols["u"], cols["v"]),
         "region": region,
         "scale": SCALE,
         "lat0": lat0,
         "classes": CLASSES,
         "flags": FLAGS,
+        "why_bits": routing.WHY,
         "nodes": {
             "lon": _delta([round(x * SCALE) for x in nodes.lon]),
             "lat": _delta([round(x * SCALE) for x in nodes.lat]),

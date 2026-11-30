@@ -25,6 +25,15 @@
     'a bike path',
   ];
 
+  // Words for what we know about the curb ramps at a crossing (routing.RAMP_WORDS), by level.
+  const RAMP_WORDS = [
+    '',
+    'curb ramp on file',
+    'no curb ramp on file',
+    'curb mapped as raised',
+    'curb ramp failed the ADA check',
+  ];
+
   // ---- Python number behaviour -------------------------------------------------------------------
   /** Python round(x): to the nearest integer, halves go to the even one. */
   function pyRound(x) {
@@ -80,7 +89,12 @@
   function edgeInfo(G, e) {
     const F = G.FLAGS;
     const fl = G.flags[e];
+    const why = G.why ? G.why[e] : 0;
+    const W = G.WHY || {};
     return {
+      // curb ramp level (routing.ramp_level) and elevation models that gave a grade, from the why bits
+      ramp: why & W.rampFailed ? 4 : why & W.rampRaised ? 3 : why & W.rampNone ? 2 : why & W.rampOnFile ? 1 : 0,
+      slopeModels: why & W.slopeTwo ? 2 : why & W.slopeOne ? 1 : 0,
       lengthM: G.len[e],
       name: G.nameIdx[e] >= 0 ? G.names[G.nameIdx[e]] : null,
       cls: G.cls[e],
@@ -133,8 +147,9 @@
       }
       if (e.roadNoSidewalk) leg.road_m = (leg.road_m || 0.0) + e.lengthM;
       if (name === 'the crosswalk') {
-        if (!leg.cross) leg.cross = { signals: false, audible: false, tactile: false, kind: null };
+        if (!leg.cross) leg.cross = { signals: false, audible: false, tactile: false, kind: null, ramp: 0 };
         const c = leg.cross;
+        c.ramp = Math.max(c.ramp, e.ramp);
         c.signals = c.signals || e.signals;
         c.audible = c.audible || e.audible;
         c.tactile = c.tactile || e.tactile;
@@ -162,6 +177,7 @@
           const c = last.cross;
           for (const k of ['signals', 'audible', 'tactile']) c[k] = c[k] || leg.cross[k];
           c.kind = c.kind || leg.cross.kind;
+          c.ramp = Math.max(c.ramp, leg.cross.ramp);
         }
         last.length_m += leg.length_m;
         last.end_bearing = leg.end_bearing;
@@ -186,7 +202,8 @@
 
   /** (what to do, details) for a crossing. */
   function crossingWords(c) {
-    const extra = c.tactile ? '; tactile paving at the curb' : '';
+    let extra = c.tactile ? '; tactile paving at the curb' : '';
+    if (c.ramp) extra = `; ${RAMP_WORDS[c.ramp]}` + extra;
     if (c.signals) {
       const sig = c.audible ? 'audible signal' : 'no audible signal mapped';
       return ['Cross at the traffic signal', sig + extra];
@@ -274,6 +291,48 @@
     };
   }
 
+  /** How well the data backs a route (routing._confidence): curb ramps per street crossed, and the share of the
+   *  route's length with a slope from two or from at least one elevation model, in whole percent. */
+  function confidence(es) {
+    const ramps = { assessed: 0, on_file: 0, none: 0, raised: 0, failed: 0 };
+    const keys = ['', 'on_file', 'none', 'raised', 'failed'];
+    let group = 0;
+    let prev = false;
+    for (const e of es.concat([null])) {
+      const cur = e !== null && e.crossing;
+      if (prev && !cur) {
+        if (group) {
+          ramps.assessed += 1;
+          ramps[keys[group]] += 1;
+        }
+        group = 0;
+      }
+      if (cur) group = Math.max(group, e.ramp);
+      prev = cur;
+    }
+    const total = pySum(es.map((e) => e.lengthM));
+    const two = pySum(es.filter((e) => e.slopeModels === 2).map((e) => e.lengthM));
+    const one = pySum(es.filter((e) => e.slopeModels === 1).map((e) => e.lengthM));
+    const pct = (m) => (total ? pyRound((100 * m) / total) : 0);
+    return { ramps, slope_two_pct: pct(two), slope_known_pct: pct(two + one) };
+  }
+
+  /** One plain sentence on what the data does and does not back up (routing.confidence_sentence). */
+  function confidenceSentence(conf, crossings, reports) {
+    const parts = [];
+    const r = conf.ramps;
+    if (r.assessed) {
+      parts.push(`Curb ramp on file at ${r.on_file} of ${r.assessed} street crossing${r.assessed > 1 ? 's' : ''}.`);
+    } else if (crossings) {
+      parts.push('Curb ramps are not in the data for this area.');
+    }
+    if (conf.slope_two_pct) parts.push(`Slope checked with two elevation models for ${conf.slope_two_pct}% of the route.`);
+    else if (conf.slope_known_pct) parts.push('Slope from one elevation model.');
+    else parts.push('Slope not known for this route.');
+    if (reports) parts.push(`Open City report on ${reports} stretch${reports > 1 ? 'es' : ''} of the route.`);
+    return parts.join(' ');
+  }
+
   /** Count crossings once per street crossed (consecutive crossing edges are one crossing). */
   function crossingCounts(es) {
     const out = { total: 0, signals: 0, audible: 0, marked: 0, unmarked_or_unknown: 0, tactile: 0 };
@@ -323,6 +382,7 @@
     const xy = easy.nodes.map((n) => [G.lonDeg[n], G.latDeg[n]]);
     const legs = legsOf(G, xy, easy.edges);
     const sEasy = summary(G, easy.edges);
+    const conf = confidence(easy.edges.map((e) => edgeInfo(G, e)));
     const sShort = summary(G, short.edges);
     const extra = sEasy.length_m - sShort.length_m;
     const why = [];
@@ -348,6 +408,7 @@
       profile,
       road_without_sidewalk_feet: pyRound(sEasy.road_without_sidewalk_m * FT),
       directions: stepList.map((s) => s.text),
+      confidence: conf,
       compared_with_shortest: compare,
       shortest: {
         length_feet: pyRound(sShort.length_m * FT),
@@ -367,6 +428,7 @@
       if (n && !seen.includes(n)) seen.push(n);
     }
     if (seen.length) out.hazards = seen;
+    out.confidence_text = confidenceSentence(conf, sEasy.crossings.total, seen.length);
     return out;
   }
 
@@ -382,6 +444,8 @@
     summary,
     crossingCounts,
     crossingSentence,
+    confidence,
+    confidenceSentence,
     route,
     pyRound,
   };

@@ -66,6 +66,27 @@ ROADS = {
 }
 FT = 3.28084
 SMOOTHNESS = {"bad": 2, "very_bad": 4, "horrible": 8, "very_horrible": 8, "impassable": 20}
+# What the data says about an edge, for the words and the "how sure are we" line. Written into the graph file
+# (export_routing) so the browser can say the same thing. Bits, not flags: the flag field is full.
+WHY = {
+    "rampOnFile": 1,  # a crossing whose every kerb end has a ramp (city record, or OSM lowered / flush)
+    "rampNone": 2,  # a crossing with a kerb end that has no ramp on file
+    "rampRaised": 4,  # a crossing with a kerb end mapped as raised and no city ramp
+    "rampFailed": 8,  # a crossing with a ramp the city inspected and failed (ADA)
+    "sidewalkCity": 16,  # a road edge with a city sidewalk beside it
+    "sidewalkNoneCity": 32,  # a road edge with none beside it, in an area the city data covers
+    "signalCity": 64,  # signalised because a city signal point is near, not because OSM says so
+    "stepsCity": 128,  # stairs because a city stairway line lies along it, not because OSM says so
+    "slopeTwo": 256,  # both elevation models gave a grade
+    "slopeOne": 512,  # one elevation model gave a grade
+    "slopeDisagree": 1024,  # the two models differ by more than the tolerance
+}
+RAMP_WORDS = {
+    1: "curb ramp on file",
+    2: "no curb ramp on file",
+    3: "curb mapped as raised",
+    4: "curb ramp failed the ADA check",
+}
 DEM_TOLERANCE = 3.0  # percentage points: two elevation models further apart than this disagree
 STEEP_INCLINE = 9.0  # percent assumed for incline=steep with no number (above the 8.33% ramp limit)
 NARROW_M, TIGHT_M = 0.9, 1.2
@@ -182,6 +203,40 @@ def _crossing_signals(e: dict, city_audible: bool | None, sg: dict | None) -> No
         e["vibration"] = "yes"
 
 
+def ramp_level(e: dict) -> int:
+    """What we know about the curb ramps at a crossing's kerb ends: 0 not assessed, 1 on file, 2 none on file,
+    3 a raised curb, 4 a ramp that failed the ADA check (the worst end counts)."""
+    states = e.get("kerb_ends") or []
+    if "noncompliant" in states:
+        return 4
+    if "raised" in states:
+        return 3
+    if "unknown" in states:
+        return 2
+    return 1 if states else 0
+
+
+def edge_why(e: dict) -> int:
+    """The WHY bits of one edge (see WHY)."""
+    w = 0
+    level = ramp_level(e) if is_crossing(e) else 0
+    w |= {1: WHY["rampOnFile"], 2: WHY["rampNone"], 3: WHY["rampRaised"], 4: WHY["rampFailed"]}.get(level, 0)
+    city = e.get("sidewalk_city")
+    if city in ("both", "one"):
+        w |= WHY["sidewalkCity"]
+    elif city == "none":
+        w |= WHY["sidewalkNoneCity"]
+    if e.get("signals_source") == "city":
+        w |= WHY["signalCity"]
+    if e.get("steps_source") == "city":
+        w |= WHY["stepsCity"]
+    models = e.get("slope_models") or 0
+    w |= WHY["slopeTwo"] if models == 2 else WHY["slopeOne"] if models == 1 else 0
+    if e.get("dem_disagree"):
+        w |= WHY["slopeDisagree"]
+    return w
+
+
 def no_sidewalk_mapped(e: dict) -> bool:
     """A road with no sidewalk mapped beside it: OSM has none (or only marks it as separate) and the city's
     sidewalk polygons, where we have them, do not run beside it either."""
@@ -270,6 +325,7 @@ def network(region: str):
         # slope from the elevation model; where it is missing (bridges, no tiles) use the OSM incline tag
         dem = None if pd.isna(e["grade"]) else float(e["grade"])
         grade, e["dem_disagree"] = merge_grades(dem, e.get("grade2"))
+        e["slope_models"] = (dem is not None) + (_clean(e.get("grade2")) is not None)
         e["grade"] = parse_incline(e.get("incline")) if grade is None else grade
         for k in ("wheelchair", "smoothness", "width", "island", "incline"):
             e[k] = _clean(e.get(k))
@@ -402,7 +458,10 @@ def _legs(g, nodes_xy: dict, path: list[int], notes: dict | None = None) -> list
         if no_sidewalk_mapped(e):
             leg["road_m"] = leg.get("road_m", 0.0) + e["length_m"]
         if name == "the crosswalk":
-            c = leg.setdefault("cross", {"signals": False, "audible": False, "tactile": False, "kind": None})
+            c = leg.setdefault(
+                "cross", {"signals": False, "audible": False, "tactile": False, "kind": None, "ramp": 0}
+            )
+            c["ramp"] = max(c["ramp"], ramp_level(e))
             c["signals"] |= e.get("signals") is True or (e.get("crossing") or "") == "traffic_signals"
             c["audible"] |= _yes(e.get("sound")) or _yes(e.get("vibration"))
             c["tactile"] |= e.get("tactile") is True
@@ -423,6 +482,7 @@ def _legs(g, nodes_xy: dict, path: list[int], notes: dict | None = None) -> list
                 for k in ("signals", "audible", "tactile"):
                     c[k] |= leg["cross"][k]
                 c["kind"] = c["kind"] or leg["cross"]["kind"]
+                c["ramp"] = max(c["ramp"], leg["cross"]["ramp"])
             out[-1]["length_m"] += leg["length_m"]
             out[-1]["end_bearing"] = leg["end_bearing"]
             out[-1].setdefault("notes", []).extend(
@@ -443,6 +503,8 @@ def _feet(m: float) -> str:
 def _crossing_words(c: dict) -> tuple[str, str]:
     """(what to do, details) for a crossing, e.g. ("Cross at the traffic signal", "audible signal")."""
     extra = "; tactile paving at the curb" if c.get("tactile") else ""
+    if c.get("ramp"):
+        extra = f"; {RAMP_WORDS[c['ramp']]}" + extra
     if c.get("signals"):
         sig = "audible signal" if c.get("audible") else "no audible signal mapped"
         return "Cross at the traffic signal", sig + extra
@@ -515,6 +577,48 @@ def _crossing_counts(es: list[dict]) -> dict:
     return out
 
 
+def _confidence(es: list[dict]) -> dict:
+    """How well the data backs a route: curb ramps per street crossed, and how much of the route has a slope
+    from one or two elevation models (shares of its length, whole percent)."""
+    ramps = {"assessed": 0, "on_file": 0, "none": 0, "raised": 0, "failed": 0}
+    group, prev = 0, False
+    for e in es + [None]:
+        cur = e is not None and is_crossing(e)
+        if prev and not cur:  # a crossing just ended: count it once, by its worst kerb end
+            if group:
+                ramps["assessed"] += 1
+                ramps[{1: "on_file", 2: "none", 3: "raised", 4: "failed"}[group]] += 1
+            group = 0
+        if cur:
+            group = max(group, ramp_level(e))
+        prev = cur
+    total = sum(e["length_m"] for e in es)
+    two = sum(e["length_m"] for e in es if e.get("slope_models") == 2)
+    one = sum(e["length_m"] for e in es if e.get("slope_models") == 1)
+    pct = (lambda m: round(100 * m / total)) if total else (lambda m: 0)
+    return {"ramps": ramps, "slope_two_pct": pct(two), "slope_known_pct": pct(two + one)}
+
+
+def confidence_sentence(conf: dict, crossings: int, reports: int) -> str:
+    """One plain sentence for the panel: what the data does and does not back up. Never says 'safe'."""
+    parts = []
+    r = conf["ramps"]
+    if r["assessed"]:
+        n = r["assessed"]
+        parts.append(f"Curb ramp on file at {r['on_file']} of {n} street crossing{'s' if n > 1 else ''}.")
+    elif crossings:
+        parts.append("Curb ramps are not in the data for this area.")
+    if conf["slope_two_pct"]:
+        parts.append(f"Slope checked with two elevation models for {conf['slope_two_pct']}% of the route.")
+    elif conf["slope_known_pct"]:
+        parts.append("Slope from one elevation model.")
+    else:
+        parts.append("Slope not known for this route.")
+    if reports:
+        parts.append(f"Open City report on {reports} stretch{'es' if reports > 1 else ''} of the route.")
+    return " ".join(parts)
+
+
 def crossing_sentence(c: dict) -> str:
     if not c or not c["total"]:
         return "No street crossings."
@@ -568,6 +672,7 @@ def route(
     short = nx.shortest_path(g, a, b, weight="length_m")
     xy = dict(zip(nodes.node_id, zip(nodes.lon, nodes.lat, strict=True), strict=True))
     legs = _legs(g, xy, easy, hazards["note"] if hazards else None)
+    conf = _confidence([g[a][b] for a, b in zip(easy, easy[1:], strict=False)])
     s_easy, s_short = _summary(g, easy), _summary(g, short)
     extra = s_easy["length_m"] - s_short["length_m"]
     why = []
@@ -590,6 +695,8 @@ def route(
         "profile": profile,
         "road_without_sidewalk_feet": round(s_easy["road_without_sidewalk_m"] * FT),
         "directions": _describe(legs),
+        "confidence": conf,
+        "confidence_text": "",
         "compared_with_shortest": compare,
         "shortest": {
             "length_feet": round(s_short["length_m"] * FT),
@@ -607,4 +714,7 @@ def route(
         ]
         if seen:
             out["hazards"] = list(dict.fromkeys(seen))
+    out["confidence_text"] = confidence_sentence(
+        conf, s_easy["crossings"]["total"], len(out.get("hazards", []))
+    )
     return out

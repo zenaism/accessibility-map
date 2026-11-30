@@ -1,6 +1,6 @@
 # Routing with city data: implementation plan
 
-**Status:** phases 0 to 8 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
+**Status:** phases 0 to 9 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
 **Goal:** make the walking router use everything we already collect that affects a wheelchair or blind traveller's route, not only OpenStreetMap (OSM) tags and one elevation model. Cost stays $0 and nothing is checked by hand (trust is scored automatically, see [system_overview.md](system_overview.md) section 4).
 
 How routing works today: [routing_usage.md](routing_usage.md). Code: `src/atlas/routing.py` (rules), `export_routing.py` (graph file), `web/routing.js` (search), `web/directions.js` (wording), `web/map/nav.js` (live navigation).
@@ -590,6 +590,36 @@ Left out on purpose:
 - **A start-place note.** The route already starts at the door when a place is chosen as the start; saying so there adds little.
 - **A place tagged `wheelchair=no`.** Its entrance text already says "no accessible entrance is mapped. Call ahead."; the route is still given, with that note.
 
+## Phase 9 results (showing the evidence, scoring it automatically)
+
+Three things, all built:
+
+**1. The graph file says why (version 2).** Each edge gets a `why` column next to `flags` (the flag field is full): a bit field with 11 bits (`routing.WHY`): curb ramp on file / none on file / raised curb / failed the ADA check (crossings), city sidewalk beside the road / none beside it, signalised by a city point, stairs from a city line, slope from two models / one model, models disagree. `routing.js` rejects a file with a version it does not know (a clear message instead of wrong routes) and reads version 1 files (no `why`) as before. 214,907 of Cincinnati's 216,144 edges carry at least one bit.
+
+**2. Each crossing step and each route says what the data backs.** A crossing step now ends with the ramp status, for example "Cross at the marked crosswalk, 50 feet (no signal; curb ramp on file; tactile paving at the curb)" or "...; no curb ramp on file". Regions with no ramp inventory (Oxford) say nothing there. Under the route summary the panel shows one line from `routing._confidence`, written the same way in `directions.js`:
+
+- Cincinnati: "Curb ramp on file at 6 of 6 street crossings. Slope checked with two elevation models for 100% of the route."
+- Oxford: "Curb ramps are not in the data for this area. Slope from one elevation model."
+- With a 311 overlay, a third sentence: "Open City report on 1 stretch of the route."
+
+It counts each street crossed once, by its worst kerb end, and weighs slope by length. It never says "safe" or "accessible"; the existing "Suggested from map data, not checked on site" stays. The line is also in the copied text and the spoken read-through, and hidden in the phone's collapsed summary like the other secondary lines.
+
+On the 352 Cincinnati test routes (4,233 crossings): a curb ramp is on file at **91.0%** of crossings and missing at 9.0%; only **46%** of routes have a ramp on file at every crossing; slope rests on two models for 97.1% of a route on average, and 21 routes are under 90%.
+
+**3. Agreement with no human check.** Phases 2 to 7 each compared OSM with a city inventory. `fusion.PAIRS` now has a Cincinnati entry that reads those numbers, so `python -m atlas.cli agree --region cincinnati` writes `data/cards/agreement_cincinnati.json` and `fusion.corroboration_for` feeds it to the trust engine as OSM's `agreement` component (the one `config/trust.yaml` called "not measurable until the fusion step exists"):
+
+| Comparison | Agrees |
+|---|---|
+| OSM `kerb=lowered/flush` at a crossing end has a city ramp within 5 m | 568 of 633 (89.7%) |
+| OSM signalised crossing has a city signal point within 15 m | 3,055 of 3,603 (84.8%) |
+| OSM `sidewalk=both/yes` road has a city sidewalk beside it | 3,942 of 4,340 (90.8%) |
+| (reported, not counted) OSM `sidewalk=no` with a city sidewalk beside it | 330 of 1,277 (25.8%) |
+| (not an OSM claim) 3DEP against the county LiDAR, within 3 points | 98.5% |
+
+The mean of the first three, 0.884, becomes OSM's agreement score the next time `python -m atlas.cli cards` runs; I did not run it here because it rewrites every data card. Absence in the city layer is never counted against OSM (the rule in `fusion.py`), which is why the city-stairs comparison is left out: that layer is a small partial list.
+
+Not done from the plan: the confidence line says nothing about the signal and stairs evidence (the bits are in the file, the wording is a later choice), and the first draft's "Ramps confirmed at 7 of 9 crossings; sidewalks confirmed for 85% of the road" was cut to ramps and slope because the sidewalk figure repeats the existing "no sidewalk mapped here" cautions.
+
 ## Progress and to-do
 
 | Phase | Status | Notes |
@@ -604,6 +634,6 @@ Left out on purpose:
 | 6 311 hazards | Done 2026-11-29 | `routing_hazards.py`, overlay in `routing.js` and `directions.js`, weekly refresh in `scripts/refresh.sh`; results above. Audible-signal repair rule not added (none open) |
 | 7 Second DEM | Done 2026-11-30 | `dem_cagis.py`, `merge_grades`, `dem_agreement.json`; results above. The `slope_cagis` source stays uncollected (it would take 5 hours of point queries) |
 | 8 Destination end | Done 2026-11-30 | `panel.js` `doorNote`; most of the plan already existed in the map build; results above |
-| 9 Evidence and agreement | To do | |
+| 9 Evidence and agreement | Done 2026-11-30 | graph version 2 (`why`), ramp words per crossing, confidence line, `fusion.PAIRS` for Cincinnati; results above |
 | 10 Tests | To do | starts with phase 0 |
 | 11 More cities | Later | DC first |

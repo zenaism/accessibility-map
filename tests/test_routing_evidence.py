@@ -396,3 +396,87 @@ def test_city_steps_and_barriers_change_the_price():
     assert routing.penalty(e) == float("inf")
     assert routing.penalty({**e, "steps": False, "barrier_factor": 3.0}) == 3.0
     assert ev.weaken(6.0, 0.5) == 3.5
+
+
+# ----------------------------------------------------------------- agreement for the trust score (phase 9)
+
+import json as _json  # noqa: E402
+
+from atlas import fusion  # noqa: E402
+
+
+def _meta(tmp_path, monkeypatch, **files):
+    d = tmp_path / "r"
+    d.mkdir(exist_ok=True)
+    monkeypatch.setattr(ev, "PROCESSED", tmp_path)
+    for name, content in files.items():
+        (d / f"{name}.json").write_text(_json.dumps(content))
+
+
+def test_agreement_shares_come_from_the_numbers_measured_at_build_time(tmp_path, monkeypatch):
+    _meta(
+        tmp_path,
+        monkeypatch,
+        walk_evidence={
+            "source": "ramps",
+            "radius_m": 5,
+            "osm_lowered_ends": 200,
+            "osm_lowered_with_city_ramp": 180,
+        },
+        walk_signals={
+            "source": "sig",
+            "radius_m": 15,
+            "osm_signalled_crossings": 50,
+            "osm_signalled_with_city_signal": 40,
+        },
+        walk_sidewalks={
+            "source": "sw",
+            "osm_sidewalk_yes_edges": 100,
+            "osm_sidewalk_yes_backed_by_city": 91,
+            "osm_sidewalk_no_edges": 40,
+            "osm_sidewalk_no_but_city_has_one": 10,
+        },
+    )
+    assert ev.agreement_ramps("r")["osm_corroboration"] == 0.9
+    assert ev.agreement_signals("r")["osm_corroboration"] == 0.8
+    s = ev.agreement_sidewalks("r")
+    assert (
+        s["osm_corroboration"] == 0.91 and s["osm_no_sidewalk_but_city_has_one"] == 10
+    )  # reported, not penalised
+
+
+def test_agreement_is_empty_when_a_layer_was_not_built(tmp_path, monkeypatch):
+    _meta(tmp_path, monkeypatch)
+    assert ev.agreement_ramps("r") == {} and ev.agreement_signals("r") == {}
+    assert ev.agreement_sidewalks("r") == {} and ev.agreement_elevation("r") == {}
+
+
+def test_a_layer_with_nothing_to_compare_gives_no_share(tmp_path, monkeypatch):
+    _meta(
+        tmp_path,
+        monkeypatch,
+        walk_evidence={
+            "source": "ramps",
+            "radius_m": 5,
+            "osm_lowered_ends": 0,
+            "osm_lowered_with_city_ramp": 0,
+        },
+    )
+    assert ev.agreement_ramps("r")["osm_corroboration"] is None
+
+
+def test_the_trust_engine_averages_the_routing_shares_for_osm(tmp_path, monkeypatch):
+    out = {
+        k: {"osm_corroboration": v} for k, v in {"curb_ramps": 0.9, "signals": 0.8, "sidewalks": 0.91}.items()
+    }
+    out["elevation"] = {"within_tolerance": 0.985}  # not an OSM claim: left out of the average
+    (tmp_path / "agreement_x.json").write_text(_json.dumps(out))
+    monkeypatch.setattr(fusion, "CARDS", tmp_path)
+    assert fusion.corroboration_for("x", "osm") == pytest.approx(0.87, abs=0.001)
+    assert (
+        fusion.corroboration_for("x", "cagis_curb_ramps") is None
+    )  # only the crowd source is judged this way
+
+
+def test_cincinnati_is_registered_for_the_agree_command():
+    assert set(fusion.PAIRS["cincinnati"]) == {"curb_ramps", "signals", "sidewalks", "elevation"}

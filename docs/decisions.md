@@ -19,6 +19,13 @@ Status is one of: accepted, proposed (not yet approved), superseded.
 
 ---
 
+### D-124: A route says what its data backs, in one plain line, and never says safe (2026-11-30, accepted)
+**Decision:** every route shows one sentence on what the data supports (curb ramps on file at N of M crossings, share of the route with slope from two elevation models, open City reports), each crossing step says "curb ramp on file" or "no curb ramp on file" where a ramp inventory exists, and OSM's agreement with the city inventories is measured automatically and fed to the trust score. The graph file is version 2 and an older page refuses a newer file instead of guessing.
+**Why:** a route that quietly leans on a gap in the data looks the same as one backed by an inventory. Ramps on file at 91.0% of crossings and at every crossing on only 46% of routes is the honest picture. The sentence states a fact about the data ("on file"), not a verdict about the street, so it cannot be read as "this crossing is safe". The agreement figures were already measured while building each layer; reusing them gives the trust engine its missing component with no manual checking.
+**Alternatives:** a score or colour per route (hides which part is weak, invites reading it as safety); wording only on the map, not in the steps (the steps are what is read aloud); extra flag bits (the flag field is full, `why` is cheap); hand-labelled reference data for trust (the owner asked for none).
+**Costs / revisit if:** a crossing with no kerb end (an island crossing's middle piece) shows no ramp words; the sentence grows with each layer we add, so keep it to three facts; the agreement shares measure OSM against the city and say nothing about the city being right. Revisit when a second city has a ramp inventory.
+**Basis:** owner request (the router must say how it uses the data and where it does not know), measured on real routes.
+
 ### D-123: Name the entrance a route ends at; never treat an untagged entrance as accessible (2026-11-30, accepted)
 **Decision:** when a route to a place ends at its mapped accessible entrance, the panel says so under the steps and in the spoken last line, using the entrance sentences the map build already wrote ("A wheelchair-accessible main entrance is mapped on the north side, automatic door."). An entrance with no `wheelchair` tag is never assumed accessible, whatever its door type.
 **Why:** the route used to end at the door without saying so, so the person had to find it themselves on arrival. The data to say it was already in the place record. A door that opens automatically or has no step in front of it is not the same as a door with no steps up to it, and a wrong "accessible" is worse than "not known".

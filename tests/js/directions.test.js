@@ -21,6 +21,8 @@ for (const pair of golden.pairs) {
       const w = want.result;
       assert.equal(got.error, undefined);
       assert.deepEqual(got.directions, w.directions);
+      assert.deepEqual(got.confidence, w.confidence);
+      assert.equal(got.confidence_text, w.confidence_text);
       assert.equal(got.length_feet, w.length_feet);
       assert.equal(got.compared_with_shortest, w.compared_with_shortest);
       assert.equal(got.crossings_text, w.crossings_text);

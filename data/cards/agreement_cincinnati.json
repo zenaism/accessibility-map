@@ -1,0 +1,39 @@
+{
+  "curb_ramps": {
+    "inventory": "cagis_curb_ramps",
+    "radius_m": 5,
+    "osm_lowered_kerb_ends": 633,
+    "osm_corroborated_by_inventory": 568,
+    "osm_corroboration": 0.897
+  },
+  "signals": {
+    "inventory": "cagis_traffic_signals",
+    "radius_m": 15,
+    "osm_signalled_crossings": 3603,
+    "osm_corroborated_by_inventory": 3055,
+    "osm_corroboration": 0.848
+  },
+  "sidewalks": {
+    "inventory": "cagis_sidewalks",
+    "osm_sidewalk_yes_edges": 4340,
+    "osm_corroborated_by_inventory": 3942,
+    "osm_corroboration": 0.908,
+    "osm_no_sidewalk_edges": 1277,
+    "osm_no_sidewalk_but_city_has_one": 330
+  },
+  "elevation": {
+    "built": "2026-11-30T14:30:05+00:00",
+    "region": "cincinnati",
+    "edges": 216680,
+    "with_both": 214655,
+    "median_abs_diff_points": 0.2,
+    "p90_abs_diff_points": 0.8,
+    "mean_diff_points": -0.028,
+    "within_tolerance": 0.985,
+    "tolerance_points": 3.0,
+    "different_ada_band": 0.0325,
+    "second_steeper_by_more_than_tolerance": 1490,
+    "first_steeper_by_more_than_tolerance": 1725,
+    "correlation": 0.9383
+  }
+}

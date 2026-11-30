@@ -22,6 +22,7 @@ for (const c of golden.cases) {
       const got = D.route(G, c.from[0], c.from[1], c.to[0], c.to[1], profile);
       assert.deepEqual(got.directions, want.directions);
       assert.equal(got.length_feet, want.length_feet);
+      assert.equal(got.confidence_text, want.confidence_text);
       assert.deepEqual(got.hazards || [], want.hazards);
     });
   }

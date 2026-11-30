@@ -446,6 +446,19 @@ def test_state_unavailable_and_mixed_cities(browser, cdn, site):
     p.context.close()
 
 
+def test_the_route_says_how_well_the_data_backs_it(page):
+    # Oxford has one elevation model and no curb-ramp inventory. This short route crosses no street, so the line
+    # says only what the slope rests on; it never vouches for the route
+    page.evaluate(
+        "pid => AtlasRouting.open({toPlaceId: pid, fromLatLng: [39.5079, -84.7368]})",
+        PLACES["Hall Auditorium"],
+    )
+    wait_state(page, "route")
+    said = page.inner_text("#dp-confidence")
+    assert said == "Slope from one elevation model."
+    assert "safe" not in said.lower() and "accessible" not in said.lower()
+
+
 def test_state_end_without_mapped_door_shows_the_note(page):
     # Hall Auditorium has an accessible entrance mapped: the note names it. A place whose saved route ends at
     # the building point ("no accessible door is mapped") shows the note under the steps.
@@ -457,7 +470,9 @@ def test_state_end_without_mapped_door_shows_the_note(page):
     assert page.is_visible("#dp-doornote")
     said = page.inner_text("#dp-doornote")
     assert "ends at the accessible entrance" in said and "wheelchair-accessible main entrance" in said
-    assert "bus stop" not in said and "The venue says" not in said  # only the entrance, not the rest of the text
+    assert (
+        "bus stop" not in said and "The venue says" not in said
+    )  # only the entrance, not the rest of the text
     no_door = next(
         f["properties"]
         for f in _page_data("oxford")[0]["oxford"]["features"]

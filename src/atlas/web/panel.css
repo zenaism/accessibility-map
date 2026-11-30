@@ -53,6 +53,7 @@
  .dp-facts svg{flex:none;margin-top:2px}
  .dp-facts .ok{color:#166534;font-weight:600} .dp-facts .warn{color:#92400e}
  .dp-compare{margin:4px 0;font-weight:550}
+ .dp-confidence{margin:4px 0;color:#374151;font-size:15px}
  .dp-note{margin:4px 0 8px;color:#374151;font-size:15px} .dp-est{display:block;color:#4b5563;font-size:14px}
  .dp-sheetbtns{display:none}
  .dp-stepnav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:12px 0 6px;flex-wrap:wrap}
@@ -109,7 +110,7 @@
    .dp-ft{margin:0 0 2px;font-size:12.5px;color:#6b7280} .dp-prof{color:#6b7280;font-weight:500}
    .dp-facts{margin:4px 0 6px;gap:3px;font-size:13.5px} .dp-facts li:nth-child(n+2){color:#6b7280}
    .dp-facts svg{width:15px!important;height:15px!important;margin-top:3px}
-   .dp-compare,.dp-note{font-size:12px;color:#6b7280;margin:2px 0}
+   .dp-compare,.dp-confidence,.dp-note{font-size:12px;color:#6b7280;margin:2px 0}
    .dp-est{font-size:12px}
    .dirp[data-state=route] .dp-sheetbtns{gap:6px;margin:6px 0 2px}
    .dp-step{min-height:44px;padding:8px 6px!important;font-size:14px}
@@ -130,7 +131,7 @@
    .dirp[data-state=route] .dp-sheetbtns #dp-change{flex:1 1 30%}
    .dirp[data-state=route] .dp-sheetbtns #dp-expand{display:none}
    .dirp[data-state=route][data-height=steps] .dp-sheetbtns #dp-expand,.dirp[data-state=route][data-height=full] .dp-sheetbtns #dp-expand{display:inline-flex;flex:1 1 100%}
-   .dirp[data-state=route][data-height=summary] .dp-stepsbox,.dirp[data-state=route][data-height=summary] .dp-compare,.dirp[data-state=route][data-height=summary] .dp-note{display:none}
+   .dirp[data-state=route][data-height=summary] .dp-stepsbox,.dirp[data-state=route][data-height=summary] .dp-compare,.dirp[data-state=route][data-height=summary] .dp-confidence,.dirp[data-state=route][data-height=summary] .dp-note{display:none}
    .dirp[data-state=route][data-height=steps] .dp-scroll{max-height:56dvh}
    .dirp[data-state=route][data-height=full] .dp-scroll{max-height:calc(92dvh - 70px)}
    .dirp[data-state=route][data-height=summary] .dp-facts li:nth-child(n+3){display:none}

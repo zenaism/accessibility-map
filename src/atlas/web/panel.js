@@ -78,6 +78,7 @@ const RouteUtil = (function () {
       'No stairs.',
       r.crossings_text,
       r.compared_with_shortest,
+      r.confidence_text || '',
       '',
       ...r.directions.map((d, i) => `${i + 1}. ${d}`),
       `${r.directions.length + 1}. Arrive at ${m.toName}.`,
@@ -364,6 +365,7 @@ self.onmessage = async (e) => {
     <p class="dp-ft" id="dp-fromto"></p>
     <ul class="dp-facts" id="dp-facts"></ul>
     <p class="dp-compare" id="dp-compare"></p>
+    <p class="dp-confidence" id="dp-confidence"></p>
     <p class="dp-note" id="dp-note"></p>
     <div class="dp-sheetbtns" id="dp-sheetbtns">
       <button type="button" class="primary" id="dp-toggle-steps" aria-expanded="true">${svg('up')}<span>Steps</span></button>
@@ -880,6 +882,7 @@ self.onmessage = async (e) => {
     if (r.raised_kerbs) facts.push(`<li class="warn">${svg('warn')}<span><strong>Caution:</strong> ${r.raised_kerbs} raised curb${r.raised_kerbs > 1 ? 's' : ''} mapped on the way</span></li>`);
     el('dp-facts').innerHTML = facts.join('');
     el('dp-compare').textContent = r.compared_with_shortest;
+    el('dp-confidence').textContent = r.confidence_text || '';
     el('dp-note').innerHTML = `${esc(NOT_CHECKED)} <span class="dp-est">Time is an estimate at ${U.PACE_MPH} mph.</span>`;
     el('dp-steps').innerHTML =
       r.stepList
@@ -1007,7 +1010,7 @@ self.onmessage = async (e) => {
     setSpeakUi();
     const toName = nameOf(S.to);
     const lines = [
-      { t: `Route from ${nameOf(S.from)} to ${toName}. About ${U.timeText(r.length_feet)}, ${r.length_feet} feet. No stairs. ${r.crossings_text} ${r.compared_with_shortest}` },
+      { t: `Route from ${nameOf(S.from)} to ${toName}. About ${U.timeText(r.length_feet)}, ${r.length_feet} feet. No stairs. ${r.crossings_text} ${r.compared_with_shortest} ${r.confidence_text || ''}` },
       ...r.stepList.map((st, i) => ({ t: `Step ${i + 1}. ${st.text}`, step: i })),
       { t: `You have arrived at ${toName}. ${doorNote()} ${NOT_CHECKED}`, last: true },
     ];

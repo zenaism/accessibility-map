@@ -252,6 +252,19 @@ def sidewalk_evidence(region: str, cfg: dict, edges: pd.DataFrame, nodes: pd.Dat
     return pd.concat([out, pd.DataFrame(rows)], ignore_index=True)
 
 
+def _sidewalk_agreement(edges: pd.DataFrame, road: pd.DataFrame) -> dict:
+    """OSM's own sidewalk tags against the city polygons, for the trust score (see agreement_sidewalks)."""
+    tag = edges.sidewalk.reindex(road.edge_row).fillna("").str.lower().values
+    backed = road.sw_city.isin(["both", "one"]).values
+    yes, no = (tag == "both") | (tag == "yes"), (tag == "no") | (tag == "none")
+    return {
+        "osm_sidewalk_yes_edges": int(yes.sum()),
+        "osm_sidewalk_yes_backed_by_city": int((yes & backed).sum()),
+        "osm_sidewalk_no_edges": int(no.sum()),
+        "osm_sidewalk_no_but_city_has_one": int((no & backed).sum()),
+    }
+
+
 def build_sidewalks(region: str, out_dir: Path | None = None) -> dict | None:
     out = out_dir or PROCESSED / region
     meta_path, data_path = out / "walk_sidewalks.json", out / "walk_sidewalks.parquet"
@@ -276,6 +289,7 @@ def build_sidewalks(region: str, out_dir: Path | None = None) -> dict | None:
         "edges_in_file": len(edges),
         "road_edges": len(road),
         "states": road.sw_city.value_counts().to_dict(),
+        **_sidewalk_agreement(edges, road),
         "narrow_tagged_footways": len(narrow),
         "narrow_but_city_wide": int((narrow.city_width_m >= cfg["wide_city_width_m"]).sum()),
         "settings": {k: cfg[k] for k in ("side_offset_m", "radius_m", "step_m", "min_cover", "hole_m")},
@@ -355,6 +369,11 @@ def build_signals(region: str, out_dir: Path | None = None) -> dict | None:
     ev = signal_evidence(region, cfg, edges, nodes)
     ev.to_parquet(data_path, index=False)
     kinds = edges.crossing.reindex(ev.edge_row).fillna("none").value_counts().to_dict()
+    is_crossing_edge = (edges.footway == "crossing") | (edges.highway == "crossing")
+    osm_signalled = (
+        edges.signals.eq(True) | edges.crossing.isin(["traffic_signals", "pedestrian_signals", "controlled"])
+    ) & is_crossing_edge
+    osm_signalled = osm_signalled[osm_signalled]
     info = {
         "built": now(),
         "source": cfg["source"],
@@ -363,6 +382,8 @@ def build_signals(region: str, out_dir: Path | None = None) -> dict | None:
         "crossing_edges": int(((edges.footway == "crossing") | (edges.highway == "crossing")).sum()),
         "with_city_signal": len(ev),
         "audible": int(ev.audible.sum()),
+        "osm_signalled_crossings": int(osm_signalled.sum()),
+        "osm_signalled_with_city_signal": int(osm_signalled[osm_signalled.index.isin(ev.edge_row)].sum()),
         "osm_kind_of_those": kinds,
         "radius_m": cfg["radius_m"],
     }
@@ -600,6 +621,67 @@ def build_dem_agreement(region: str, out_dir: Path | None = None) -> dict | None
     path.write_text(json.dumps(info, indent=1))
     log.info("[%s] elevation models: %s", region, info)
     return info
+
+
+# --------------------------------------------------------------- agreement for the trust score (fusion.PAIRS)
+
+
+def _meta(region: str, name: str) -> dict | None:
+    p = PROCESSED / region / name
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+def _share(hit: int, n: int) -> float | None:
+    return round(hit / n, 3) if n else None
+
+
+def agreement_ramps(region: str) -> dict:
+    """OSM kerb=lowered or flush at a crossing end, against the city's curb-ramp inventory."""
+    m = _meta(region, "walk_evidence.json")
+    if not m:
+        return {}
+    return {
+        "inventory": m["source"],
+        "radius_m": m["radius_m"],
+        "osm_lowered_kerb_ends": m["osm_lowered_ends"],
+        "osm_corroborated_by_inventory": m["osm_lowered_with_city_ramp"],
+        "osm_corroboration": _share(m["osm_lowered_with_city_ramp"], m["osm_lowered_ends"]),
+    }
+
+
+def agreement_signals(region: str) -> dict:
+    """OSM crossings tagged as signalised, against the city's signal points."""
+    m = _meta(region, "walk_signals.json")
+    if not m or "osm_signalled_crossings" not in m:
+        return {}
+    return {
+        "inventory": m["source"],
+        "radius_m": m["radius_m"],
+        "osm_signalled_crossings": m["osm_signalled_crossings"],
+        "osm_corroborated_by_inventory": m["osm_signalled_with_city_signal"],
+        "osm_corroboration": _share(m["osm_signalled_with_city_signal"], m["osm_signalled_crossings"]),
+    }
+
+
+def agreement_sidewalks(region: str) -> dict:
+    """OSM roads tagged sidewalk=both or yes, against the city's sidewalk polygons. A road tagged sidewalk=no
+    with a city sidewalk beside it is reported but not counted as OSM being wrong (the tag may be stale)."""
+    m = _meta(region, "walk_sidewalks.json")
+    if not m or "osm_sidewalk_yes_edges" not in m:
+        return {}
+    return {
+        "inventory": m["source"],
+        "osm_sidewalk_yes_edges": m["osm_sidewalk_yes_edges"],
+        "osm_corroborated_by_inventory": m["osm_sidewalk_yes_backed_by_city"],
+        "osm_corroboration": _share(m["osm_sidewalk_yes_backed_by_city"], m["osm_sidewalk_yes_edges"]),
+        "osm_no_sidewalk_edges": m["osm_sidewalk_no_edges"],
+        "osm_no_sidewalk_but_city_has_one": m["osm_sidewalk_no_but_city_has_one"],
+    }
+
+
+def agreement_elevation(region: str) -> dict:
+    """USGS 3DEP against the county LiDAR (not an OSM claim, so it carries no osm_corroboration)."""
+    return _meta(region, "dem_agreement.json") or {}
 
 
 def main() -> None:
