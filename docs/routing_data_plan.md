@@ -1,6 +1,6 @@
 # Routing with city data: implementation plan
 
-**Status:** phases 0 to 9 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
+**Status:** phases 0 to 10 built, 11 partly (blocked on the Overpass 406) (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
 **Goal:** make the walking router use everything we already collect that affects a wheelchair or blind traveller's route, not only OpenStreetMap (OSM) tags and one elevation model. Cost stays $0 and nothing is checked by hand (trust is scored automatically, see [system_overview.md](system_overview.md) section 4).
 
 How routing works today: [routing_usage.md](routing_usage.md). Code: `src/atlas/routing.py` (rules), `export_routing.py` (graph file), `web/routing.js` (search), `web/directions.js` (wording), `web/map/nav.js` (live navigation).
@@ -620,6 +620,27 @@ The mean of the first three, 0.884, becomes OSM's agreement score the next time 
 
 Not done from the plan: the confidence line says nothing about the signal and stairs evidence (the bits are in the file, the wording is a later choice), and the first draft's "Ramps confirmed at 7 of 9 crossings; sidewalks confirmed for 85% of the road" was cut to ramps and slope because the sidewalk figure repeats the existing "no sidewalk mapped here" cautions.
 
+## Phase 11 status (more cities, DC first): partly done, blocked on one thing
+
+**Done**
+- DC's 3DEP elevation tiles are downloaded (9 tiles, 2.6 GB, in `data/dem/`, git-ignored; `data/dem/dc_tiles.csv` lists them).
+- `config/sources.yaml`: `osm_walk_network` now lists `dc`.
+- `scripts/routing_regression.py` works for a city with no map places yet: it picks pairs from random points of the walking network instead.
+- **A bug found by reading the real DC data before running on it.** The ramp inventory's `CONDITION` has five values: Non-Compliant 15,986 (46%), Good 10,936, **Missing 3,858**, Fair 3,617 and blank 175 (all inspected in 2016). The first version of the code treated everything that was not "Non-Compliant" as a good ramp, so a corner where the city found no ramp at all would have been routed as fine. Each value is now mapped explicitly in `config/routing_evidence.yaml` (`condition_values`; an unlisted value gives no condition), and "Missing" is a new state: price x4 (`factors.missing`), ramp level 5, the step says "City inventory: no curb ramp here", and the graph's `why` bits and the confidence counts carry it (`rampMissing`). Cincinnati has no condition field, so nothing there changes.
+- DC pushbuttons: 961 are "Type C ... Vibro-tactile" (counted as vibrating), 505 are older non-compliant types (counted as a signal, not as audible), 6,247 are plain buttons (a signal, not audible).
+
+**Blocked: the OpenStreetMap download for DC.** `overpass-api.de` answers `406 Not Acceptable` to every request that carries this project's User-Agent, even a one-line test query. The User-Agent points at `about-crawler.html`; the same query with the User-Agent pointing at the site root was accepted in one test, and a retry then timed out, so the word "crawler" is the likely trigger but is not proven. This also affects every other OSM source (`osm`, destinations, entrances, the weekly refresh), not only DC. I did not change how our requests identify themselves: that is a decision for the project owner. Options:
+1. Rename the about page (and its links) to a name without "crawler", so the project User-Agent is accepted as it is.
+2. Send a different, still honest User-Agent (project name, site address, institution) for Overpass only.
+3. Use another Overpass server, or a Geofabrik extract of DC read locally (no Overpass at all).
+4. Ask the Overpass operators why the filter rejects it.
+
+**Not measured yet (needs the network above):** DC's walking-network size, how many of its 34,572 ramps land on kerb ends, the share of crossing ends the city calls non-compliant or missing, the effect on routes, and Python/JavaScript parity on DC. Nothing is shown to visitors for DC in any case: DC has no map page (`dc.html`, `dc_atlas.geojson`), so `ROUTING_REGIONS` stays as it is.
+
+**Dayton (190 places) and Baltimore (515 places)** already have map pages. They have only OSM, so they would get routing with the OSM and elevation rules of phases 1 and 7 and none of the city layers. They need the same Overpass download and their elevation tiles (`python -m atlas.cli dem --region dayton`).
+
+**Adding a city, in order:** (1) an `osm_relation` in `config/regions.yaml`; (2) add the region to `osm_walk_network` in `config/sources.yaml`; (3) download its elevation (`atlas dem --region X`); (4) fetch the walking network (`atlas fetch osm_walk_network --region X`); (5) add its inventories to `config/routing_evidence.yaml` (ramps, sidewalks, signals, stairs, barriers) wherever the city publishes them; (6) `python -m atlas.export_routing --region X` and `scripts/routing_regression.py --region X --save`; (7) add it to `ROUTING_REGIONS` once it has a map page, then `scripts/rerender_maps.py`.
+
 ## Progress and to-do
 
 | Phase | Status | Notes |
@@ -636,4 +657,4 @@ Not done from the plan: the confidence line says nothing about the signal and st
 | 8 Destination end | Done 2026-11-30 | `panel.js` `doorNote`; most of the plan already existed in the map build; results above |
 | 9 Evidence and agreement | Done 2026-11-30 | graph version 2 (`why`), ramp words per crossing, confidence line, `fusion.PAIRS` for Cincinnati; results above |
 | 10 Tests | To do | starts with phase 0 |
-| 11 More cities | Later | DC first |
+| 11 More cities | Partly done 2026-11-30, blocked | DC elevation downloaded, ramp "Missing" bug fixed before it ran; the OSM download is refused (406); results above |
