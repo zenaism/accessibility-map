@@ -134,7 +134,7 @@ make test                           # test suite (very slow; not verified, see n
 | Public pages only | no logins, no CAPTCHAs, private network addresses blocked |
 | Personal data | personal-looking emails and phones marked cell or home are replaced before storage; role addresses like `info@` are kept |
 | Raw pages | stay on the researcher's computer, git-ignored, never published |
-| Opt-out | [about-crawler.html](https://zenaism.github.io/accessibility-map/about-crawler.html); site owners can open an issue and be removed |
+| Opt-out | [about-data-collection.html](https://zenaism.github.io/accessibility-map/about-data-collection.html); site owners can open an issue and be removed |
 | Reddit | only through the official API, never by scraping |
 
 Open items, from [`docs/compliance.md`](docs/compliance.md): no named person yet answers site-owner complaints; no role email on the opt-out page; counsel or library review of releasing page-derived data is not done; the 24-month report retention is a proposal; sites crawled before the terms check existed were checked against robots.txt only. This is a developer policy, not legal advice.
