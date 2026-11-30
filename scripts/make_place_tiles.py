@@ -49,7 +49,7 @@ def features(region: str):
         pt = wkb.loads(bytes(w))
         if not poly.contains(pt):
             continue
-        yield_index.append([name, cat or "", addr or "", round(pt.y, 5), round(pt.x, 5)])
+        yield_index.append([name, cat or "", addr or "", round(pt.y, 5), round(pt.x, 5), pid.replace("-", "")[:12]])
         props = {"i": pid, "n": name, "c": cat or ""}
         if addr:
             props["a"] = addr
@@ -75,7 +75,7 @@ def main(region: str) -> None:
     cats = sorted({r[1] for r in yield_index})
     ci = {c: i for i, c in enumerate(cats)}
     idx = OUT / f"{region}_places.json"
-    idx.write_text(json.dumps({"c": cats, "r": [[r[0], ci[r[1]], r[2], r[3], r[4]] for r in yield_index]}, separators=(",", ":"), ensure_ascii=False))
+    idx.write_text(json.dumps({"c": cats, "r": [[r[0], ci[r[1]], r[2], r[3], r[4], r[5]] for r in yield_index]}, separators=(",", ":"), ensure_ascii=False))
     print(f"{region}: search index {idx.relative_to(ROOT)} ({idx.stat().st_size / 1e6:.1f} MB)")
     print(f"{region}: {n:,} places -> {out.relative_to(ROOT)} ({out.stat().st_size / 1e6:.1f} MB)")
 

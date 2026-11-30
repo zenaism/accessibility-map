@@ -151,7 +151,7 @@
   }).addTo(map);
   const trails = L.layerGroup().addTo(map);
   // All places in the city as grey dots (D-128): background context only, not part of the list or the ratings.
-  const places = window.AtlasPlaces ? window.AtlasPlaces(map, CFG.tiles) : null;
+  const places = window.AtlasPlaces ? window.AtlasPlaces(map, CFG.tiles, { open: (d) => openDot(d) }) : null;
   if (places) {
     const btn = $('#places-toggle'), PK = 'atlas.allplaces';
     const apply = (v, say) => {
@@ -373,7 +373,7 @@
   // ------------------------------------------------------------------ search and results
   function results() {
     const t = S.q.trim().toLowerCase();
-    let list = ITEMS.filter((it) => it.p.region === S.region && (!S.type || TYPES.find((x) => x.id === S.type).test(it)) && (!t || t.split(/\s+/).every((w) => it.text.includes(w))));
+    let list = ITEMS.filter((it) => !it.p.dot && it.p.region === S.region && (!S.type || TYPES.find((x) => x.id === S.type).test(it)) && (!t || t.split(/\s+/).every((w) => it.text.includes(w))));
     list = list.filter(passFilters);
     if (S.here) list.forEach((it) => { it.dist = Math.min(...it.pts.map((p) => metres(S.here, p))); });
     const nameCmp = (a, b) => a.p.name.localeCompare(b.p.name, undefined, { sensitivity: 'base', numeric: true });
@@ -439,23 +439,32 @@
   const gmapsHref = (it) => 'https://www.google.com/maps/dir/?api=1&destination=' + it.pts[0][0] + ',' + it.pts[0][1] + '&travelmode=walking';
   // short label on a small button; the full words stay as the accessible name
   const gmapsBtn = (it, kind, wide) => '<a class="btn btn-' + (kind || 'secondary') + (wide ? ' block' : '') + '" target="_blank" rel="noopener" href="' + gmapsHref(it) + '" aria-label="Directions in Google Maps (opens in a new tab)">' + icon('route') + '<span>' + (wide ? 'Directions in Google Maps' : 'Google Maps') + '</span></a>';
-  const saveBtn = (it) => '<button type="button" class="btn btn-secondary" data-save="' + it.i + '" aria-pressed="' + isFav(it) + '">' + icon('save').replace('class="ic"', 'class="ic" ' + (isFav(it) ? 'style="fill:currentColor"' : '')) + '<span>' + (isFav(it) ? 'Saved' : 'Save') + '</span></button>';
+  const saveBtn = (it) => it.p.dot ? '' : '<button type="button" class="btn btn-secondary" data-save="' + it.i + '" aria-pressed="' + isFav(it) + '">' + icon('save').replace('class="ic"', 'class="ic" ' + (isFav(it) ? 'style="fill:currentColor"' : '')) + '<span>' + (isFav(it) ? 'Saved' : 'Save') + '</span></button>';
   // Rate or report from the card: a star or a problem chip opens the one-screen form with the place and your choice already set.
   const PROBS = [['blocked', 'Blocked', 'alert'], ['lift', 'Broken lift', 'door'], ['wrong', 'Wrong info', 'info'], ['other', 'Other', 'plus']];
   const rateBlock = (it) => window.AtlasReport ? '<div class="rateblock" style="display:grid;gap:0">'
     + '<div class="rate-line"><p class="lbl" id="rt-' + it.i + '">How was it?</p>'
     + '<div class="stars" role="group" aria-labelledby="rt-' + it.i + '">' + [1, 2, 3, 4, 5].map((n) => '<button type="button" class="star" data-rate="' + n + '" data-for="' + it.i + '" aria-label="' + n + (n === 1 ? ' star' : ' stars') + '">' + icon('star') + '</button>').join('') + '</div></div>'
     + '<div class="rate-line wrong-line"><p class="lbl">Something wrong?</p><button type="button" class="linkbtn" data-report="' + it.i + '">Report' + icon('right') + '</button></div></div>' : '';
-  function viewDot() {
-    const d = S.dot; $('#hint').hidden = true;
-    show('<div class="place"><h2 class="name" tabindex="-1" id="h-dot">' + esc(d.n) + '</h2><p class="muted">' + esc([places.human(d.c), d.a].filter(Boolean).join(' \u00b7 ')) + '</p>'
-      + '<p>' + icon('info') + ' No accessibility information yet. This does not mean it is inaccessible.</p>'
-      + '<p class="muted">This place comes from Overture Maps, a list of businesses and public places. We have no source for its entrance, restroom or parking.</p></div>');
+  // A place from the city-wide list (grey dots, search) becomes a real place the first time it is opened: the same card, rating form,
+  // report form and route as any other. Its id is "ov-" and the first 12 characters of the Overture id; no access facts yet.
+  const dotNote = (it) => it.p.dot ? '<div class="banner info" role="note">' + icon('info') + '<span><b>No accessibility information yet</b><br>This place is from Overture Maps, a list of businesses and public places. Be the first to rate it or report a problem.</span></div>' : '';
+  function openDot(d) {
+    const id = 'ov-' + d.id;
+    let it = byId.get(id);
+    if (!it) {
+      const region = S.region || (window.atlasRegion && window.atlasRegion()) || Object.keys(DATA)[0];
+      const f = { type: 'Feature', geometry: { type: 'Point', coordinates: [d.lng, d.lat] }, properties: { link_id: id, name: d.n, layer: 'service', access_rating: 'unknown', summary: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), dot: true, region } };
+      addItems(region, { features: [f] });
+      it = byId.get(id);
+    }
+    cluster.addLayer(it.marker);
+    openPlace(it);
   }
   function viewCard(it) {
     $('#hint').hidden = true;
     const k = rating(it);
-    show(linkBannerHtml() + placeNotice(it) + '<div class="place">'
+    show(linkBannerHtml() + placeNotice(it) + dotNote(it) + '<div class="place">'
       + '<div class="phead" style="display:flex;gap:12px;align-items:center"><span class="ratetile ' + k + '">' + icon(k) + '</span><div style="display:grid;gap:6px;min-width:0"><h2 class="name" tabindex="-1" id="h-card">' + esc(it.p.name) + '</h2>' + badge(k) + '</div></div>'
       + '<div class="stat3">' + stat(it, 'Entrance', 'door', /entrance|door/i) + stat(it, 'Restroom', 'toilet', /restroom|toilet/i) + stat(it, 'Parking', 'parking', /parking/i) + '</div>'
       + '<p class="conf">' + icon('clock') + '<span>' + esc(sourceLine(it)) + '</span></p>'
@@ -620,7 +629,7 @@
   function chooseSug(i) {
     const r = sugRows[i]; if (!r) return;
     closeSug();
-    if (r.kind === 'dot') { q.value = r.label; S.q = ''; S.type = null; S.it = null; S.dot = r.d; clearSel(); map.setView([r.d.lat, r.d.lng], Math.max(map.getZoom(), 17), { animate: !REDUCED.matches }); places.markHere(r.d); go('dot'); say(r.d.n + '. No accessibility information yet.'); return; }
+    if (r.kind === 'dot') { q.value = r.label; S.q = ''; S.type = null; openDot(r.d); return; }
     if (r.kind === 'place') { q.value = r.label; S.q = r.label; S.type = null; openPlace(r.it); return; }
     if (r.kind === 'type') { S.type = r.id; S.q = ''; q.value = ''; } else { S.q = r.label.split(' ')[0]; q.value = S.q; }
     S.shown = 10; S.near = false; S.az = false; S.it = null; clearSel(); go('results'); fit(results());
@@ -674,7 +683,6 @@
     if (S.view === 'start') { select(null); viewStart(); }
     else if (S.view === 'results') viewResults();
     else if (S.view === 'card' && it) viewCard(it);
-    else if (S.view === 'dot' && S.dot) viewDot();
     else if (S.view === 'details' && it) viewDetails(it);
     else if (S.view === 'route' && it) navRender();
     else if (S.view === 'locating') viewLocating();
@@ -708,9 +716,9 @@
     if ('details' in d) { S.it = ITEMS[+d.details]; S.more = false; go('details'); return; }
     if ('moreDetails' in d) { S.more = !S.more; viewDetails(S.it); const b = $('[data-more-details]'); if (b) b.focus(); return; }
     if ('route' in d) { navOpen(ITEMS[+d.route]); return; }
-    if ('rate' in d || 'prob' in d) { const it = ITEMS[+d.for]; atlas.emit('atlas:open-report', { placeId: it.p.link_id, region: it.p.region, stars: 'rate' in d ? +d.rate : undefined, problem: 'prob' in d ? d.prob : undefined }); return; }
+    if ('rate' in d || 'prob' in d) { const it = ITEMS[+d.for]; atlas.emit('atlas:open-report', { placeId: it.p.link_id, name: it.p.name, region: it.p.region, stars: 'rate' in d ? +d.rate : undefined, problem: 'prob' in d ? d.prob : undefined }); return; }
     if ('unf' in d) { clearFilter(d.unf); viewResults(); return; }
-    if ('report' in d) { atlas.emit('atlas:open-report', { placeId: ITEMS[+d.report].p.link_id, region: ITEMS[+d.report].p.region }); return; }
+    if ('report' in d) { atlas.emit('atlas:open-report', { placeId: ITEMS[+d.report].p.link_id, name: ITEMS[+d.report].p.name, region: ITEMS[+d.report].p.region }); return; }
     if ('copy' in d) { const it = ITEMS[+d.copy]; copyText(shareUrl(it), 'Link copied.'); return; }
     if ('edit' in d) { S.edit = !S.edit; viewSaved(); const b = $('[data-edit]'); if (b) b.focus(); return; }
     if ('sketch' in d) { const list = FAVS.map((id) => byId.get(id)).filter(Boolean); if (list.length) { fit(list, 16); say('Showing your saved places on the map.'); } return; }

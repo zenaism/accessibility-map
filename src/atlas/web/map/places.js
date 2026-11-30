@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   const T = window.AtlasTiles;
-  const FEAT_ZOOM = { min: 13, label: 17 };          // dots from zoom 13, names from zoom 17 (and only where they do not overlap)
+  const FEAT_ZOOM = { min: 11, label: 17 };          // dots from zoom 11 (the city opens at 12), names from zoom 17 (and only where they do not overlap)
   const NATIVE = 16;                                 // the tiles stop at zoom 16; deeper zooms stretch them
 
   window.AtlasPlaces = function (map, urls, opts) {
@@ -40,18 +40,25 @@
           if (!lyr) { done(null, cv); return; }
           const g = cv.getContext('2d'), k = (size.x / lyr.extent) * s, scale = Math.pow(2, c.z), list = [], boxes = [];
           const ox = (c.x - (ax << d)) * size.x, oy = (c.y - (ay << d)) * size.y;
-          const fill = css('--pin-unknown', '#59646C'), label = c.z >= FEAT_ZOOM.label;
+          const fill = css('--pin-unknown', '#59646C'), edge = css('--pin-edge', '#10212B'), label = c.z >= FEAT_ZOOM.label, rad = c.z < 13 ? 2.2 : c.z < 15 ? 3 : 3.6;
           g.font = '600 11px system-ui, sans-serif'; g.textBaseline = 'middle'; g.lineJoin = 'round';
           const seen = new Set(), pending = [];
           for (let i = 0; i < lyr.length; i++) {
             const f = lyr.feature(i), p = f.properties, pt = f.loadGeometry()[0][0], px = pt.x * k - ox, py = pt.y * k - oy;
             if (px < -40 || py < -12 || px > size.x + 40 || py > size.y + 12) continue;
             const tx = c.x + px / size.x, ty = c.y + py / size.y;
-            list.push({ px, py, lat: (Math.atan(Math.sinh(Math.PI * (1 - (2 * ty) / scale))) * 180) / Math.PI, lng: (tx / scale) * 360 - 180, p });
+            list.push({ px, py, id: String(p.i).replace(/-/g, '').slice(0, 12), lat: (Math.atan(Math.sinh(Math.PI * (1 - (2 * ty) / scale))) * 180) / Math.PI, lng: (tx / scale) * 360 - 180, p });
             const spot = Math.round(px) + ',' + Math.round(py);     // many places share one building: draw one dot
             if (!seen.has(spot)) {
-              seen.add(spot); g.beginPath(); g.arc(px, py, 3.6, 0, 6.2832);
-              g.fillStyle = fill; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
+              seen.add(spot);
+              if (c.z >= 15) {                                      // the same look as a rated pin: white disc, dark edge, grey "not known" badge
+                g.beginPath(); g.arc(px, py, 8, 0, 6.2832); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = edge; g.stroke();
+                g.beginPath(); g.arc(px, py, 2.6, 0, 6.2832); g.fillStyle = edge; g.fill();
+                g.beginPath(); g.arc(px + 7, py - 7, 4.2, 0, 6.2832); g.fillStyle = fill; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
+              } else {
+                g.beginPath(); g.arc(px, py, rad, 0, 6.2832);
+                g.fillStyle = fill; g.fill(); g.lineWidth = rad < 3 ? 1 : 1.5; g.strokeStyle = '#fff'; g.stroke();
+              }
               if (label && p.n) pending.push({ px, py, n: p.n });
             }
           }
@@ -84,16 +91,22 @@
     }
     const human = (s) => (s || '').replace(/_/g, ' ');
     const E = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+    let shown = [];
     function popupHtml(fs) {
-      const row = (f) => '<li><strong>' + E(f.p.n) + '</strong>' + (f.p.c ? '<span>' + E(human(f.p.c)) + '</span>' : '') + (f.p.a ? '<span>' + E(f.p.a) + '</span>' : '') + '</li>';
-      return '<div class="plpop"><ul>' + fs.slice(0, 6).map(row).join('') + '</ul>' + (fs.length > 6 ? '<span>and ' + (fs.length - 6) + ' more here. Zoom in to separate them.</span>' : '') +
-        '<em>No accessibility information yet. This does not mean it is inaccessible.</em></div>';
+      shown = fs.slice(0, 6);
+      const row = (f, i) => '<li><button type="button" class="plrow" data-pl="' + i + '"><strong>' + E(f.n) + '</strong>' + (f.c ? '<span>' + E(human(f.c)) + '</span>' : '') + (f.a ? '<span>' + E(f.a) + '</span>' : '') + '</button></li>';
+      return '<div class="plpop"><ul>' + shown.map(row).join('') + '</ul>' + (fs.length > 6 ? '<span>and ' + (fs.length - 6) + ' more here. Zoom in to separate them.</span>' : '') + '</div>';
     }
     map.on('click', (e) => {
       if (!on || map.getZoom() < FEAT_ZOOM.min) return;
-      if (opts.blocked && opts.blocked(e)) return;
-      const fs = nearby(e.latlng);
-      if (fs.length) L.popup({ offset: [0, -4], className: 'plpopwrap', autoPan: true }).setLatLng([fs[0].lat, fs[0].lng]).setContent(popupHtml(fs)).openOn(map);
+      const fs = nearby(e.latlng).map((f) => ({ n: f.p.n, c: f.p.c, a: f.p.a || '', lat: f.lat, lng: f.lng, id: f.id }));
+      if (!fs.length) return;
+      if (fs.length === 1 && opts.open) { opts.open(fs[0]); return; }
+      L.popup({ offset: [0, -4], className: 'plpopwrap', autoPan: true }).setLatLng([fs[0].lat, fs[0].lng]).setContent(popupHtml(fs)).openOn(map);
+    });
+    map.on('popupopen', (e) => {
+      const el = e.popup.getElement(); if (!el) return;
+      el.querySelectorAll('[data-pl]').forEach((b) => b.addEventListener('click', () => { map.closePopup(); if (opts.open) opts.open(shown[+b.dataset.pl]); }));
     });
 
     // search: the name index (<region>_places.json) loads the first time someone types, then is matched on this device
@@ -112,7 +125,7 @@
           if (!start && !lc.includes(' ' + t)) continue;
           if (skip && skip.has(lc)) continue;
           const x = ix.rows[i], d = Math.hypot((x[3] - centre.lat) * 111, (x[4] - centre.lng) * 85);
-          out.push({ n: x[0], c: ix.cats[x[1]], a: x[2], lat: x[3], lng: x[4], rank: (start ? 0 : 1000) + d });
+          out.push({ n: x[0], c: ix.cats[x[1]], a: x[2], lat: x[3], lng: x[4], id: x[5], rank: (start ? 0 : 1000) + d });
         }
       });
       return out.sort((a, b) => a.rank - b.rank).slice(0, limit);
@@ -122,7 +135,6 @@
 
     return {
       layer, load, ready, search, human,
-      markHere(f) { L.popup({ offset: [0, -4], className: 'plpopwrap', autoPan: true }).setLatLng([f.lat, f.lng]).setContent(popupHtml([{ p: { n: f.n, c: f.c, a: f.a } }])).openOn(map); },
       add() { layer.addTo(map); },
       isOn() { return on; },
       set(v) { on = !!v; if (on) { if (!map.hasLayer(layer)) layer.addTo(map); else layer.redraw(); } else { loaded.clear(); layer.redraw(); map.closePopup(); } },

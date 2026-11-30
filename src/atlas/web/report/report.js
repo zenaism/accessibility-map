@@ -65,7 +65,7 @@
     const place = ctx && ctx.placeId ? placeById(ctx.placeId) : null;
     if (place) R.place = place;
     else if (ctx && ctx.text && !ctx.placeId) R.noPlace = true;   // a problem with an answer is about the assistant, not one place
-    else if (ctx && ctx.placeId) R.place = { id: ctx.placeId, name: 'this place', region: ctx.region || currentRegion(), rating: 'unknown', layer: 'Place' };
+    else if (ctx && ctx.placeId) R.place = { id: ctx.placeId, name: ctx.name || 'this place', region: ctx.region || currentRegion(), rating: 'unknown', layer: 'Place' };
     else R.noPlace = false;
     const ex = R.place && rated(R.place.id);
     if (ex && ex.overall) { R.existing = ex; R.stars = ex.overall; R.parts = { entrance: ex.entrance, restroom: ex.restroom, parking: ex.parking, inside: ex.inside }; R.visit = ex.visited || ''; R.who = ex.profile || ''; R.comment = ex.comment || ''; R.banner = { kind: 'info', icon: 'check', text: 'You rated this place ' + ex.overall + ' of 5. You can change it.' }; }
@@ -395,8 +395,8 @@
     if (d.act === 'mine') { R.view = 'mine'; render(); return; }
     if (d.act === 'form') { R.view = 'form'; render(); return; }
     if (d.act === 'again') { const keep = opener; close({ noFocus: true }); open(null, keep); return; }
-    if (d.act === 'again-place') { const p = R.place, keep = opener; close({ noFocus: true }); open(p ? { placeId: p.id, region: p.region } : null, keep); const pr = $('[data-problem="blocked"]', root); if (pr) pr.focus(); return; }
-    if (d.act === 'change') { const p = R.place, keep = opener; close({ noFocus: true }); open(p ? { placeId: p.id, region: p.region } : null, keep); return; }
+    if (d.act === 'again-place') { const p = R.place, keep = opener; close({ noFocus: true }); open(p ? { placeId: p.id, name: p.name, region: p.region } : null, keep); const pr = $('[data-problem="blocked"]', root); if (pr) pr.focus(); return; }
+    if (d.act === 'change') { const p = R.place, keep = opener; close({ noFocus: true }); open(p ? { placeId: p.id, name: p.name, region: p.region } : null, keep); return; }
     if ('change' in d) { placeSheet(); return; }
     if ('changeRating' in d) { const keep = opener; close({ noFocus: true }); open({ placeId: d.changeRating }, keep); return; }
     if ('del' in d) { deleteSheet(d.del); return; }
