@@ -19,6 +19,13 @@ Status is one of: accepted, proposed (not yet approved), superseded.
 
 ---
 
+### D-123: Name the entrance a route ends at; never treat an untagged entrance as accessible (2026-11-30, accepted)
+**Decision:** when a route to a place ends at its mapped accessible entrance, the panel says so under the steps and in the spoken last line, using the entrance sentences the map build already wrote ("A wheelchair-accessible main entrance is mapped on the north side, automatic door."). An entrance with no `wheelchair` tag is never assumed accessible, whatever its door type.
+**Why:** the route used to end at the door without saying so, so the person had to find it themselves on arrival. The data to say it was already in the place record. A door that opens automatically or has no step in front of it is not the same as a door with no steps up to it, and a wrong "accessible" is worse than "not known".
+**Alternatives:** export entrance coordinates and build the sentence in the browser (a data format change to help 1 place per city); infer accessibility from `door` or `automatic_door` (no support in the tags); add the note only for a long route.
+**Costs / revisit if:** the sentence is cut out of the arrival text by its starting words, so a change to that text in `export_map.add_arrival` can silently empty the note (the UI test catches it for Hall Auditorium). Revisit when more entrances carry `wheelchair` tags, or if a city inventory of entrances turns up.
+**Basis:** owner request (use every data source that affects routing); measured on the real map data.
+
 ### D-122: Where two elevation models disagree by more than 3 points of grade, the router uses the steeper (2026-11-30, accepted)
 **Decision:** Cincinnati's walking graph is graded from both USGS 3DEP (1 m) and the Hamilton County LiDAR DEM (3 m cells, fetched as 24 raster tiles). Within 3 percentage points, 3DEP stands; beyond that, the steeper grade is used and the edge is marked. Where only one model has a height, that one is used.
 **Why:** an underestimated slope sends a wheelchair user up a hill they cannot climb, an overestimate only costs a short detour. The two models agree within 3 points on 98.5% of edges (correlation 0.94), so a larger gap points at a real problem in one of them (a new fill, a bridge, a lidar artefact). 22% of the test routes had crossed a steep section only the second model sees; the cautious merge changes 14% of routes by +13 m on average.

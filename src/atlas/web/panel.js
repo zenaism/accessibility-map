@@ -838,8 +838,20 @@ self.onmessage = async (e) => {
   }
 
   // ---------------------------------------------------------------- the result
+  /** What the map build already knows about the accessible entrance, from the place's "getting there" text
+   *  (export_map.add_arrival): its first sentences, up to where the venue's own words or the bus stop begin. */
+  function entranceSentences(it) {
+    const a = (it.p.getting_there && it.p.getting_there.arrival) || '';
+    const cut = a.search(/ (The venue says:|From the |A step-free route|No step-free route)/);
+    const head = cut < 0 ? a : a.slice(0, cut);
+    return head.indexOf('A wheelchair-accessible') === 0 ? head : '';
+  }
   function doorNote() {
-    if (!S.to || S.to.kind !== 'place' || S.to.door) return '';
+    if (!S.to || S.to.kind !== 'place') return '';
+    if (S.to.door) {
+      const said = entranceSentences(S.to.it);
+      return said ? `The route ends at the accessible entrance. ${said}` : '';
+    }
     return S.to.noDoorKnown
       ? "The route ends at the building's mapped location; no accessible door is mapped. Check with the venue for an accessible entrance."
       : "The route ends at the place's mapped location. Check with the venue for an accessible entrance.";

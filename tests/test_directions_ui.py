@@ -447,14 +447,17 @@ def test_state_unavailable_and_mixed_cities(browser, cdn, site):
 
 
 def test_state_end_without_mapped_door_shows_the_note(page):
-    # Hall Auditorium has an accessible entrance mapped: no note. A place whose saved route ends at the
-    # building point ("no accessible door is mapped") shows the note under the steps.
+    # Hall Auditorium has an accessible entrance mapped: the note names it. A place whose saved route ends at
+    # the building point ("no accessible door is mapped") shows the note under the steps.
     page.evaluate(
         "pid => AtlasRouting.open({toPlaceId: pid, fromLatLng: [39.5079, -84.7368]})",
         PLACES["Hall Auditorium"],
     )
     wait_state(page, "route")
-    assert page.is_hidden("#dp-doornote")
+    assert page.is_visible("#dp-doornote")
+    said = page.inner_text("#dp-doornote")
+    assert "ends at the accessible entrance" in said and "wheelchair-accessible main entrance" in said
+    assert "bus stop" not in said and "The venue says" not in said  # only the entrance, not the rest of the text
     no_door = next(
         f["properties"]
         for f in _page_data("oxford")[0]["oxford"]["features"]

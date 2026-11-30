@@ -112,5 +112,6 @@ python -m pytest -q tests/test_directions_ui.py              # Chromium via Play
 * No address search (it would send what people type to an outside service), no bus routes, no indoor routes,
   no stops in between. Live navigation (position, off-route alert, re-route, voice) is in `src/atlas/web/map/nav.js`.
 * A place's route ends at its accessible entrance only when the saved bus-stop route knows one; otherwise it
-  ends at the place's map point and the steps say so.
+  ends at the place's map point and the steps say so. When it does end at a door, the panel names it (which
+  entrance, which side, the door type) from the place's "getting there" text.
 * Phones and screen readers have not been tried by a person yet (see `docs/work_logs/RUN-routing.md`).

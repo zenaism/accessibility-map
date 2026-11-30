@@ -1,6 +1,6 @@
 # Routing with city data: implementation plan
 
-**Status:** phases 0 to 7 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
+**Status:** phases 0 to 8 built (2026-11-29), the rest is plan. Decisions: [D-112](decisions.md) (the design), [D-113](decisions.md) (ramp prices).
 **Goal:** make the walking router use everything we already collect that affects a wheelchair or blind traveller's route, not only OpenStreetMap (OSM) tags and one elevation model. Cost stays $0 and nothing is checked by hand (trust is scored automatically, see [system_overview.md](system_overview.md) section 4).
 
 How routing works today: [routing_usage.md](routing_usage.md). Code: `src/atlas/routing.py` (rules), `export_routing.py` (graph file), `web/routing.js` (search), `web/directions.js` (wording), `web/map/nav.js` (live navigation).
@@ -562,6 +562,34 @@ Not done from the plan: grading sidewalks separately from roads. Every edge is a
 
 No trust-tier gate on the second model: it is a raster service, not a card in `data/cards/`. Its provenance is the tile list, and its only effect is to make slopes more cautious.
 
+## Phase 8 results (the destination end)
+
+The plan assumed the route ended at the building's map point. Reading `export_map.add_arrival` and `panel.js` showed most of this already exists, so phase 8 shrank to the one real gap:
+
+- **Already there:** the map build finds each place's mapped accessible entrance from OpenStreetMap (`entrance` nodes with a `wheelchair` tag, within the building or 80 m) and writes a "getting there" text. When a saved bus-stop route exists, the panel ends the route at that door (`placeSel`), and when it knows there is no accessible door it says so ("The route ends at the building's mapped location; no accessible door is mapped...").
+- **The gap:** when the door was known, the panel said nothing about it. The route quietly ended there and the person was not told which entrance, on which side, or what kind of door.
+- **Done:** `doorNote()` in `panel.js` now shows, under the steps and in the spoken last line, "The route ends at the accessible entrance." followed by the entrance sentences the map build already wrote, for example "A wheelchair-accessible main entrance is mapped on the north side." (door type and the "main entrance is not accessible, use the other one" warning come with it when mapped). The venue's own words and the bus-stop text are left out of that note. No Python or data change; the pages pick it up the next time they are rendered (`scripts/rerender_maps.py`). `tests/test_directions_ui.py` was updated (the old test asserted the note was hidden when a door is known) and all 53 tests pass, including the accessibility checks (axe).
+
+How much entrance data there is (measured on the map data):
+
+| | Cincinnati | Oxford |
+|---|---|---|
+| Places on the map | 458 | 175 |
+| OSM entrance nodes | 1,379 | 378 |
+| Tagged `wheelchair=yes` or `designated` | 69 | 189 |
+| Tagged `wheelchair=no` | 123 | 46 |
+| No wheelchair tag at all | 1,186 (86%) | 143 (38%) |
+| Places with an accessible entrance mapped | 30 (7%) | 100 (57%) |
+| Of those, routes that end at that door | 29 | 99 |
+
+Cincinnati's limit is data, not code: 93% of its places have no mapped accessible entrance, and a route to them still ends at the place's map point. The note for those places says so and suggests checking with the venue (unchanged).
+
+Left out on purpose:
+- **Guessing from the door type.** OSM's `door=hinged` (403 Cincinnati entrances) or `automatic_door` say how a door opens, not whether steps lead to it, so an entrance without a `wheelchair` tag is never treated as accessible.
+- **A separate "entrance" point for places with no bus stop nearby.** Only 1 place in each city has an accessible entrance but no saved route to it, so exporting entrance coordinates is not worth a change to the map data format yet.
+- **A start-place note.** The route already starts at the door when a place is chosen as the start; saying so there adds little.
+- **A place tagged `wheelchair=no`.** Its entrance text already says "no accessible entrance is mapped. Call ahead."; the route is still given, with that note.
+
 ## Progress and to-do
 
 | Phase | Status | Notes |
@@ -575,7 +603,7 @@ No trust-tier gate on the second model: it is a raster service, not a card in `d
 | 5 Stairs and barriers | Done 2026-11-29 | `build_steps` (Cincinnati, measured), `build_barriers` (DC, fixtures only); results above |
 | 6 311 hazards | Done 2026-11-29 | `routing_hazards.py`, overlay in `routing.js` and `directions.js`, weekly refresh in `scripts/refresh.sh`; results above. Audible-signal repair rule not added (none open) |
 | 7 Second DEM | Done 2026-11-30 | `dem_cagis.py`, `merge_grades`, `dem_agreement.json`; results above. The `slope_cagis` source stays uncollected (it would take 5 hours of point queries) |
-| 8 Destination end | To do | |
+| 8 Destination end | Done 2026-11-30 | `panel.js` `doorNote`; most of the plan already existed in the map build; results above |
 | 9 Evidence and agreement | To do | |
 | 10 Tests | To do | starts with phase 0 |
 | 11 More cities | Later | DC first |
