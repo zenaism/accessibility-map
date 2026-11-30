@@ -817,3 +817,10 @@ Basis: recorded (user choice 2026-11-20; web search results).
 **Alternatives:** `map: true` from the start (breaks the combined build while the data is missing); ask the user to pick among search results (the first administrative result matched for Springfield and Columbus, Ohio, and the chosen relation is printed).
 **Costs / revisit if:** a name like "Springfield" without a state can pick the wrong one: always give the state. New cities are `limited` (places only); promoting one to `full` still needs curated place matches.
 **Basis:** owner request; unit tests for the config edits, search checked for two cities, the full command not run (it changes config and fetches a whole city).
+
+### D-122: Every source runs in its own process with a time limit (2026-11-30)
+**Decision:** `crawler <city>` starts each source as a child process (`python -m atlas.city _run <source> <city>`) and kills its whole process group after 20 minutes (`--time-limit MIN`, `0` = none; `time_limit_min:` on a source overrides it). A killed source shows as TIMEOUT in the summary, gets an error line in `data/ledger/fetch_log.jsonl`, and the run goes on. The child's output is relayed line by line into the run's log.
+**Why:** an Overpass request that hung ran for 100 minutes (900 s timeout, retried) and held up the whole city. A timer inside the process did not work: connectors catch `Exception` per page, and Playwright's event loop swallows exceptions raised by a signal, so a rendered-page source ignored it.
+**Alternatives:** `SIGALRM` in the same process (tried; failed on the Playwright source); lowering the HTTP timeouts (does not bound a source made of many requests).
+**Costs / revisit if:** one extra Python start per source (about a second); the limit is wall-clock, so a source that is slow but healthy needs `time_limit_min:`. Not available for Windows process groups (falls back to killing the one process).
+**Basis:** owner request; unit tests, and the real run of a `render: true` source stopped at 6 s with no browser left running.
