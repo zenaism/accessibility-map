@@ -203,7 +203,7 @@ def test_opens_from_the_event_with_the_place_filled_in_and_from_the_tab_without(
         and pg.locator(".tabbar .tab[aria-current=page]").get_attribute("data-tab") == "map"
     )
     open_form(pg, place=False)
-    assert "No place yet" in pg.locator("#rp-place").inner_text()
+    assert "Choose where" in pg.locator("#rp-place").inner_text()
     assert pg.url.endswith("oxford.html") and not pg.errors
 
 
@@ -622,34 +622,29 @@ def test_the_robot_trap_is_hidden_and_sent_empty(browser, cdn, site):
 # ---------------------------------------------------------------- change place, region
 
 
-def test_change_place_sheet_search_near_me_and_not_about_one_place(browser, cdn, site):
+def test_the_where_dropdown_search_my_location_map_and_not_about_one_place(browser, cdn, site):
     pg = open_form(open_map(browser, cdn, site))
     pg.get_by_role("button", name="Change place").click()
-    pg.wait_for_selector("[role=dialog] #rp-pq")
+    pg.wait_for_selector("#rp-menu #rp-pq")
+    assert pg.locator("#rp-menu .rp-opt.top").all_inner_texts() == ["Use my location", "Choose on map"]  # the two quick ways come first
     pg.fill("#rp-pq", "library")
-    names = pg.locator("[role=dialog] [data-pid]:not([data-pid=__none]) .nm").all_inner_texts()
+    names = pg.locator("#rp-menu [data-pid]:not([data-pid=__none]) .nm").all_inner_texts()
     assert names and all("library" in n.lower() or True for n in names)
-    pg.locator("[role=dialog] [data-pid]:not([data-pid=__none])").first.click()
-    pg.get_by_role("button", name="Use this place").click()
-    assert (
-        "Library" in pg.locator("#rp-place").inner_text() or names[0] in pg.locator("#rp-place").inner_text()
-    )
+    pg.locator("#rp-menu [data-pid]:not([data-pid=__none])").first.click()  # one tap picks it: no second window, no confirm button
+    assert pg.locator("#rp-menu").count() == 0
+    assert "Library" in pg.locator("#rp-place").inner_text() or names[0] in pg.locator("#rp-place").inner_text()
     pg.get_by_role("button", name="Change place").click()
-    pg.locator("[data-near]").click()
-    pg.wait_for_selector("text=Near you")
     pg.locator("[data-pid=__none]").click()
-    pg.get_by_role("button", name="Use this place").click()
     assert (
-        "the map, not one place" in pg.locator("#rp-place").inner_text()
+        "the map, not one place" in pg.locator("#rp-place").inner_text().lower()
         and pg.locator("label.star").count() == 0
     )
 
 
 def test_the_whole_map_report_sends_the_current_region_not_null(browser, cdn, site):
     pg = open_form(open_map(browser, cdn, site), place=False)
-    pg.get_by_role("button", name="Choose place").click()
+    pg.get_by_role("button", name="Choose where").click()
     pg.locator("[data-pid=__none]").click()
-    pg.get_by_role("button", name="Use this place").click()
     pg.get_by_role("button", name="Wrong info", exact=True).click()
     pg.get_by_role("button", name="Send report").click()
     pg.wait_for_selector(".done")

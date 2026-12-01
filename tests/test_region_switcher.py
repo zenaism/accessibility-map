@@ -319,9 +319,8 @@ def test_limited_cities_have_no_stars_and_a_problem_report_carries_the_city(brow
     pg.wait_for_function("AtlasMap.S.region === 'dc'")
     pg.locator("a[data-tab=report]:visible").first.click()
     pg.wait_for_selector(".rp #rp-send")
-    pg.get_by_role("button", name="Choose place").click()
+    pg.get_by_role("button", name="Choose where").click()
     pg.locator("[data-pid=__none]").click()
-    pg.get_by_role("button", name="Use this place").click()
     pg.get_by_role("button", name="Blocked", exact=True).click()
     calls = []
     pg.route(

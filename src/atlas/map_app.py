@@ -51,6 +51,7 @@ def _search() -> str:
         '<div class="listbox" role="listbox" id="sug" aria-label="Suggestions" hidden></div>'
         '<div class="rowbtns" style="flex-wrap:nowrap">'
         + ui.button("Near me", "secondary", "near", id="near", style="flex:1")
+        + ui.button("Street problem", "secondary", "report", id="street-report", style="flex:1")
         # phone: Near me and Ask (Saved places is in the tab bar). Desktop: Near me and Saved places side by side; Ask is in the top bar
         + '<span class="only-phone" style="display:contents">'
         + ui.button("Ask", "primary", "ask", href=ASK_FALLBACK, emit="atlas:open-ask", style="flex:1")
