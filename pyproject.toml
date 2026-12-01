@@ -5,6 +5,7 @@ description = "Multi-source, provenance-tracked wheelchair accessibility data, s
 requires-python = ">=3.11"
 dependencies = [
   "geopandas>=1.0",
+  "openpyxl",
   "pyarrow",
   "pyyaml",
   "requests",

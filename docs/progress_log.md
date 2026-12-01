@@ -268,4 +268,4 @@ Raw files are saved exactly as received in `data/raw/` (web pages under `data/ra
 | ADA transition plans (City of Cincinnati, ODOT), Ohio DNR pages | Not yet | not started | next batch |
 
 Excluded on purpose: the Visit Hamilton County "accessible guide to parks" blog is about Hamilton County, Indiana.
-
+| 2026-12-01 | **Reports dashboard and Excel export** (user request): `scripts/export_reports.py` now also reads `street_reports` and their photos and writes `dashboard.html` (counts, filters, search, sort, map links, Download Excel/CSV) and `reports.xlsx` (Summary, Street reports, Place reports) under `data/private/reports/`. Local only because the tables hold personal data and need the secret key. 2 new tests. **Needs you:** run it once with `SUPABASE_SERVICE_KEY` set to check it against the live data. | `src/atlas/reports_dashboard.py`, `src/atlas/reports_export.py`, `tests/test_reports_dashboard.py` |
