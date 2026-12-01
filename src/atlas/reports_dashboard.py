@@ -257,3 +257,80 @@ $("csv").onclick=()=>{const cols=COLS[kind],e=v=>'"'+String(v??"").replace(/"/g,
 render();
 </script></html>
 """
+
+
+SHARE_STREET = [
+    "ref",
+    "observed_at",
+    "category",
+    "severity",
+    "street_label",
+    "lat",
+    "lon",
+    "note",
+    "status",
+    "map",
+]
+SHARE_PLACE = ["ref", "created_at", "category", "place_name", "description", "status"]
+THUMB = 160  # pixels, longest side
+
+
+def _thumb(path: Path):
+    """A small copy of a photo for a spreadsheet cell, so the file stays light."""
+    from io import BytesIO
+
+    from openpyxl.drawing.image import Image as XImage
+    from PIL import Image
+
+    im = Image.open(path)
+    im.thumbnail((THUMB, THUMB))
+    buf = BytesIO()
+    im.convert("RGB").save(buf, "JPEG", quality=80)
+    buf.seek(0)
+    x = XImage(buf)
+    x.width, x.height = im.size
+    return x
+
+
+def write_share_xlsx(street: list[dict], place: list[dict], out: Path, path: Path) -> Path:
+    """An Excel file to send to someone else: the photos sit inside the cells, and no contact details are included."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font
+    from openpyxl.utils import get_column_letter
+
+    wb = Workbook()
+    wb.remove(wb.active)
+
+    def sheet(name, cols, rows, photo_of, n_photos):
+        s = wb.create_sheet(name)
+        head = [*cols, *[f"Photo {i + 1}" for i in range(n_photos)]]
+        s.append(head)
+        for c in s[1]:
+            c.font = Font(bold=True)
+        for r in rows:
+            s.append([_cell(r.get(c)) for c in cols])
+            row = s.max_row
+            for c in s[row]:
+                c.alignment = Alignment(vertical="top", wrap_text=True)
+            files = [f for f in photo_of(r) if (out / f).exists()]
+            for i, f in enumerate(files[:n_photos]):
+                img = _thumb(out / f)
+                s.add_image(img, f"{get_column_letter(len(cols) + 1 + i)}{row}")
+                s.row_dimensions[row].height = max(s.row_dimensions[row].height or 15, img.height * 0.75 + 4)
+        for i, c in enumerate(cols, 1):
+            width = max([len(c)] + [min(len(str(r.get(c) or "")), 45) for r in rows[:200]])
+            s.column_dimensions[get_column_letter(i)].width = width + 2
+        for i in range(n_photos):
+            s.column_dimensions[get_column_letter(len(cols) + 1 + i)].width = THUMB / 7 + 1
+        s.freeze_panes = "A2"
+
+    sheet(
+        "Street reports",
+        SHARE_STREET,
+        street,
+        lambda r: [p for p in (r.get("photos") or "").split(", ") if p],
+        3,
+    )
+    sheet("Place reports", SHARE_PLACE, place, lambda r: [r["photo"]] if r.get("photo") else [], 1)
+    wb.save(path)
+    return path
