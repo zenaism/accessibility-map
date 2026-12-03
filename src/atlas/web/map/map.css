@@ -63,7 +63,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   .ax .main { display: flex; }
   .ax .leftcol { display: flex; flex-direction: column; width: 400px; flex: none; z-index: 800; background: var(--bg); border-right: 1px solid var(--line); min-height: 0; position: relative; }
   .ax .mapwrap { position: relative; inset: auto; flex: 1; min-width: 0; }
-  .ax .topstack { position: static; padding: var(--s3) var(--s4) var(--s2); }
+  .ax .topstack { position: static; z-index: 750; padding: var(--s3) var(--s4) var(--s2); }
   .ax .panel { position: static; max-height: none; flex: 1; border: 0; border-radius: 0; box-shadow: none; background: var(--bg); }
   .ax .panel .grab { display: none; }
   .ax .panel-body { padding-top: var(--s2); }
@@ -226,3 +226,15 @@ body:has(.sheet.filtersheet) .scrim { background: color-mix(in srgb, #0a0d10 22%
 .ax .fb .faces .btn-secondary:hover { background: var(--bg); }
 /* the pop-up's title and face words are pure black in the light theme (dark theme keeps its light text) */
 html:not([data-theme="dark"]) .ax dialog.fbdlg h2, html:not([data-theme="dark"]) .ax .fb .faces .btn-secondary { color: #000; }
+
+/* All places layer (D-128): a pressed toggle, and the small card shown when a grey dot is tapped */
+.ax #places-toggle[aria-pressed="true"] { background: var(--surface); border-color: var(--focus, currentColor); box-shadow: var(--shadow), inset 0 0 0 2px var(--focus, currentColor); }
+.ax .plpop { display: grid; gap: 2px; max-width: 220px; color: var(--text); }
+.ax .plpop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ax .plpop li { display: grid; gap: 1px; }
+.ax .plpop span { color: var(--text-muted, var(--text)); font-size: var(--fs-small); text-transform: capitalize; }
+.ax .plrow { all: unset; box-sizing: border-box; display: grid; gap: 1px; width: 100%; padding: 6px 4px; border-radius: 8px; cursor: pointer; }
+.ax .plrow:hover, .ax .plrow:focus-visible { background: var(--bg); outline: 2px solid var(--focus, currentColor); }
+.ax .plpop em { font-style: normal; font-size: var(--fs-small); margin-top: 4px; }
+.ax .plpopwrap .leaflet-popup-content-wrapper { background: var(--surface); color: var(--text); border-radius: var(--r-md, 12px); }
+.ax .plpopwrap .leaflet-popup-tip { background: var(--surface); }

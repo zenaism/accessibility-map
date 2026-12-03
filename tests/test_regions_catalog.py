@@ -64,14 +64,14 @@ def test_counts_and_detail(cat):
     assert "dc_ada_curb_ramps" in c["dc"]["layers"] and c["dc"]["layers"] == sorted(c["dc"]["layers"])
 
 
-def test_yaml_keys_for_all_five():
+def test_yaml_keys_for_all_regions():
     cfg = config("regions")
-    assert set(cfg) == {"cincinnati", "oxford", "dc", "dayton", "baltimore"}
+    assert set(cfg) == {"cincinnati", "oxford", "dc", "dayton", "baltimore", "indianapolis"}
     for r in cfg.values():
         assert {"name", "short", "tier", "osm_relation", "buffer_km", "center", "bbox", "zoom"} <= set(r)
         assert r["tier"] in ("full", "limited")
-    assert [cfg[k]["tier"] for k in ("cincinnati", "oxford", "dc", "dayton", "baltimore")] == [
-        "full", "full", "limited", "limited", "limited",
+    assert [cfg[k]["tier"] for k in ("cincinnati", "oxford", "dc", "dayton", "baltimore", "indianapolis")] == [
+        "full", "full", "limited", "limited", "limited", "limited",
     ]  # fmt: skip
 
 

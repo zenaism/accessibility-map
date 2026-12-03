@@ -63,3 +63,23 @@ test('the full sentence, singular and plural, and an unknown slope', () => {
     slope_known_pct: 0,
   });
 });
+
+test('a failed or missing ramp is not read as no ramp', () => {
+  const conf = {
+    ramps: { assessed: 34, on_file: 11, none: 5, raised: 0, failed: 15, missing: 3 },
+    slope_two_pct: 0,
+    slope_known_pct: 100,
+  };
+  assert.equal(
+    D.confidenceSentence(conf, 34, 0),
+    "Curb ramp on file at 11 of 34 street crossings; the City's inventory marks 15 as failing the ADA check " +
+      'and 3 as having no ramp. Slope from one elevation model.'
+  );
+  const one = { ...conf, ramps: { assessed: 4, on_file: 1, none: 0, raised: 2, failed: 1, missing: 0 } };
+  assert.ok(
+    D.confidenceSentence(one, 4, 0).startsWith(
+      "Curb ramp on file at 1 of 4 street crossings; the City's inventory marks 1 as failing the ADA check; " +
+        '2 mapped as raised curbs.'
+    )
+  );
+});

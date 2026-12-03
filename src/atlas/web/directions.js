@@ -323,7 +323,13 @@
     const parts = [];
     const r = conf.ramps;
     if (r.assessed) {
-      parts.push(`Curb ramp on file at ${r.on_file} of ${r.assessed} street crossing${r.assessed > 1 ? 's' : ''}.`);
+      let text = `Curb ramp on file at ${r.on_file} of ${r.assessed} street crossing${r.assessed > 1 ? 's' : ''}`;
+      const city = []; // what the inventory says about the rest, so "on file" is not read as "no ramp"
+      if (r.failed) city.push(`${r.failed} as failing the ADA check`);
+      if (r.missing) city.push(`${r.missing} as having no ramp`);
+      if (city.length) text += `; the City's inventory marks ${city.join(' and ')}`;
+      if (r.raised) text += `; ${r.raised} mapped as raised curb${r.raised > 1 ? 's' : ''}`;
+      parts.push(text + '.');
     } else if (crossings) {
       parts.push('Curb ramps are not in the data for this area.');
     }

@@ -22,11 +22,11 @@ GITHUB_FALLBACK = "https://github.com/zenaism/accessibility-map/issues/new"
 
 
 def css() -> str:
-    return (WEB / "report.css").read_text(encoding="utf-8")
+    return (WEB / "report.css").read_text(encoding="utf-8") + "\n" + (WEB / "street.css").read_text(encoding="utf-8")
 
 
 def js() -> str:
-    return (WEB / "report.js").read_text(encoding="utf-8")
+    return (WEB / "report.js").read_text(encoding="utf-8") + "\n" + (WEB / "street.js").read_text(encoding="utf-8")
 
 
 def _json(obj) -> str:

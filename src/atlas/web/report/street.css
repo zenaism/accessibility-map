@@ -1,0 +1,59 @@
+/* Where it is: one dropdown, a map inside the form, and the street-spot fields (D-134). Foundation tokens only; every rule is under .ax.rp. */
+.ax.rp .rp-wl { margin: var(--s1) 0 0; font-size: var(--fs-body); font-weight: var(--fw-bold); }
+.ax.rp .tag.req, .ax.rp .req { color: var(--danger-fg); font-weight: var(--fw-bold); }
+.ax.rp .rp-place { display: block; min-height: 0; }
+.ax.rp .rp-dd { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: var(--s2) var(--s3); border: var(--bw) solid var(--control); border-radius: var(--r-btn); background: var(--surface); font-weight: var(--fw-bold); }
+.ax.rp .rp-dd:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ax.rp .rp-dd.open { border-color: var(--primary); border-radius: var(--r-btn) var(--r-btn) 0 0; }
+.ax.rp .rp-dd .n { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.ax.rp .rp-dd .n small { font-weight: var(--fw-reg); color: var(--muted); font-size: var(--fs-small); }
+.ax.rp .rp-tile { width: 36px; height: 36px; border-radius: var(--r-btn); background: var(--primarysoft); color: var(--primarytext); display: grid; place-items: center; flex: none; }
+.ax.rp .rp-tile .ic { width: 20px; height: 20px; }
+.ax.rp .rp-menu { border: var(--bw) solid var(--primary); border-top: 0; border-radius: 0 0 var(--r-btn) var(--r-btn); background: var(--surface); overflow: hidden; box-shadow: var(--shadow); }
+.ax.rp .rp-menu .search { margin: var(--s2); }
+.ax.rp .rp-menu .pl-list { max-height: 42vh; overflow: auto; }
+.ax.rp .rp-opt { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 52px; padding: 0 var(--s3); border-bottom: 1px solid var(--line); font-weight: var(--fw-med); }
+.ax.rp .rp-opt .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ax.rp .rp-opt small { color: var(--muted); font-weight: var(--fw-reg); }
+.ax.rp .rp-opt.top { background: var(--primarysoft); font-weight: var(--fw-bold); }
+.ax.rp .rp-opt:hover { background: var(--surface2); }
+.ax.rp .rp-opt.top:hover { background: var(--primarysoft); }
+.ax.rp .rp-opt:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.ax.rp .rp-sep { font-size: var(--fs-small); font-weight: var(--fw-bold); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: var(--s2) var(--s3) var(--s1); background: var(--bg); }
+.ax.rp .rp-near { margin: 0; }
+.ax.rp .rp-map { height: 230px; border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--line); background: var(--map-bg); position: relative; z-index: 0; isolation: isolate; }
+.ax.rp .rp-pin { background: none; border: 0; }
+.rp-pin span { display: block; width: 28px; height: 28px; margin: 8px; border-radius: 50%; background: var(--pin-no); border: 3px solid var(--pin-edge); box-shadow: 0 0 0 5px rgba(184,74,0,.25), 0 2px 6px rgba(0,0,0,.35); position: relative; }
+.rp-pin span::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #fff; }
+.ax.rp .rp-typed { display: grid; gap: var(--s2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--s3); }
+.ax.rp .rp-qrow { display: flex; gap: var(--s2); } .ax.rp .rp-qrow .input { flex: 1; min-width: 0; }
+.ax.rp .rp-tlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.ax.rp .rp-tlist .rp-opt { border: var(--bw) solid var(--line); border-radius: var(--r-btn); background: var(--bg); }
+.ax.rp .rp-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); }
+.ax.rp .rp-q { all: unset; box-sizing: border-box; cursor: pointer; min-height: 68px; border: var(--bw) solid var(--control); border-radius: var(--r-card); background: var(--surface); display: grid; justify-items: center; align-content: center; gap: 2px; padding: var(--s2) 2px; text-align: center; line-height: 1.2; font-size: var(--fs-body); font-weight: var(--fw-bold); }
+.ax.rp .rp-q .ic { width: 24px; height: 24px; color: var(--primarytext); }
+.ax.rp .rp-q[aria-pressed="true"] { border-color: var(--primary); background: var(--primarysoft); box-shadow: inset 0 0 0 1px var(--primary); }
+.ax.rp .rp-q:disabled { opacity: .5; cursor: not-allowed; }
+.ax.rp .rp-q:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ax.rp .rp-sel { position: relative; }
+.ax.rp .rp-sel select { appearance: none; -webkit-appearance: none; width: 100%; min-height: 52px; padding-right: 44px; }
+.ax.rp .rp-sel .ic { position: absolute; right: 12px; top: 15px; pointer-events: none; }
+.ax.rp .rp-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
+.ax.rp .rp-seg label { position: relative; min-height: 64px; border: var(--bw) solid var(--line); border-radius: var(--r-card); background: var(--surface); display: grid; justify-items: center; align-content: center; gap: 2px; text-align: center; font-weight: var(--fw-bold); font-size: var(--fs-body); line-height: 1.2; padding: var(--s2); }
+.ax.rp .rp-seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.ax.rp .rp-seg label:has(input:checked) { border-color: var(--primary); background: var(--primarysoft); }
+.ax.rp .rp-seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ax.rp .rp-thumbs { display: flex; gap: var(--s2); flex-wrap: wrap; }
+.ax.rp .rp-slot { position: relative; width: 72px; height: 72px; border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--line); }
+.ax.rp .rp-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ax.rp .rp-slot button { all: unset; cursor: pointer; position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: start end; padding: 4px; box-sizing: border-box; color: #fff; }
+.ax.rp .rp-slot button .ic { width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: rgba(0,0,0,.7); stroke-width: 2.5; }
+.ax.rp .rp-need { margin: 0; text-align: center; }
+.ax.rp .rp-scrim { position: absolute; inset: 0; background: rgba(10,13,16,.5); display: grid; place-items: center; padding: var(--s6); z-index: 5; }
+.ax.rp .rp-pop { width: min(360px, 100%); background: var(--surface); color: var(--text); border-radius: var(--r-sheet); padding: var(--s5); display: grid; gap: var(--s2); justify-items: center; text-align: center; box-shadow: var(--shadow); }
+.ax.rp .rp-pop h2 { margin: 0; font-size: var(--fs-h2); } .ax.rp .rp-pop h2:focus { outline: none; } .ax.rp .rp-pop p { margin: 0; }
+.ax.rp .bigcheck.sm { width: 48px; height: 48px; margin-top: 0; } .ax.rp .bigcheck.sm .ic { width: 28px; height: 28px; }
+@media (min-width: 900px) { .ax.rp .rp-scrim { inset: 0; } }
+@media (max-width: 340px) { .ax.rp .rp-quick { grid-template-columns: 1fr 1fr; } .ax.rp .rp-seg { grid-template-columns: 1fr; } }
+.ax.rp .rp-scroll { grid-auto-rows: max-content; }   /* rows size to their content, so an open menu pushes the form down instead of being overlapped */
+.ax.rp .rp-cam, .ax.rp #rp-send { min-height: var(--target); }

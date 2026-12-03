@@ -34,6 +34,7 @@ Counts are the collected-source totals in [`data/cards/index.csv`](data/cards/in
 | Oxford | 18,352 (21 sources) | map, text pages, assistant, step-free directions | Reddit, walking network card |
 | Washington DC | 402,963 (9 sources) | data only (curb ramps, barriers, bus stops, OSM) | no map page, not in the assistant |
 | Dayton | 60,015 (4 sources) | data only (OSM, Overture, city web pages) | no map page, not in the assistant |
+| Indianapolis | 94,588 OSM + 94,891 Overture (4 sources) | map page (OSM, Overture, destinations, entrances) | no routing, no assistant, no city-government sources |
 | Baltimore / Maryland | 0 | nothing | 57 sources *discovered* ([`source_candidates.csv`](data/candidates/source_candidates.csv)), none collected |
 
 Also true today:

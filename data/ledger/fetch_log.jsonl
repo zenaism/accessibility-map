@@ -49,3 +49,11 @@
 {"source": "web_oxford_restaurants", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:40:06+00:00", "status": "ok", "seconds": 1.0}
 {"source": "web_oxford_retry", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:40:07+00:00", "status": "ok", "seconds": 90.7}
 {"source": "osm_walk_network", "region": "oxford", "type": "osm_walk_network", "url": "", "started": "2026-11-29T20:41:38+00:00", "status": "ok", "seconds": 1.1}
+{"source": "osm", "region": "indianapolis", "type": "overpass", "url": "", "started": "2026-11-30T15:46:54+00:00", "status": "ok", "seconds": 166.8}
+{"source": "overture_places", "region": "indianapolis", "type": "overture", "url": "", "started": "2026-11-30T15:49:43+00:00", "status": "ok", "seconds": 10.1}
+{"source": "osm_destinations", "region": "indianapolis", "type": "osm_destinations", "url": "", "started": "2026-11-30T15:49:54+00:00", "status": "error", "error": "HTTPError: HTTP 502", "seconds": 121.5}
+{"source": "osm_entrances", "region": "indianapolis", "type": "osm_entrances", "url": "", "started": "2026-11-30T15:51:57+00:00", "status": "ok", "seconds": 33.6}
+{"source": "osm_destinations", "region": "indianapolis", "type": "osm_destinations", "url": "", "started": "2026-11-30T16:02:09+00:00", "status": "error", "error": "ConnectTimeout: HTTPSConnectionPool(host='overpass-api.de', port=443): Max retries exceeded with url: /api/interpreter (Caused by ConnectTimeoutError(<HTTPSConnection(host='overpass-api.de', port=443) at 0x10ca1d670>, 'Connection to overpass-api.de timed out. (connect timeout=1200)'))", "seconds": 720.3}
+{"source": "osm_destinations", "region": "indianapolis", "type": "osm_destinations", "url": "", "started": "2026-11-30T16:14:53+00:00", "status": "error", "error": "HTTPError: HTTP 502", "seconds": 1049.0}
+{"source": "osm_destinations", "region": "indianapolis", "type": "osm_destinations", "url": "", "started": "2026-11-30T11:32:51-05:00", "status": "error", "error": "timed out after 20 min", "seconds": 1200.1}
+{"source": "osm_destinations", "region": "indianapolis", "type": "osm_destinations", "url": "", "started": "2026-11-30T16:53:27+00:00", "status": "ok", "seconds": 1163.8}

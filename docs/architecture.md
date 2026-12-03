@@ -659,7 +659,7 @@ flowchart LR
 ```
 
 
-## 22. Routing with city data (D-112, 2026-11-29, phases 0 to 10 built, 11 partly)
+## 22. Routing with city data (D-112, 2026-11-29, phases 0 to 11 built)
 
 Green = exists, blue = planned. Details and phases: [routing_data_plan.md](routing_data_plan.md).
 
@@ -672,4 +672,44 @@ flowchart LR
   H["311 open reports"]:::ex --> O["hazards.json overlay: built weekly"]:::ex --> B
   classDef ex fill:#d1fae5,stroke:#047857,color:#064e3b
   classDef plan fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
+```
+
+
+## 23. All places on the map (D-128, 2026-11-30)
+
+The grey dots are background only. Atlas places (with ratings) stay the only things in the list.
+
+```mermaid
+flowchart LR
+  OV[Overture places file for the city]:::ext --> MK[make_place_tiles.py<br/>filter open and confident]:::done
+  MK --> TP[tippecanoe]:::ext --> PM[cincinnati_places.pmtiles<br/>11.9 MB on GitHub Pages]:::done
+  PM -- range requests --> RD[bundled PMTiles reader]:::done --> LY[grey dots layer in the map]:::done
+  AT[atlas places with ratings]:::done --> PIN[rated pins and the list]:::done
+  LY -. tap .-> CARD[full place card: rate, report, route<br/>id ov- plus Overture id]:::done
+  PM --> IX[cincinnati_places.json<br/>name index, loads on first typing]:::done --> SR[search: Other places in the city]:::done
+  classDef done fill:#d4edda,stroke:#2e7d32
+  classDef plan fill:#d6e6f8,stroke:#1565c0
+  classDef ext fill:#e6e6e6,stroke:#666
+```
+
+### 23.1 How the city-wide places are matched to other sources (D-133)
+
+```mermaid
+flowchart TD
+  OV[Overture place<br/>name, spot, no access facts]:::ext
+  AT[Atlas place<br/>rated, with facts and sources]:::done
+  OSM[OpenStreetMap place<br/>wheelchair tag]:::ext
+  OV --> M{same place?<br/>shared name words<br/>and within 60 m}:::done
+  AT --> M
+  OSM --> M
+  M -- "close and names agree: high" --> H[link kept]:::done
+  M -- "within 60 m, most words agree: medium" --> H
+  M -- "weaker" --> X[dropped: stays not known]:::grey
+  H --> F[places_links.json<br/>Overture id to atlas id or OSM tag]:::done
+  F --> P1[map draws the rating badge]:::done
+  F --> P2[tap opens the atlas place, or an OSM-rated card with a match note]:::done
+  P2 --> R[visitor stars and reports<br/>id ov- plus Overture id]:::done
+  classDef done fill:#d4edda,stroke:#2e7d32
+  classDef ext fill:#e6e6e6,stroke:#666
+  classDef grey fill:#f5f5f5,stroke:#999,color:#555
 ```

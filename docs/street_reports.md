@@ -1,0 +1,204 @@
+# Street problem reports: design (proposed, not built)
+
+Status: **phase 1 built locally, 2026-12-01; database script run the same day** (the page is not published yet). Decision: D-134 in `docs/decisions.md`.
+
+## What is built (phase 1, local only, not published)
+One form, one window (revised 2026-12-01, `docs/design/where_picker_mockup.html`):
+- The **Rate or report** form's place field is one dropdown, "Choose where" (required). Its first two entries are **Use my
+  location** and **Choose on map**, then a search and the places (nearest first once the location is known). Picking a place
+  is one tap; there is no sheet, no second page and no switch.
+- **Use my location** fills the field with the street name ("6th St at Vine St · Street spot"). If a known place is within 30 m
+  one line offers it ("Cafe Barista is 20 ft away. Rate it instead").
+- **Choose on map** opens a small map inside the form: tap the street for a street spot (a draggable pin), or zoom in and tap
+  a place to rate it. "Type a street or corner instead" matches the street names of the walking network.
+- A street spot shows the four street buttons (Curb ramp, Sidewalk, Blocked, Crossing), a "Something else" list of the other
+  12 City 311 types, optional details (how bad, a note) and up to 3 photos. **Submit** is always shown and stays off until
+  where and what is wrong are chosen; a line under it says what is missing. Choosing a type does not send.
+- After Submit a small popup says "Report sent" with the code and a Done button.
+- The map's **Street problem** button opens the form and looks for your location straight away.
+- A place keeps today's form (stars and place problems, its own Send button and rules).
+- Files: `src/atlas/web/report/report.js` (the form), `street.js` (helpers: street name, typed corner, photos, sending),
+  `street.css`; `supabase/street_reports.sql` (**run on the live project 2026-12-01**); tests in `tests/test_street_report.py`.
+- Try it without sending anything: add `?streetdemo=1` to the map address.
+- **Database:** a separate table `street_reports` (not columns on `problem_reports`), the pin snapped to a walking-network
+  *node* (`node_id` plus `graph_id`), photos in `street_report_photos` (up to 3, JPEG up to 250 KB). `add_street_details` and
+  `delete_street_report` exist in the database but the form does not use them yet (details are sent with Submit).
+- **Not built yet:** "Still broken / Fixed" confirmations, the trust score, the hazard overlay, the pin on the map for other
+  visitors, "my street reports" with Delete, and the same dropdown on the chat page's form for cities without street reports.
+
+## The problem
+Today a report attaches to a place (`link_id`) or to the whole map. A broken curb ramp, a blocked sidewalk or a dead
+pushbutton belongs to a **spot on a street**, not to a place. The report form also strips GPS from photos (correct for
+privacy), so a photo cannot carry the location.
+
+## Report types: the City of Cincinnati 311 categories
+The types are the 16 categories the city's own 311 app offers (screenshots of the app at "812 Race St", 2026-12-01).
+Using the city's names means a report can later be matched to, or sent as, a 311 request without translation.
+
+| Group | 311 category (as written in the app) | Routing effect |
+|---|---|---|
+| Ramps and sidewalks | Curb Ramps, New/Repair | edge cost up, "ramp broken" step text |
+| | Sidewalk Repair | edge cost up |
+| | Sidewalk Obstructions | edge cost up (blocked) |
+| | Handrails, repair | caution only |
+| | Wall, Public | caution only |
+| | Water ponding | caution only |
+| Crossings and signals | Audible signal repair | crossing flagged "no audible signal" |
+| | Signal Timing Request | caution only |
+| | Traffic Signal, New or Change | caution only |
+| Signs and parking | Sign, accessible parking | none (place and parking data) |
+| | Street sign, New/Change | none |
+| Transit | Streetcar, accessibility issue | none (transit data) |
+| People and services | Accessibility Complaint | none, goes to the team |
+| | Reasonable Accommodation Request | none, goes to the team |
+| | Trash cart - Exemption | none, goes to the team |
+| | Trash cart - Pickup Service | none, goes to the team |
+
+"Routing effect" follows D-121: a report nudges a cost and adds a sentence; it never bans a street.
+
+## Where the street label comes from
+No outside service is used. The label is built in the browser from our own walking-network file, which already holds
+street names on its edges:
+1. **Pin on or near a crossing:** the names of the two streets that meet there: "6th St at Vine St".
+2. **Pin mid-block:** the street it snapped to, with the nearest cross street: "Vine St, near 6th St".
+3. **Nothing within 30 m (park path, parking lot):** the nearest named street or place, or "Unnamed path near ...".
+4. **Typed intersection:** matched against the same street names; if it matches, the pin is placed there (location
+   source `typed`, flagged approximate).
+The person sees the label and can correct it by moving the pin; the label is then rebuilt. It is a label for people.
+Only the coordinates and `edge_id` are used by routing.
+
+## The report is one page and one tap (revised 2026-12-01)
+Nobody has time for a four-step form, so there is one page. The spot is already filled in, one tap on a problem type
+sends the report, and everything else is optional and can be added before or after.
+
+```mermaid
+flowchart TD
+    A[Open Report a problem] --> B[Spot filled in from the phone<br/>street label shown, pin can be moved]
+    B --> C{Location allowed?}
+    C -->|no| D[Tap the map or type a street or corner]
+    D --> E
+    C -->|yes| E[One page: 4 big buttons + Something else dropdown<br/>+ optional photos]
+    E --> F[Tap a problem type]
+    F --> G[Sending with 5 second Undo]
+    G -->|Undo| E
+    G -->|time passes| H[Saved with code<br/>severity defaults to hard]
+    H --> I{Want to add more?}
+    I -->|Done| J[Back to the map]
+    I -->|Add photos, severity or note| K[Add details screen<br/>attached to the same report]
+    K --> J
+```
+Photos taken before the tap go with the report. Severity defaults to "hard to get past" so a one-tap report still counts
+toward routes. The street name is a label for people to confirm; the key is the coordinate plus the snapped graph id.
+The earlier four-step design is not used. Screens: `docs/design/street_reports_mockup.html`.
+
+**Quick buttons (4):** Curb ramp (Curb Ramps, New/Repair), Sidewalk (Sidewalk Repair), Blocked (Sidewalk Obstructions),
+Crossing signal (Audible signal repair). **Dropdown "Something else" (12):** the other 311 categories by their city names.
+
+**Database consequence:** because details come after the tap, the database needs one more function,
+`add_report_details(report_id, device_id, severity, note, photos)`, that only the device that made the report can call,
+and only within 24 hours. The report itself is complete and counted without it.
+
+## Fields saved in the database (table `problem_reports`)
+**Already there** (unchanged):
+
+| Field | Type | What it holds |
+|---|---|---|
+| `id` | uuid | made by the browser, so a retry cannot store twice |
+| `created_at` | timestamptz | when it was sent |
+| `link_id` | text, optional | the place id, when the report is about a place |
+| `place_name` | text, optional | name of that place |
+| `region` | text | city, for example `cincinnati` |
+| `description` | text, 5 to 1000 characters | what the person wrote (the category name when empty) |
+| `contact` | text, optional | only for follow-up, shown to the team only |
+| `photo` | bytea, optional | the first photo of old reports; new reports use `problem_report_photos` |
+| `device_id` | uuid | random id in the browser, for the daily limit |
+| `page_url` | text | page address without the part after `#` |
+| `user_agent` | text | device type |
+| `status` | text | team side: new, in_review, needs_info, fixed, wont_fix, duplicate |
+| `team_notes` | text | team side |
+| `updated_at` | timestamptz | team side |
+
+**Changed:** `category` now holds one of the 16 311 names (a short code each, for example `curb_ramps`,
+`sidewalk_repair`, `sidewalk_obstructions`, `audible_signal`), replacing the five old kinds. Old rows keep their old codes.
+
+**New:**
+
+| Field | Type | What it holds |
+|---|---|---|
+| `lat`, `lon` | double precision | the pin, rounded to 6 decimals (about 10 cm) |
+| `edge_id` | text, optional | the walking-network edge or crossing the pin snapped to |
+| `street_label` | text, optional | "6th St at Vine St", as confirmed by the person |
+| `location_source` | text | `gps`, `tapped`, `typed` or `photo` |
+| `accuracy_m` | integer, optional | GPS accuracy in meters, when the phone gives it |
+| `severity` | text | `blocked`, `hard` or `annoying` |
+| `observed_at` | timestamptz | when the person saw it (defaults to now) |
+| `photo_count` | smallint | 0 to 3, how many photos came with it |
+| `trust` | real | score from the rules, set by the database, never by the browser |
+| `expires_at` | timestamptz | when the hazard stops counting unless confirmed |
+
+**New table `report_confirmations`:** `report_id`, `device_id`, `answer` (`still_broken` or `fixed`), `created_at`,
+one answer per device per report.
+
+**New table `problem_report_photos`:** `report_id`, `position` (1 to 3), `photo` (JPEG, at most 400 KB each), one row per photo, at most 3 per report.
+
+**Photos:** up to 3 per report (for example a close-up and a wider view). The browser shrinks each, re-encodes it as JPEG (which removes camera data and GPS) and sends them with the
+report in one call. The pin, not the photo, carries the location. Photos are reachable only by the team, as today.
+
+## What is stored (diagram)
+```mermaid
+erDiagram
+    PROBLEM_REPORT {
+        uuid id
+        text category "one of the 16 311 names"
+        text severity "blocked, hard, annoying"
+        float lat
+        float lon
+        text edge_id "snapped graph edge or node, may be null"
+        text street_label "6th St at Vine St"
+        text location_source "gps, tapped, typed, photo"
+        timestamptz observed_at
+        text link_id "optional, when the report is about a place"
+        text description
+        int photo_count "0 to 3"
+    }
+    PROBLEM_REPORT_PHOTO {
+        uuid report_id
+        int position "1 to 3"
+        bytea photo "JPEG, location removed before upload"
+    }
+    PROBLEM_REPORT ||--o{ PROBLEM_REPORT_PHOTO : "has up to 3"
+    CONFIRMATION {
+        uuid report_id
+        uuid device_id
+        text answer "still broken or fixed"
+    }
+    PROBLEM_REPORT ||--o{ CONFIRMATION : "others confirm"
+```
+
+## From report to route (no human review)
+```mermaid
+flowchart LR
+    R[New report] --> T[Trust score]
+    T -->|pin within a few meters of a ramp or crossing| T
+    T -->|city 311 or OSM shows the same thing| T
+    T -->|second report or Still broken tap| T
+    T --> Q{Score high enough?}
+    Q -->|no| W[Stored only, not on routes]
+    Q -->|yes| H[Hazard overlay file<br/>expires in 30 to 90 days]
+    H --> RT[Route cost x1.5 to x3<br/>and a step sentence]
+    H --> M[Pin on the map]
+    X[Fixed taps or expiry] --> H
+```
+Trust is computed by rules and numbers only, as decided in "No manual data checking".
+
+## Build order
+1. Pin drop, Use my location and snap to intersection; new columns and the extended `submit_problem_report`.
+2. The 311 category chips and severity, in the report form.
+3. Confirmations (Still broken / Fixed) and the trust score.
+4. Feed trusted reports into the hazard overlay (D-121).
+
+## Open points
+- Cincinnati only at first; `RATING_REGIONS` and the SQL region check are separate from this.
+- Photos (up to 3) are uploaded with the report (see the field list). Its location is read in the browser only to pre-fill the pin, then removed before upload.
+- We do not offer to send reports to City 311. The 311 names are used only as our category list.
+- The two `Trash cart` categories are not street problems; keep them only if the team wants every 311 type.

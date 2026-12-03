@@ -150,6 +150,18 @@
     iconCreateFunction: (c) => L.divIcon({ className: 'pinwrap', iconSize: [44, 44], html: '<div class="cluster">' + c.getChildCount() + '</div>' }),
   }).addTo(map);
   const trails = L.layerGroup().addTo(map);
+  // All places in the city as grey dots (D-128): background context only, not part of the list or the ratings.
+  const places = window.AtlasPlaces ? window.AtlasPlaces(map, CFG.tiles, { open: (d) => openDot(d) }) : null;
+  if (places) {
+    const btn = $('#places-toggle'), PK = 'atlas.allplaces';
+    const apply = (v, say) => {
+      places.set(v);
+      if (btn) { btn.hidden = false; btn.setAttribute('aria-pressed', String(v)); btn.setAttribute('aria-label', v ? 'Hide all places' : 'Show all places'); btn.title = btn.getAttribute('aria-label'); btn.classList.toggle('on', v); }
+      if (say) toast(v ? 'Showing all places as grey dots. Zoom in to see them.' : 'All places hidden.');
+    };
+    apply(store.get(PK) !== '0', false);
+    if (btn) btn.onclick = () => { const v = !places.isOn(); store.set(PK, v ? '1' : '0'); apply(v, true); };
+  }
   const paneRoute = map.createPane('route'); paneRoute.style.zIndex = 450;
   const paneYou = map.createPane('you'); paneYou.style.zIndex = 650;
   let selected = null, shownKey = '', youMarker = null, youRing = null, routeLayers = [];
@@ -361,7 +373,7 @@
   // ------------------------------------------------------------------ search and results
   function results() {
     const t = S.q.trim().toLowerCase();
-    let list = ITEMS.filter((it) => it.p.region === S.region && (!S.type || TYPES.find((x) => x.id === S.type).test(it)) && (!t || t.split(/\s+/).every((w) => it.text.includes(w))));
+    let list = ITEMS.filter((it) => !it.p.dot && it.p.region === S.region && (!S.type || TYPES.find((x) => x.id === S.type).test(it)) && (!t || t.split(/\s+/).every((w) => it.text.includes(w))));
     list = list.filter(passFilters);
     if (S.here) list.forEach((it) => { it.dist = Math.min(...it.pts.map((p) => metres(S.here, p))); });
     const nameCmp = (a, b) => a.p.name.localeCompare(b.p.name, undefined, { sensitivity: 'base', numeric: true });
@@ -427,17 +439,40 @@
   const gmapsHref = (it) => 'https://www.google.com/maps/dir/?api=1&destination=' + it.pts[0][0] + ',' + it.pts[0][1] + '&travelmode=walking';
   // short label on a small button; the full words stay as the accessible name
   const gmapsBtn = (it, kind, wide) => '<a class="btn btn-' + (kind || 'secondary') + (wide ? ' block' : '') + '" target="_blank" rel="noopener" href="' + gmapsHref(it) + '" aria-label="Directions in Google Maps (opens in a new tab)">' + icon('route') + '<span>' + (wide ? 'Directions in Google Maps' : 'Google Maps') + '</span></a>';
-  const saveBtn = (it) => '<button type="button" class="btn btn-secondary" data-save="' + it.i + '" aria-pressed="' + isFav(it) + '">' + icon('save').replace('class="ic"', 'class="ic" ' + (isFav(it) ? 'style="fill:currentColor"' : '')) + '<span>' + (isFav(it) ? 'Saved' : 'Save') + '</span></button>';
+  const saveBtn = (it) => it.p.dot ? '' : '<button type="button" class="btn btn-secondary" data-save="' + it.i + '" aria-pressed="' + isFav(it) + '">' + icon('save').replace('class="ic"', 'class="ic" ' + (isFav(it) ? 'style="fill:currentColor"' : '')) + '<span>' + (isFav(it) ? 'Saved' : 'Save') + '</span></button>';
   // Rate or report from the card: a star or a problem chip opens the one-screen form with the place and your choice already set.
   const PROBS = [['blocked', 'Blocked', 'alert'], ['lift', 'Broken lift', 'door'], ['wrong', 'Wrong info', 'info'], ['other', 'Other', 'plus']];
   const rateBlock = (it) => window.AtlasReport ? '<div class="rateblock" style="display:grid;gap:0">'
     + '<div class="rate-line"><p class="lbl" id="rt-' + it.i + '">How was it?</p>'
     + '<div class="stars" role="group" aria-labelledby="rt-' + it.i + '">' + [1, 2, 3, 4, 5].map((n) => '<button type="button" class="star" data-rate="' + n + '" data-for="' + it.i + '" aria-label="' + n + (n === 1 ? ' star' : ' stars') + '">' + icon('star') + '</button>').join('') + '</div></div>'
     + '<div class="rate-line wrong-line"><p class="lbl">Something wrong?</p><button type="button" class="linkbtn" data-report="' + it.i + '">Report' + icon('right') + '</button></div></div>' : '';
+  // A place from the city-wide list (grey dots, search) becomes a real place the first time it is opened: the same card, rating form,
+  // report form and route as any other. Its id is "ov-" and the first 12 characters of the Overture id; no access facts yet.
+  const dotNote = (it) => !it.p.dot ? '' : it.p.linked ? '<div class="banner info" role="note">' + icon('info') + '<span><b>Matched automatically</b><br>The place list is Overture Maps. The access tag is from OpenStreetMap and was matched by name and location, so it can be wrong. Rate it or report a problem if it is.</span></div>' : '<div class="banner info" role="note">' + icon('info') + '<span><b>No accessibility information yet</b><br>This place is from Overture Maps, a list of businesses and public places. Be the first to rate it or report a problem.</span></div>';
+  function openDot(d) {
+    const lk = places.linkOf(d.id);
+    if (lk && lk.a && byId.get(lk.a)) { openPlace(byId.get(lk.a)); return; }   // the same place is already in the atlas: open that one
+    const id = 'ov-' + d.id;
+    let it = byId.get(id);
+    if (!it) {
+      const region = S.region || (window.atlasRegion && window.atlasRegion()) || Object.keys(DATA)[0];
+      const p = { link_id: id, name: d.n, layer: 'service', access_rating: 'unknown', summary: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), dot: true, region };
+      if (lk && lk.w) {   // an OpenStreetMap wheelchair tag matched to this place by name and location
+        p.access_rating = { partial: 'partial', no: 'not_accessible' }[lk.k] || 'unknown';
+        p.keys = [['Entrance', { yes: 'yes', designated: 'yes', limited: 'partly', no: 'no' }[lk.w] || 'not known']];
+        p.facts = [{ attribute: 'wheelchair', value: lk.w, detail: 'OpenStreetMap place "' + lk.n + '", matched to this place by name and location (' + (lk.m === 'h' ? 'close match' : 'likely match') + ')', quote: '', source: lk.u, date: '' }];
+        p.linked = true;
+      }
+      addItems(region, { features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [d.lng, d.lat] }, properties: p }] });
+      it = byId.get(id);
+    }
+    cluster.addLayer(it.marker);
+    openPlace(it);
+  }
   function viewCard(it) {
     $('#hint').hidden = true;
     const k = rating(it);
-    show(linkBannerHtml() + placeNotice(it) + '<div class="place">'
+    show(linkBannerHtml() + placeNotice(it) + dotNote(it) + '<div class="place">'
       + '<div class="phead" style="display:flex;gap:12px;align-items:center"><span class="ratetile ' + k + '">' + icon(k) + '</span><div style="display:grid;gap:6px;min-width:0"><h2 class="name" tabindex="-1" id="h-card">' + esc(it.p.name) + '</h2>' + badge(k) + '</div></div>'
       + '<div class="stat3">' + stat(it, 'Entrance', 'door', /entrance|door/i) + stat(it, 'Restroom', 'toilet', /restroom|toilet/i) + stat(it, 'Parking', 'parking', /parking/i) + '</div>'
       + '<p class="conf">' + icon('clock') + '<span>' + esc(sourceLine(it)) + '</span></p>'
@@ -583,19 +618,26 @@
     if (!t) return closeSug();
     const types = TYPES.filter((x) => x.label.toLowerCase().includes(t)).map((x) => ({ kind: 'type', id: x.id, label: x.label, sub: ITEMS.filter((it) => it.p.region === S.region && x.test(it)).length + ' places', icon: x.icon }));
     const layers = [...new Set(ITEMS.filter((it) => it.p.region === S.region).map((it) => it.p.layer))].filter((l) => LAYER[l].toLowerCase().includes(t)).map((l) => ({ kind: 'layer', id: l, label: LAYER[l], sub: ITEMS.filter((it) => it.p.region === S.region && it.p.layer === l).length + ' places', icon: 'search' }));
-    const places = results().slice(0, 4).map((it) => ({ kind: 'place', it, label: it.p.name, sub: it.dist != null ? fmtDist(it.dist) : layerLabel(it), icon: 'pin' }));
-    sugRows = [...types, ...layers, ...places];
+    const places_ = results().slice(0, 4).map((it) => ({ kind: 'place', it, label: it.p.name, sub: it.dist != null ? fmtDist(it.dist) : layerLabel(it), icon: 'pin' }));
+    // other places in the city (grey dots with no accessibility facts), from the name index; loads on the first keystrokes
+    let dots = [];
+    if (places && t.length >= 2) {
+      if (!places.ready()) places.load().then(() => { if (q.value.trim().toLowerCase() === t) suggest(); });
+      else { const have = new Set(ITEMS.map((it) => it.p.name.toLowerCase())); const c = map.getCenter(); dots = places.search(t, c, 12, have).filter((d) => !(d.link && d.link.a)).slice(0, 4).map((d) => ({ kind: 'dot', d, label: d.n, sub: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), icon: 'pin' })); }
+    }
+    sugRows = [...types, ...layers, ...places_, ...dots];
     if (!sugRows.length) return closeSug();
     sugIdx = 0;
-    const tp = sugRows.filter((r) => r.kind !== 'place'), pl = sugRows.filter((r) => r.kind === 'place');
-    const row = (r) => '<div class="opt-row" role="option" id="o' + sugRows.indexOf(r) + '" aria-selected="' + (sugRows.indexOf(r) === sugIdx) + '" data-sug="' + sugRows.indexOf(r) + '">' + icon(r.icon) + '<span><b>' + esc(r.label) + '</b><small>' + esc(r.sub) + '</small></span>' + (r.kind === 'place' ? badge(rating(r.it)) : '<span></span>') + '</div>';
-    sug.innerHTML = (tp.length ? '<div class="gh" role="presentation">Types</div>' + tp.map(row).join('') : '') + (pl.length ? '<div class="gh" role="presentation">Places</div>' + pl.map(row).join('') : '');
+    const tp = sugRows.filter((r) => r.kind === 'type' || r.kind === 'layer'), pl = sugRows.filter((r) => r.kind === 'place'), od = sugRows.filter((r) => r.kind === 'dot');
+    const row = (r) => '<div class="opt-row" role="option" id="o' + sugRows.indexOf(r) + '" aria-selected="' + (sugRows.indexOf(r) === sugIdx) + '" data-sug="' + sugRows.indexOf(r) + '">' + icon(r.icon) + '<span><b>' + esc(r.label) + '</b><small>' + esc(r.sub) + '</small></span>' + (r.kind === 'place' ? badge(rating(r.it)) : r.kind === 'dot' && r.d.k && r.d.k !== 'unknown' ? badge(r.d.k) : '<span></span>') + '</div>';
+    sug.innerHTML = (tp.length ? '<div class="gh" role="presentation">Types</div>' + tp.map(row).join('') : '') + (pl.length ? '<div class="gh" role="presentation">Places</div>' + pl.map(row).join('') : '') + (od.length ? '<div class="gh" role="presentation">Other places in the city</div>' + od.map(row).join('') : '');
     sug.hidden = false; q.setAttribute('aria-expanded', 'true'); q.setAttribute('aria-activedescendant', 'o' + sugIdx);
   }
   function closeSug() { sug.hidden = true; sug.innerHTML = ''; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); sugRows = []; sugIdx = -1; }
   function chooseSug(i) {
     const r = sugRows[i]; if (!r) return;
     closeSug();
+    if (r.kind === 'dot') { q.value = r.label; S.q = ''; S.type = null; openDot(r.d); return; }
     if (r.kind === 'place') { q.value = r.label; S.q = r.label; S.type = null; openPlace(r.it); return; }
     if (r.kind === 'type') { S.type = r.id; S.q = ''; q.value = ''; } else { S.q = r.label.split(' ')[0]; q.value = S.q; }
     S.shown = 10; S.near = false; S.az = false; S.it = null; clearSel(); go('results'); fit(results());
@@ -682,9 +724,9 @@
     if ('details' in d) { S.it = ITEMS[+d.details]; S.more = false; go('details'); return; }
     if ('moreDetails' in d) { S.more = !S.more; viewDetails(S.it); const b = $('[data-more-details]'); if (b) b.focus(); return; }
     if ('route' in d) { navOpen(ITEMS[+d.route]); return; }
-    if ('rate' in d || 'prob' in d) { const it = ITEMS[+d.for]; atlas.emit('atlas:open-report', { placeId: it.p.link_id, region: it.p.region, stars: 'rate' in d ? +d.rate : undefined, problem: 'prob' in d ? d.prob : undefined }); return; }
+    if ('rate' in d || 'prob' in d) { const it = ITEMS[+d.for]; atlas.emit('atlas:open-report', { placeId: it.p.link_id, name: it.p.name, region: it.p.region, stars: 'rate' in d ? +d.rate : undefined, problem: 'prob' in d ? d.prob : undefined }); return; }
     if ('unf' in d) { clearFilter(d.unf); viewResults(); return; }
-    if ('report' in d) { atlas.emit('atlas:open-report', { placeId: ITEMS[+d.report].p.link_id, region: ITEMS[+d.report].p.region }); return; }
+    if ('report' in d) { atlas.emit('atlas:open-report', { placeId: ITEMS[+d.report].p.link_id, name: ITEMS[+d.report].p.name, region: ITEMS[+d.report].p.region }); return; }
     if ('copy' in d) { const it = ITEMS[+d.copy]; copyText(shareUrl(it), 'Link copied.'); return; }
     if ('edit' in d) { S.edit = !S.edit; viewSaved(); const b = $('[data-edit]'); if (b) b.focus(); return; }
     if ('sketch' in d) { const list = FAVS.map((id) => byId.get(id)).filter(Boolean); if (list.length) { fit(list, 16); say('Showing your saved places on the map.'); } return; }

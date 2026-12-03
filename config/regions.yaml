@@ -60,3 +60,14 @@ baltimore:
   bbox: [39.1972, -76.7113, 39.372, -76.5297]
   zoom: 12
   # area 238.1 km2; UTM zone EPSG:32618
+indianapolis:
+  name: Indianapolis, Indiana
+  short: Indianapolis
+  tier: limited
+  map: true
+  osm_relation: 18438530   # admin_level=8
+  buffer_km: 15
+  center: [39.7798, -86.0932]
+  bbox: [39.6322, -86.3281, 39.9275, -85.938]
+  zoom: 11
+  # area 966.1 km2; UTM zone EPSG:32616

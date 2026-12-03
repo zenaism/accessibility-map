@@ -43,11 +43,14 @@ def config() -> tuple[str, str]:
     return str(c["url"]).rstrip("/"), key
 
 
-def fetch_all(url: str, key: str, status: str | None = None) -> list[dict]:
+def fetch_all(
+    url: str, key: str, status: str | None = None, table: str = "problem_reports", select: str = "*",
+    order: str = "created_at.desc",
+) -> list[dict]:
     rows, start = [], 0
     headers = {"apikey": key, "Authorization": f"Bearer {key}"}
     while True:
-        q = f"{url}/rest/v1/problem_reports?select=*&order=created_at.desc" + (
+        q = f"{url}/rest/v1/{table}?select={select}&order={order}" + (
             f"&status=eq.{status}" if status else ""
         )
         r = requests.get(
@@ -115,11 +118,17 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=str(ROOT / "data" / "private" / "reports"))
     ap.add_argument("--status", help="only reports with this status, e.g. new")
+    ap.add_argument("--no-dashboard", action="store_true", help="skip the street reports, Excel file and dashboard")
     a = ap.parse_args(argv)
     url, key = config()
     rows = fetch_all(url, key, a.status)
     page = export(rows, Path(a.out))
-    print(f"{len(rows)} reports exported. Open {page}")
+    print(f"{len(rows)} place reports exported. Open {page}")
+    if not a.no_dashboard:
+        from .reports_dashboard import build_all
+
+        dash, xlsx, n = build_all(url, key, rows, Path(a.out), a.status)
+        print(f"{n} street reports. Dashboard: {dash}\nExcel: {xlsx}")
     return 0
 
 

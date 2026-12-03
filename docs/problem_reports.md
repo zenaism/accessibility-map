@@ -50,6 +50,9 @@ keyboard, a phone-sized screen and error cases (`tests/test_report_ui.py`).
   python scripts/export_reports.py            # add --status new to export only new reports
   open data/private/reports/index.html
   ```
+  The same command also writes **`dashboard.html`** (street and place reports together: counts, filters, search, sortable
+  columns, map links, photos, a CSV of the rows shown and a **Download Excel** button) and **`reports.xlsx`** (sheets
+  Summary, Street reports, Place reports). Use `--no-dashboard` to skip them. Street photos go in `street_photos/`.
   It writes `reports.csv`, a `photos/` folder named by reference code, and a plain `index.html` gallery. The folder is under
   `data/private/`, which git ignores, because it holds personal data.
 - **What the categories mean:** *blocked or broken* = something that stops use right now (act first); *wrong information* =
