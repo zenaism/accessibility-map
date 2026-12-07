@@ -50,14 +50,15 @@ def _search() -> str:
         + "</div>"
         '<div class="listbox" role="listbox" id="sug" aria-label="Suggestions" hidden></div>'
         '<div class="rowbtns" style="flex-wrap:nowrap">'
-        + ui.button("Near me", "secondary", "near", id="near", style="flex:1")
-        + ui.button("Street problem", "secondary", "report", id="street-report", style="flex:1")
+        # widths follow the words (flex auto): three equal thirds cut "Street problem" short on a 375 px phone
+        + ui.button("Near me", "secondary", "near", id="near", style="flex:1 1 auto")
+        + ui.button("Street problem", "secondary", "report", id="street-report", style="flex:1 1 auto")
         # phone: Near me and Ask (Saved places is in the tab bar). Desktop: Near me and Saved places side by side; Ask is in the top bar
         + '<span class="only-phone" style="display:contents">'
-        + ui.button("Ask", "primary", "ask", href=ASK_FALLBACK, emit="atlas:open-ask", style="flex:1")
+        + ui.button("Ask", "primary", "ask", href=ASK_FALLBACK, emit="atlas:open-ask", style="flex:1 1 auto")
         + "</span>"
         '<span class="only-desktop" style="display:contents">'
-        '<a class="btn btn-secondary" id="saved-open" href="#saved" data-go="saved" style="flex:1">'
+        '<a class="btn btn-secondary" id="saved-open" href="#saved" data-go="saved" style="flex:1 1 auto">'
         + ui.icon("save")
         + '<span>Saved places<span id="saved-count"></span></span></a></span>'
         "</div></div>"

@@ -10,7 +10,7 @@ panel.js (interface), panel.css. This module reads them once and exposes:
 
 Regions listed in ROUTING_REGIONS get the panel and "Route here"; other regions keep the Google Maps link.
 The graph files (data/map/routing/<region>.graph.json) are built by `python -m atlas.export_routing`
-and are not committed.
+and are git-ignored; the Oxford and Cincinnati files are committed with `git add -f` so the live site has them (D-140).
 """
 
 from __future__ import annotations
