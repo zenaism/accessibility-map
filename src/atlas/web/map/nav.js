@@ -133,6 +133,7 @@
     N.past.forEach(walkedDots); walkedDots(N.detour); walkedDots(walkedLL(m, wd));
     if (N.off) { dots(ahead, '#fff', 14); dots(ahead, grey, 11); dots(ahead, '#fff', 6); }   // hollow: this route is no longer valid
     else { dots(ahead, '#fff', 17); dots(ahead, ring, 13); dots(ahead, fill, 8); }
+    if (N.fromStop && N.stop) N.layers.push(L.marker(N.stop.ll, { icon: L.divIcon({ className: 'busstop', html: icon('bus'), iconSize: [36, 36], iconAnchor: [18, 18] }), interactive: false, keyboard: false, zIndexOffset: 900 }).addTo(map));   // the stop you start from
     if (fitToo) map.fitBounds(L.latLngBounds(ll), { paddingTopLeft: [30, 150], paddingBottomRight: [30, panelHeight() + 20], maxZoom: 18, animate: !REDUCED.matches });
   }
   function resetWalk() { N.past = []; N.detour = []; N.off = false; N.walkedTo = 0; N.lastAlong = 0; N.backCount = 0; N.lastOn = null; N.msgKind = ''; clearTimeout(N.msgTimer); }
@@ -143,13 +144,36 @@
     N.it = it; S.it = it; N.direct = false; N.step = 0; N.auto = -1; N.aheadFor = -1; N.started = false; N.following = true; N.msg = ''; resetWalk();
     const from = S.here || (() => { const c = map.getCenter(); return [c.lat, c.lng]; })();
     N.from = from; N.fromLabel = S.here ? 'where you were last placed' : 'the middle of the map';
+    N.base = { from, label: N.fromLabel }; N.stop = nearStop(it); N.fromStop = false;
     go('route');
     show('<h2 class="vh" tabindex="-1" id="h-route">Route to ' + esc(it.p.name) + '</h2>' + ui_state('Finding a route', 'Looking for a step-free way.', 'route'), { label: 'Route', title: 'Route', focus: false });
     N.model = await computeRoute(from, it);
     if (S.view !== 'route' || N.it !== it) return;
-    if (!N.model) { show('<h2 class="vh" tabindex="-1" id="h-route">No route</h2>' + ui_state('No step-free route found', 'Try the directions in Google Maps instead.', 'alert') + '<a class="btn btn-secondary block" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + it.pts[0][0] + ',' + it.pts[0][1] + '&travelmode=walking">' + icon('route') + '<span>Directions in Google Maps</span></a>', { label: 'Route', title: 'Route' }); return; }
+    if (!N.model) { noRoute(); return; }
     drawRoute(true);
     navRender();
+  }
+  function noRoute() {
+    const it = N.it, s = !N.fromStop && N.stop;   // no way from where you are: the nearest bus stop may still have one
+    show('<h2 class="vh" tabindex="-1" id="h-route">No route</h2>' + ui_state('No step-free route found', s ? 'From ' + N.base.label + '. Try from the bus stop, or the directions in Google Maps.' : 'Try the directions in Google Maps instead.', 'alert')
+      + (s ? btn('from-stop', 'bus', 'From the ' + esc(s.name) + ' stop', 'primary', ' style="width:100%"') : '')
+      + '<a class="btn btn-secondary block" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + it.pts[0][0] + ',' + it.pts[0][1] + '&travelmode=walking">' + icon('route') + '<span>Directions in Google Maps</span></a>', { label: 'Route', title: 'Route' });
+  }
+  // ---- a bus stop as the start: the nearest stop the bus operator marks for wheelchair boarding, within half a mile of the place
+  const STOP_MAX_M = 800;
+  const stopsOf = (region) => { const d = DATA[region] && DATA[region].boardable_stops; return d && Array.isArray(d.stops) ? d.stops : []; };
+  function nearStop(it) {
+    const p = it.pts[0], k = Math.cos(p[0] * Math.PI / 180); let best = null, bd = STOP_MAX_M;
+    for (const s of stopsOf(it.p.region)) { const d = Math.hypot((s.lat - p[0]) * 111320, (s.lon - p[1]) * 111320 * k); if (d <= bd) { bd = d; best = { name: s.name, ll: [s.lat, s.lon], metres: d }; } }
+    return best;
+  }
+  const stopFeet = (s) => Math.max(50, Math.round(s.metres * 3.28084 / 50) * 50).toLocaleString() + ' ft';
+  function fromHtml() {   // "Start from": where you are, or the bus stop
+    const s = N.stop; if (!s) return '';
+    const pick = (act, on, ic, label) => '<button type="button" class="btn ' + (on ? 'btn-primary' : 'btn-secondary') + '" role="radio" aria-checked="' + on + '" data-nav="' + act + '">' + icon(ic) + '<span>' + label + '</span></button>';
+    return '<div class="fromrow"><h4 class="sec" id="h-from">Start from</h4><div class="rowbtns" role="radiogroup" aria-labelledby="h-from" style="display:grid;grid-template-columns:1fr 1fr">'
+      + pick('from-here', !N.fromStop, 'near', S.here ? 'Where I am' : 'Map centre') + pick('from-stop', !!N.fromStop, 'bus', 'Bus stop') + '</div>'
+      + '<p class="muted small">' + icon('bus') + ' ' + esc(s.name) + ' · ' + stopFeet(s) + ' away · wheelchair boarding</p></div>';
   }
   const stepSign = (s) => (s.problems && s.problems.length ? strSign(s.problems.reduce((w, x) => (STR_RANK[x.severity] < STR_RANK[w] ? x.severity : w), 'annoying')) + ' ' : '');
   const stepsList = (m, cur) => '<ol class="routelist">' + m.steps.map((s, j) => '<li' + (j === cur ? ' aria-current="step"' : '') + '>' + stepSign(s) + esc(s.text) + ' <span class="muted">' + feetText(s.feet) + '</span></li>').join('') + '</ol>';
@@ -250,7 +274,7 @@
       show(head + '<h3 class="sec" style="font-size:var(--fs-lead)">To ' + esc(it.p.name) + '</h3>'
         + '<p class="muted">' + feetText(m.feet) + ' by the step-free way, ' + total + ' steps, about ' + mins + ' min. From ' + esc(N.fromLabel) + '.' + (m.source === 'saved' ? ' Saved route.' : '') + '</p>'
         + '<p class="muted small">' + esc(m.compare || '') + ' Suggested from map data, not checked on site.</p>'
-        + strRouteHtml(m, feetText)
+        + fromHtml() + strRouteHtml(m, feetText)
         + voiceBox() + stepsList(m, -1) + btn('start', 'route', 'Start', 'primary', ' style="width:100%"')
         + note('alert', 'Location is used only while you follow the route.'), { label: 'Route', title: 'Route', tall: true, focus: false });
       return;
@@ -398,6 +422,17 @@
     else if (a === 'direct' || a === 'around') {   // the shorter way past a reported problem, or back to the way around it
       N.direct = a === 'direct';
       computeRoute(N.from, N.it).then((m) => { if (!m || S.view !== 'route') return; N.model = m; N.step = 0; drawRoute(true); navRender(); const b2 = body.querySelector('[data-nav=' + (N.direct ? 'around' : 'direct') + ']'); if (b2) b2.focus(); say(N.direct ? 'Showing the shorter way. It passes a reported problem.' : 'Showing the way around the reported problem.'); });
+    }
+    else if (a === 'from-stop' || a === 'from-here') {   // start the route at the bus stop, or back where you are
+      const stop = a === 'from-stop' ? N.stop : null;
+      if (!!stop === !!N.fromStop && N.model) return;
+      N.fromStop = !!stop; N.from = stop ? stop.ll : N.base.from; N.fromLabel = stop ? 'the ' + stop.name + ' bus stop' : N.base.label; N.direct = false;
+      computeRoute(N.from, N.it).then((m) => {
+        if (S.view !== 'route') return;
+        N.model = m; N.step = 0;
+        if (!m) { clearRouteLayers(); noRoute(); return; }
+        drawRoute(true); navRender(); const b2 = body.querySelector('[data-nav=' + a + ']'); if (b2) b2.focus(); say('Route from ' + N.fromLabel + '.');
+      });
     }
     else if (a === 'centre') { const c = map.getCenter(); N.from = [c.lat, c.lng]; computeRoute(N.from, N.it).then((m) => { if (m) { N.model = m; N.step = 0; drawRoute(true); } navRender(); }); }
     else if (a === 'compass') askCompass();

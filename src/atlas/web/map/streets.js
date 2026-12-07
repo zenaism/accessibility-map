@@ -1,5 +1,5 @@
   // ------------------------------------------------------------------ street problems reported by visitors (D-137)
-  // Signs on the map, one per open report: a red no-entry disc (can't get past), an amber triangle (hard to get past), a
+  // Signs on the map, one per open report: a red no-entry disc (high severity: can't get past), an amber triangle (moderate: hard to get past), a
   // small yellow diamond (annoying). They merge into a counted group when zoomed out. A tap opens the problem card: what it
   // is, how bad, where, when it was seen, the visitor's photos and note. "Street problems" on Start lists the same reports,
   // so nothing is on the map only. Routes use the same list (routereports.js): see nav.js.
@@ -12,7 +12,8 @@
     signal_timing: 'Crossing time too short', traffic_signal: 'Traffic signal problem', streetcar: 'Streetcar stop problem',
     accessible_parking_sign: 'Accessible parking sign problem', street_sign: 'Street sign problem', accessibility_complaint: 'Accessibility problem',
   };
-  const STR_SEV = { blocked: "Can't get past", hard: 'Hard to get past', annoying: 'Annoying' };
+  const STR_SEV = { blocked: 'High', hard: 'Moderate', annoying: 'Low' };   // the report form's own words (D-139, D-141): High = can't get past
+  const strSev = (sev) => STR_SEV[sev] + ' severity';
   const STR_RANK = { blocked: 0, hard: 1, annoying: 2 };
   const STR_SIGN = {
     blocked: '<circle cx="16" cy="16" r="13.5" fill="#B42318" stroke="#fff" stroke-width="2.5"/><rect x="8" y="13.2" width="16" height="5.6" rx="1" fill="#fff"/>',
@@ -94,7 +95,7 @@
     SR.rows = rows; SR.byRef = new Map(rows.map((r) => [r.ref, r])); SR.markers = new Map();
     strLayer.clearLayers();
     strLayer.addLayers(rows.map((r) => {
-      const m = L.marker([r.lat, r.lon], { icon: strIcon(r, false), keyboard: false, title: r.title + ', ' + STR_SEV[r.severity].toLowerCase(), sev: r.severity, zIndexOffset: 400 - 100 * STR_RANK[r.severity] });
+      const m = L.marker([r.lat, r.lon], { icon: strIcon(r, false), keyboard: false, title: r.title + ', ' + strSev(r.severity).toLowerCase(), sev: r.severity, zIndexOffset: 400 - 100 * STR_RANK[r.severity] });
       m.on('click', () => openStreet(r));
       SR.markers.set(r.ref, m);
       return m;
@@ -129,9 +130,9 @@
   // ---- the problem card
   const strPhotosHtml = (r) => !r.photo_count ? '' : '<ul class="repstrip" aria-label="Photos from the visitor">' + Array.from({ length: r.photo_count }, (_, k) => '<li><button type="button" class="repphoto" data-str-photo="' + esc(r.ref) + ':' + (k + 1) + '" aria-label="Photo ' + (k + 1) + ' of ' + r.photo_count + ': ' + esc(r.title.toLowerCase()) + '. Open">' + icon('image') + '<img alt=""></button></li>').join('') + '</ul>';
   const strCardHtml = (r, hid) => '<div class="place strcard">'
-    + '<div class="phead" style="display:flex;gap:12px;align-items:center"><span class="strtile">' + strSign(r.severity) + '</span><div style="display:grid;gap:6px;min-width:0"><h2 class="name" tabindex="-1" id="' + hid + '">' + esc(r.title) + '</h2><span class="badge strsev ' + r.severity + '">' + esc(STR_SEV[r.severity]) + '</span></div></div>'
+    + '<div class="phead" style="display:flex;gap:12px;align-items:center"><span class="strtile">' + strSign(r.severity) + '</span><div style="display:grid;gap:6px;min-width:0"><h2 class="name" tabindex="-1" id="' + hid + '">' + esc(r.title) + '</h2><span class="badge strsev ' + r.severity + '">' + esc(strSev(r.severity)) + '</span></div></div>'
     + '<p class="conf">' + icon('pin') + '<span>' + esc(strWhere(r)) + '</span></p>'
-    + '<p class="conf">' + icon('clock') + '<span>Seen ' + esc(strAgo(r.observed_at).toLowerCase()) + '</span></p>'
+    + '<p class="conf">' + icon('clock') + '<span>Reported ' + esc(strAgo(r.observed_at).toLowerCase()) + '</span></p>'
     + strPhotosHtml(r)
     + (r.note ? '<p class="strnote">' + esc(r.note) + '</p>' : '') + '</div>';
   function strFillPhotos(root, r) {
@@ -161,7 +162,7 @@
     if (map._animatingZoom) map.once('zoomend', move); else move();   // Leaflet drops a move asked for while it is still zooming (the list has just fitted the map)
   }
   // ---- the list: every report of the city, the worst first
-  const strRowHtml = (r) => '<li><button type="button" class="listrow strrow' + (r === SR.sel ? ' sel' : '') + '" data-street="' + esc(r.ref) + '">' + strSign(r.severity) + '<span class="nm">' + esc(r.title) + '</span><span class="badge strsev ' + r.severity + '">' + esc(STR_SEV[r.severity]) + '</span><span class="sub">' + esc(strWhere(r)) + ' · ' + esc(strAgo(r.observed_at)) + '</span></button></li>';
+  const strRowHtml = (r) => '<li><button type="button" class="listrow strrow' + (r === SR.sel ? ' sel' : '') + '" data-street="' + esc(r.ref) + '">' + strSign(r.severity) + '<span class="nm">' + esc(r.title) + '</span><span class="badge strsev ' + r.severity + '">' + esc(strSev(r.severity)) + '</span><span class="sub">' + esc(strWhere(r)) + ' · ' + esc(strAgo(r.observed_at)) + '</span></button></li>';
   function viewStreets() {
     syncMap([]); $('#hint').hidden = true; strSelect(null);
     const n = SR.rows.length, shown = SR.rows.slice(0, STR_LIST_MAX);
@@ -184,7 +185,7 @@
   });
 
   // ---- routes: what the route passes and what it goes around (the search itself is in routereports.js, in the worker)
-  const strWords = (r) => r.title.charAt(0).toLowerCase() + r.title.slice(1) + (r.severity === 'annoying' ? '' : ', ' + STR_SEV[r.severity].toLowerCase());
+  const strWords = (r) => r.title.charAt(0).toLowerCase() + r.title.slice(1) + ', ' + strSev(r.severity).toLowerCase();
   /** Put the reports of a routed result on its model: a sentence on the step where each one is, and the lists for the summary. */
   function strOnRoute(m, r) {
     const rowsOf = (refs) => (refs || []).map((ref) => SR.byRef.get(ref)).filter(Boolean);
@@ -200,7 +201,7 @@
     m.steps.forEach((st) => {
       const ps = st.problems; if (!ps || !ps.length) return;
       const n = (sev) => ps.filter((x) => x.severity === sev).length;
-      const levels = [n('blocked') ? n('blocked') + " can't get past" : '', n('hard') ? n('hard') + ' hard to get past' : ''].filter(Boolean);
+      const levels = [n('blocked') ? n('blocked') + ' high severity' : '', n('hard') ? n('hard') + ' moderate' : ''].filter(Boolean);
       const add = ps.length <= 2 ? ps.map((x) => '; reported: ' + strWords(x)).join('') : '; ' + ps.length + ' reported problems on this stretch' + (levels.length ? ': ' + levels.join(', ') : '');
       st.text = st.text.replace(/\.\s*$/, '') + add + '.';
     });
@@ -215,7 +216,7 @@
     const streets = [...new Set(rows.map((x) => x.street_label.split(' at ')[0]).filter(Boolean))];
     const on = !streets.length ? '' : ' on ' + (streets.length <= 2 ? streets.join(' and ') : streets.length + ' streets');
     const shut = rows.filter((x) => x.severity === 'blocked').length;
-    const level = !shut ? '' : rows.length === 1 ? ", reported as can't get past" : ' (' + shut + " can't get past)";
+    const level = !shut ? '' : rows.length === 1 ? ', high severity' : ' (' + shut + ' high severity)';
     return (rows.length === 1 ? rows[0].title.charAt(0).toLowerCase() + rows[0].title.slice(1) : rows.length + ' reported problems') + on + level;
   }
   /** The lines under the route's summary: what it goes around (with the way back to the shorter route) and what it passes. */
@@ -226,6 +227,6 @@
     if (m.stuck && m.stuck.length) h += '<div class="strroute stuck">' + strSign('blocked') + '<p><b>No way around.</b> This route passes ' + esc(strNames(m.stuck)) + '.</p></div>';
     if (m.avoided) h += '<div class="strroute">' + strSign(worst(m.avoided.rows)) + '<p><b>Goes around ' + esc(strNames(m.avoided.rows)) + '.</b>' + (m.avoided.extra > 20 ? ' ' + feetText(m.avoided.extra) + ' longer.' : '') + '</p><button type="button" class="linkbtn" data-nav="direct">Use the shorter way</button></div>';
     if (m.avoidable) h += '<div class="strroute">' + strSign(worst(m.avoidable.rows)) + '<p><b>The shorter way.</b> It passes ' + esc(strNames(m.avoidable.rows)) + '. Another way goes around' + (m.avoidable.rows.length === 1 ? ' it' : ' them') + (m.avoidable.extra > 20 ? ', ' + feetText(m.avoidable.extra) + ' longer' : '') + '.</p><button type="button" class="linkbtn" data-nav="around">Go around</button></div>';
-    if (m.problems && m.problems.length) h += '<h3 class="sec">Reported on this route</h3><ul class="plain strlist">' + m.problems.slice(0, 3).map((x) => '<li><button type="button" class="listrow strrow" data-street="' + esc(x.ref) + '">' + strSign(x.severity) + '<span class="nm">' + esc(x.title) + '</span><span class="badge strsev ' + x.severity + '">' + esc(STR_SEV[x.severity]) + '</span><span class="sub">' + esc(strWhere(x)) + ' · ' + esc(strAgo(x.observed_at)) + '</span></button></li>').join('') + '</ul>' + (m.problems.length > 3 ? '<p class="muted small">' + (m.problems.length - 3) + ' more, named in the steps below.</p>' : '');
+    if (m.problems && m.problems.length) h += '<h3 class="sec">Reported on this route</h3><ul class="plain strlist">' + m.problems.slice(0, 3).map((x) => '<li><button type="button" class="listrow strrow" data-street="' + esc(x.ref) + '">' + strSign(x.severity) + '<span class="nm">' + esc(x.title) + '</span><span class="badge strsev ' + x.severity + '">' + esc(strSev(x.severity)) + '</span><span class="sub">' + esc(strWhere(x)) + ' · ' + esc(strAgo(x.observed_at)) + '</span></button></li>').join('') + '</ul>' + (m.problems.length > 3 ? '<p class="muted small">' + (m.problems.length - 3) + ' more, named in the steps below.</p>' : '');
     return h;
   }

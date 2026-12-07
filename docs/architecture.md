@@ -826,3 +826,32 @@ Green is built (locally), blue is planned, grey is stored data. Files: `src/atla
 card, route lines), `src/atlas/web/routereports.js` (tying reports to the network and the search, runs in the routing
 worker), `supabase/street_reports.sql` (the three public functions). Tests: `tests/test_street_map.py`,
 `tests/js/routereports.test.js`.
+
+## 27. A route that starts at a bus stop marked for wheelchair boarding (D-141, 2026-12-07, published)
+
+The stops come from the transit feed already collected for the city. Only stops the operator marks for wheelchair
+boarding are offered. The walking part uses the same route search as every other route, so visitors' street reports
+count here too. The bus ride itself is not planned.
+
+```mermaid
+flowchart TD
+  G[(Transit feed<br/>stops with a boarding code)] --> X[Keep stops coded 1<br/>marked for wheelchair boarding]
+  X --> D[(City map data<br/>boardable stops)]
+  D --> N{A marked stop within<br/>half a mile of the place?}
+  N -->|no| P[Route panel as before]
+  N -->|yes| C[Start from<br/>Where I am or Bus stop]
+  C -->|Bus stop| R[Step-free route search<br/>from the stop to the place]
+  SR[(Visitors street reports)] --> R
+  R --> O[Route steps, bus marker on the map<br/>From the stop name]
+  D --> DT[Place details<br/>nearest stop with wheelchair boarding]
+  T[Bus lines and times] -.-> C
+  classDef built fill:#d9f2e3,stroke:#1e7a46,color:#0d3b22
+  classDef planned fill:#dbeafe,stroke:#1d4ed8,color:#0b2a66
+  classDef ext fill:#eceff1,stroke:#59646c,color:#1f2a30
+  class X,N,P,C,R,O,DT built
+  class T planned
+  class G,D,SR ext
+```
+
+Green is built (locally), blue is not built, grey is stored data. Files: `boardable_stops` in `src/atlas/export_map.py`,
+the "Start from" choice in `src/atlas/web/map/nav.js`. Tests: `tests/test_bus_stop_start.py`.

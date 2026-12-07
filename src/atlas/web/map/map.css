@@ -307,3 +307,15 @@ html:not([data-theme="dark"]) .ax dialog.fbdlg h2, html:not([data-theme="dark"])
 .ax .strroute p { margin: 0; overflow-wrap: anywhere; }
 .ax .strroute .linkbtn { grid-column: 2; justify-self: start; }
 .ax .routelist .sgn { width: 18px; height: 18px; vertical-align: -3px; }
+
+/* ---- route panel: start from a bus stop */
+.ax .fromrow { display: grid; gap: var(--s2); margin: var(--s3) 0; }
+.ax .fromrow h4 { margin: 0; }
+.ax .fromrow .btn { min-height: max(48px, var(--btn-h)); }
+.ax .fromrow p { margin: 0; overflow-wrap: anywhere; }
+.ax .fromrow p svg { width: 16px; height: 16px; vertical-align: -3px; }
+.busstop { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--route, #1D4ED8); color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .45); }
+.busstop svg { width: 20px; height: 20px; }
+.ax .legend-sub { margin: var(--s3) 0 var(--s2); font-size: var(--fs-small); font-weight: 600; }
+.ax .legend-str li { align-items: center; }
+.ax .legend-str .sgn { width: 22px; height: 22px; }

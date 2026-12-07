@@ -154,9 +154,9 @@ def test_start_lists_street_problems_worst_first(browser, site):
     rows = pg.locator("#strrows [data-street]")
     assert [r.get_attribute("data-street") for r in rows.all()] == ["AAAA0002", "AAAA0001", "AAAA0003"]
     first = rows.nth(0)
-    assert first.locator(".nm").inner_text() == "Sidewalk blocked" and first.locator(".badge").inner_text() == "Can't get past"
+    assert first.locator(".nm").inner_text() == "Sidewalk blocked" and first.locator(".badge").inner_text() == "High severity"
     assert first.locator(".sub").inner_text() == "West High Street at Main Street · 2 days ago"
-    assert rows.nth(2).locator(".nm").inner_text() == "Water ponding" and rows.nth(2).locator(".badge").inner_text() == "Annoying"
+    assert rows.nth(2).locator(".nm").inner_text() == "Water ponding" and rows.nth(2).locator(".badge").inner_text() == "Low severity"
     assert pg.evaluate("AtlasMap.map.getZoom()") >= 14  # from the whole city the map moves to where the reports are
     assert not pg.errors
 
@@ -167,8 +167,8 @@ def test_a_row_opens_the_problem_card_with_photos_and_the_note(browser, site):
     pg.click("[data-street=AAAA0002]")
     pg.wait_for_selector("#h-street")
     card = pg.locator(".strcard")
-    assert pg.inner_text("#h-street") == "Sidewalk blocked" and card.locator(".badge").inner_text() == "Can't get past"
-    assert [p.inner_text() for p in card.locator(".conf").all()] == ["West High Street at Main Street", "Seen 2 days ago"]
+    assert pg.inner_text("#h-street") == "Sidewalk blocked" and card.locator(".badge").inner_text() == "High severity"
+    assert [p.inner_text() for p in card.locator(".conf").all()] == ["West High Street at Main Street", "Reported 2 days ago"]
     assert card.locator(".strnote").inner_text() == NOTE
     text = card.inner_text().lower()
     assert "not checked" not in text and "60 days" not in text and "sent by" not in text  # no small print on the card
@@ -190,7 +190,7 @@ def test_tapping_a_sign_opens_the_same_card(browser, site):
     zoom_to(pg)
     pg.locator(".strsign.hard").click()
     pg.wait_for_selector("#h-street")
-    assert pg.inner_text("#h-street") == "Sidewalk cracked or uneven" and pg.inner_text(".strcard .badge") == "Hard to get past"
+    assert pg.inner_text("#h-street") == "Sidewalk cracked or uneven" and pg.inner_text(".strcard .badge") == "Moderate severity"
     assert pg.locator(".strcard .repstrip").count() == 0 and pg.locator(".strcard .strnote").count() == 0  # nothing empty
     assert not pg.api.of("street_report_photo")
     pg.locator(".strsign.annoying").click()  # another sign: the card changes in place
@@ -310,7 +310,7 @@ def test_a_route_goes_around_a_blocked_report_and_says_so(browser, site):
     pg.wait_for_selector("html[data-street-reports='1']")
     _open_route(pg, case)
     box = pg.locator(".strroute")
-    assert box.count() == 1 and "Goes around sidewalk blocked on Test Street, reported as can't get past." in box.inner_text()
+    assert box.count() == 1 and "Goes around sidewalk blocked on Test Street, high severity." in box.inner_text()
     assert "longer." in box.inner_text() and box.locator("svg.sgn.blocked").count() == 1
     assert box.get_by_role("button", name="Use the shorter way").bounding_box()["height"] >= 44
     assert pg.evaluate("AtlasMap.S.view") == "route" and not pg.errors
@@ -332,13 +332,13 @@ def test_the_shorter_way_names_the_report_on_its_step_and_opens_it_over_the_rout
     pg.wait_for_selector("[data-nav=around]")
     assert pg.evaluate("document.activeElement.dataset.nav") == "around"  # focus stays on the switch
     box = pg.inner_text(".strroute")
-    assert "The shorter way." in box and "It passes sidewalk blocked on Test Street, reported as can't get past." in box and "Another way goes around it" in box
+    assert "The shorter way." in box and "It passes sidewalk blocked on Test Street, high severity." in box and "Another way goes around it" in box
     # the report is named in the list above the steps and on the step where it is
     row = pg.locator(".strlist [data-street=CCCC0001]")
-    assert row.locator(".nm").inner_text() == "Sidewalk blocked" and row.locator(".badge").inner_text() == "Can't get past"
+    assert row.locator(".nm").inner_text() == "Sidewalk blocked" and row.locator(".badge").inner_text() == "High severity"
     steps = [s.inner_text() for s in pg.locator(".routelist li").all()]
     marked = [s for s in steps if "reported:" in s]
-    assert len(marked) == 1 and "; reported: sidewalk blocked, can't get past." in marked[0]
+    assert len(marked) == 1 and "; reported: sidewalk blocked, high severity." in marked[0]
     assert pg.locator(".routelist li svg.sgn.blocked").count() == 1
     # opening it keeps the route: the card comes as a sheet, and Escape closes only the sheet
     row.click()
@@ -368,10 +368,10 @@ def test_when_there_is_no_other_way_the_route_says_so(browser, site):
     pg.wait_for_selector("html[data-street-reports='1']")
     _open_route(pg, case)
     box = pg.locator(".strroute.stuck")
-    assert box.count() == 1 and "No way around. This route passes sidewalk blocked on Test Street, reported as can't get past." in box.inner_text()
+    assert box.count() == 1 and "No way around. This route passes sidewalk blocked on Test Street, high severity." in box.inner_text()
     assert pg.locator("[data-nav=direct], [data-nav=around]").count() == 0  # there is nothing to switch to
     marked = [s.inner_text() for s in pg.locator(".routelist li").all() if "reported:" in s.inner_text()]
-    assert len(marked) == 1 and "sidewalk blocked, can't get past" in marked[0]
+    assert len(marked) == 1 and "sidewalk blocked, high severity" in marked[0]
     assert not pg.errors
 
 
@@ -404,7 +404,7 @@ def test_an_open_route_is_found_again_when_a_block_is_reported_on_it(browser, si
     assert pg.locator(".strroute").count() == 0
     _send(pg, [("CCCC0001", "sidewalk_obstructions", "blocked", case["spot"][0], case["spot"][1], "Test Street", 0, NOTE, 0)])
     pg.wait_for_selector(".strroute")
-    assert "Goes around sidewalk blocked on Test Street, reported as can't get past." in pg.inner_text(".strroute")
+    assert "Goes around sidewalk blocked on Test Street, high severity." in pg.inner_text(".strroute")
     assert [s.inner_text() for s in pg.locator(".routelist li").all()] != before
     assert pg.evaluate("AtlasMap.S.view") == "route" and not pg.errors
 
@@ -442,7 +442,7 @@ def test_many_reports_on_one_step_are_counted_not_listed(browser, site):
     pg.get_by_role("button", name="Use the shorter way").click()
     pg.wait_for_selector("[data-nav=around]")
     marked = [s.inner_text() for s in pg.locator(".routelist li").all() if "reported" in s.inner_text()]
-    assert len(marked) == 1 and "; 4 reported problems on this stretch: 1 can't get past, 2 hard to get past." in marked[0]
+    assert len(marked) == 1 and "; 4 reported problems on this stretch: 1 high severity, 2 moderate." in marked[0]
     assert "reported:" not in marked[0]
     # the list above the steps shows three and says how many more
     assert pg.locator(".strlist [data-street]").count() == 3 and "1 more, named in the steps below." in pg.inner_text("#panel-body")
@@ -452,8 +452,8 @@ def test_many_reports_on_one_step_are_counted_not_listed(browser, site):
 @pytest.mark.skipif(not GRAPH.exists(), reason="walking network not built")
 def test_the_spoken_step_says_the_report_as_its_own_sentence(browser, site):
     pg = open_map(browser, site, rows="[]")
-    said = pg.evaluate("AtlasVoice.words.step({text: 'Head north on Main Street for 120 feet; reported: sidewalk blocked, can\\'t get past.'})")
-    assert said == "Head north on Main Street for 120 feet. Reported: sidewalk blocked, can't get past."
+    said = pg.evaluate("AtlasVoice.words.step({text: 'Head north on Main Street for 120 feet; reported: sidewalk blocked, high severity.'})")
+    assert said == "Head north on Main Street for 120 feet. Reported: sidewalk blocked, high severity."
 
 
 @pytest.mark.skipif(not GRAPH.exists(), reason="walking network not built")

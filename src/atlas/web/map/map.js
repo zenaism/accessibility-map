@@ -504,7 +504,8 @@
     if (other.length) h += '<h3 class="sec">Other facts</h3>' + other.map((f) => '<div class="dfact">' + icon('info') + '<div><div class="k">' + esc(f.attribute) + '</div><div class="v">' + esc(f.detail || f.value) + '</div></div><span></span>' + (f.source ? '<div class="q"><a href="' + esc(f.source) + '" target="_blank" rel="noopener">' + esc(host(f.source)) + '<span class="vh"> (opens in a new tab)</span></a>' + (f.date ? ', ' + esc(fmtMonth(f.date)) : '') + '</div>' : '') + '</div>').join('');
     const r = g.route;
     if (r && r.directions) h += '<h3 class="sec">Route steps from ' + esc(r.from) + '</h3><p class="muted small">About ' + r.length_feet.toLocaleString() + ' feet. ' + esc(r.compared_with_shortest || '') + '</p><ol class="routelist">' + r.directions.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ol><p class="muted small">Suggested from map data, not checked on site.</p>';
-    if (g.arrival || g.bus_stop) h += '<h3 class="sec">Getting there</h3><ul class="plain">' + (g.arrival ? '<li>' + esc(g.arrival) + '</li>' : '') + (g.bus_stop ? '<li>Nearest bus stop: ' + esc(g.bus_stop.name) + ', about ' + Math.round(g.bus_stop.metres * 3.28084 / 50) * 50 + ' ft</li>' : '') + '</ul>';
+    const ns = nearStop(it);   // the nearest stop marked for wheelchair boarding (the route panel can start there)
+    if (g.arrival || g.bus_stop || ns) h += '<h3 class="sec">Getting there</h3><ul class="plain">' + (g.arrival ? '<li>' + esc(g.arrival) + '</li>' : '') + (g.bus_stop ? '<li>Nearest bus stop: ' + esc(g.bus_stop.name) + ', about ' + Math.round(g.bus_stop.metres * 3.28084 / 50) * 50 + ' ft</li>' : '') + (ns ? '<li>Nearest stop with wheelchair boarding: ' + esc(ns.name) + ', about ' + stopFeet(ns) + '</li>' : '') + '</ul>';
     const rows = [];
     if (d.address) rows.push('<li>Address: ' + esc(d.address) + '</li>');
     if (d.phone) rows.push('<li>Phone: <a href="tel:' + esc(String(d.phone).replace(/[^+\d]/g, '')) + '">' + esc(d.phone) + '</a></li>');
@@ -556,6 +557,7 @@
     legendEl.className = 'legend-pop'; legendEl.setAttribute('role', 'dialog'); legendEl.setAttribute('aria-labelledby', 'legend-h'); legendEl.tabIndex = -1;
     legendEl.innerHTML = '<div class="legend-head"><h2 id="legend-h">Legend</h2><button type="button" class="btn btn-icon btn-ghost" id="legend-x" aria-label="Close legend">' + icon('close') + '</button></div>'
       + '<ul class="legend-list">' + ['yes', 'partial', 'no', 'unknown'].map((k) => '<li><span class="ld ' + k + '" aria-hidden="true">' + SYM[k] + '</span><b>' + WORD[k] + '</b><span class="muted small">' + SHORT[k] + '</span></li>').join('') + '</ul>'
+      + (SR.rows.length ? '<h3 class="legend-sub" id="legend-str-h">Street problems</h3><ul class="legend-list legend-str" aria-labelledby="legend-str-h">' + ['blocked', 'hard', 'annoying'].map((k) => '<li>' + strSign(k) + '<b>' + strSev(k) + '</b></li>').join('') + '</ul>' : '')
       + '<button type="button" class="legend-toggle" id="legend-more-btn" aria-expanded="false" aria-controls="legend-more">More</button>'
       + '<div class="legend-more" id="legend-more"><div class="legend-more-in">'
       + '<ul class="legend-kinds" aria-label="Kinds of place">' + [['building', 'Building'], ['toilet', 'Restroom'], ['utensils', 'Food'], ['bed', 'Lodging'], ['map', 'Park'], ['route', 'Trail']].map(([ic, l]) => '<li>' + icon(ic) + '<span>' + l + '</span></li>').join('') + '</ul>'

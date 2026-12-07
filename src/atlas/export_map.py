@@ -641,6 +641,9 @@ def write() -> list[Path]:
             if seen[k] > 1:
                 f["properties"]["link_id"] = f"{k}-{seen[k]}"
         fc = collection(region, feats)
+        stops = boardable_stops(region)
+        if stops:
+            fc["boardable_stops"] = stops
         p = MAP / f"{region}_atlas.geojson"
         p.write_text(json.dumps(fc, ensure_ascii=False))
         written.append(p)
@@ -1163,6 +1166,31 @@ STEEP = 8.33  # ADA maximum ramp running slope, percent
 
 def _metric(gdf):
     return gdf.to_crs(METRIC) if gdf.crs else gdf.set_crs(WGS84).to_crs(METRIC)
+
+
+def boardable_stops(region: str) -> dict | None:
+    """The bus stops the transit agency marks for wheelchair boarding (GTFS wheelchair_boarding = 1), for the route
+    panel's "Bus stop" start. None for a city without a feed or without a single marked stop. Stops coded 0 (no
+    information) or 2 are left out: the route panel only offers a stop the agency itself says can be boarded."""
+    feeds = sorted((PROCESSED / region).glob("gtfs_*.obs.parquet"))
+    if not feeds:
+        return None
+    o = pd.read_parquet(feeds[0])
+    o = o[(o["attribute"] == "wheelchair_boarding") & (o["value"].astype(str) == "1")].dropna(subset=["lat", "lon"])
+    if o.empty:
+        return None
+    seen, stops = set(), []
+    for r in o.sort_values(["name", "lat", "lon"]).itertuples():
+        k = (r.name, round(float(r.lat), 5), round(float(r.lon), 5))
+        if k not in seen:
+            seen.add(k)
+            stops.append({"name": _stop(str(r.name)), "lat": k[1], "lon": k[2]})
+    day = str(o["observed_at"].iloc[0])
+    return {
+        "source": str(o["source"].iloc[0]),
+        "feed_date": f"{day[:4]}-{day[4:6]}-{day[6:8]}" if len(day) == 8 and day.isdigit() else day[:10],
+        "stops": stops,
+    }
 
 
 def _transit_stops(d: Path):

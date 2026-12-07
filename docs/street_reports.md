@@ -4,16 +4,17 @@ Status: **phase 1 built 2026-12-01, database script run the same day; published 
 **Phase 2 built and published 2026-12-07 (D-137, D-138): reports show on the map as signs and routes use them.** The database script with the new functions was run on the live project the same day (20 open Cincinnati reports answered from outside).
 
 ## What is built (phase 2, local only: signs on the map and reports in routes)
-- **Signs:** one per open report, a shape for each level: red disc with a bar (can't get past), amber triangle (hard to get
+- **Signs:** one per open report, a shape for each level: red disc with a bar (high severity: can't get past), amber triangle (moderate: hard to get
   past), small yellow diamond (annoying). Zoomed out they merge into a counted group that shows the worst level.
-- **Problem card:** tap a sign for the type, the level, the street, "Seen N days ago", the visitor's photos (tap to open
+- **Problem card:** tap a sign for the type, the level, the street, "Reported N days ago", the visitor's photos (tap to open
   large) and note. No small print under it (owner's request).
+- **Words (D-142):** the card, list, legend and route text use the report form's words: High severity (stored `blocked`,
+  can't get past), Moderate severity (`hard`), Low severity (`annoying`).
 - **Street problems** on Start lists every report of the city, worst first, for keyboards and screen readers.
 - **Routes (D-138):** a "can't get past" spot is closed: the route takes any other way, however much longer, and says what
   it went around; when there is no other way it still shows a route with **No way around** at the top. A "hard to get past"
   spot costs 1.5 times (curb ramp, sidewalk repair and sidewalk blocked reports). There is a **Use the shorter way** button. Every report the route still passes is named on its step, spoken, and listed above the steps;
-  more than two reports on one step are counted instead ("10 reported problems on this stretch: 3 can't get past, 5 hard
-  to get past"), so a step stays one short sentence;
+  more than two reports on one step are counted instead ("10 reported problems on this stretch: 3 high severity, 5 moderate"), so a step stays one short sentence;
   tapping one opens the card over the route.
 - **The latest report counts (D-138):** a report replaces an older one of the same kind within 10 m when it was seen at
   least an hour later, on the map and in routes. So a spot opens again when someone reports it there with a lower level.
