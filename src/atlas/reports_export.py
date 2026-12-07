@@ -22,7 +22,7 @@ import yaml
 from .core import ROOT
 
 PAGE = 20  # rows per request: photos make rows large
-COLUMNS = ["ref", "created_at", "status", "category", "place_name", "link_id", "region", "description", "contact",
+COLUMNS = ["ref", "created_at", "status", "category", "severity", "place_name", "link_id", "region", "description", "contact",
            "photo", "page_url", "team_notes"]  # fmt: skip
 CATEGORY = {
     "blocked_or_broken": "Blocked or broken",

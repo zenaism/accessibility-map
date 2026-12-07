@@ -20,9 +20,10 @@
   (window.__REGIONS || []).forEach((r) => { CITY[r.id] = r.short; });
   const STAR_WORDS = ['', 'Not accessible', 'Hard to use', 'Usable with effort', 'Mostly accessible', 'Fully accessible'];
   const PARTS = [['entrance', 'Entrance'], ['restroom', 'Restroom'], ['parking', 'Parking'], ['inside', 'Inside']];
-  const WHO = [['wheelchair', 'Wheelchair'], ['mobility_aid', 'Cane or walker'], ['blind_low_vision', 'Blind or low vision'], ['deaf_hoh', 'Deaf or hard of hearing'], ['companion', 'Companion'], ['other', 'Other']];
+  const WHO = [['wheelchair', 'Wheelchair'], ['mobility_aid', 'Cane or walker'], ['blind_low_vision', 'Blind or low vision'], ['deaf_hoh', 'Deaf or hard of hearing'], ['companion', 'Companion'], ['other', 'Other'], ['none', 'None']];
   // chip -> database category (Blocked and Broken lift both send blocked_or_broken)
   const PROBLEMS = [['blocked', 'Blocked', 'blocked_or_broken', 'alert'], ['lift', 'Broken lift', 'blocked_or_broken', 'door'], ['wrong', 'Wrong info', 'wrong_info', 'info'], ['other', 'Other', 'other', 'plus']];
+  const LEVELS = [['low', 'Low'], ['moderate', 'Moderate'], ['high', 'High']];   // how severe a problem at a place is (a street spot has its own list in street.js)
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const BADGE = { accessible: 'yes', partial: 'partial', not_accessible: 'no', unknown: 'unknown' };
   const WORD = { yes: 'Accessible', partial: 'Partly accessible', no: 'Not accessible', unknown: 'Not known' };
@@ -45,9 +46,9 @@
 
   // ---- state
   let R = null, root = null, opener = null, lastTab = null, held = [];
-  const fresh = () => ({ view: 'form', place: null, noPlace: false, stars: 0, parts: {}, visit: '', who: '', problem: '', comment: '', contact: '', photo: null, photoUrl: null, photoMsg: '', photoErr: '', openMore: false, openExtra: false, spot: null, whereOpen: false, mapOpen: false, wq: '', here: null, sCat: '', sSev: 'hard', sNote: '', sPhotos: [], sOpen: false, sId: newId(), sBusy: false, typedOpen: false, tq: '', tres: null, pop: null, sErr: '', errors: [], banner: null, busy: false, sent: { rating: false, problem: false }, ids: { problem: newId() }, ref: null, limit: { rating: false, problem: false }, existing: null, outcome: null, prev: 'form', deleted: false });
+  const fresh = () => ({ view: 'form', place: null, noPlace: false, stars: 0, parts: {}, visit: '', who: '', problem: '', sev: '', comment: '', contact: '', photo: null, photoUrl: null, photoMsg: '', photoErr: '', openMore: false, openExtra: false, spot: null, whereOpen: false, mapOpen: false, wq: '', here: null, sCat: '', sSev: 'hard', sNote: '', sPhotos: [], sOpen: false, sId: newId(), sBusy: false, typedOpen: false, tq: '', tres: null, pop: null, sErr: '', errors: [], banner: null, busy: false, sent: { rating: false, problem: false }, ids: { problem: newId() }, ref: null, limit: { rating: false, problem: false }, existing: null, outcome: null, prev: 'form', deleted: false });
   const draftKey = () => 'atlas-report-draft-v2-' + (R.noPlace ? 'map' : R.place ? R.place.id : 'none');
-  const saveDraft = () => store.set(draftKey(), JSON.stringify({ stars: R.stars, parts: R.parts, visit: R.visit, who: R.who, problem: R.problem, comment: R.comment, contact: R.contact, pid: R.ids.problem }));
+  const saveDraft = () => store.set(draftKey(), JSON.stringify({ stars: R.stars, parts: R.parts, visit: R.visit, who: R.who, problem: R.problem, sev: R.sev, comment: R.comment, contact: R.contact, pid: R.ids.problem }));
   const rated = (id) => json('atlas-rated-' + id, null);
   const mine = () => json('atlas-my-reports', []);
   const setMine = (l) => store.set('atlas-my-reports', JSON.stringify(l.slice(0, 100)));
@@ -70,8 +71,8 @@
     const ex = R.place && rated(R.place.id);
     if (ex && ex.overall) { R.existing = ex; R.stars = ex.overall; R.parts = { entrance: ex.entrance, restroom: ex.restroom, parking: ex.parking, inside: ex.inside }; R.visit = ex.visited || ''; R.who = ex.profile || ''; R.comment = ex.comment || ''; R.banner = { kind: 'info', icon: 'check', text: 'You rated this place ' + ex.overall + ' of 5. You can change it.' }; }
     const d = json(draftKey(), null);
-    if (d && !ex) { R.stars = d.stars || 0; R.parts = d.parts || {}; R.visit = d.visit || ''; R.who = d.who || ''; R.problem = d.problem || ''; R.comment = d.comment || ''; R.contact = d.contact || ''; if (d.pid) R.ids.problem = d.pid; R.openMore = Object.values(R.parts).some(Boolean) || !!R.visit || !!R.who; R.openExtra = !!(R.comment || R.contact); }
-    else if (d && ex) { R.problem = d.problem || ''; R.contact = d.contact || ''; if (d.pid) R.ids.problem = d.pid; }
+    if (d && !ex) { R.stars = d.stars || 0; R.parts = d.parts || {}; R.visit = d.visit || ''; R.who = d.who || ''; R.problem = d.problem || ''; R.sev = d.sev || ''; R.comment = d.comment || ''; R.contact = d.contact || ''; if (d.pid) R.ids.problem = d.pid; R.openMore = Object.values(R.parts).some(Boolean) || !!R.visit || !!R.who; R.openExtra = !!(R.comment || R.contact); }
+    else if (d && ex) { R.problem = d.problem || ''; R.sev = d.sev || ''; R.contact = d.contact || ''; if (d.pid) R.ids.problem = d.pid; }
     if (ctx && ctx.text) { R.comment = String(ctx.text).slice(0, 500); R.openExtra = true; }
     if (ctx && ctx.stars >= 1 && ctx.stars <= 5 && !ex) R.stars = ctx.stars | 0;                       // from the stars on the place card
     if (ctx && ctx.problem && PROBLEMS.some((p) => p[0] === ctx.problem)) R.problem = ctx.problem;     // from a problem chip on the place card
@@ -149,13 +150,13 @@
     const photoPart = '<div class="field"><span class="lbl" id="rp-photo-l">Photo <span class="tag">Problem only</span></span>'
       + '<div class="rowbtns" role="group" aria-labelledby="rp-photo-l">' + (matchMedia('(pointer:coarse)').matches ? '<button type="button" class="btn btn-secondary" data-cam>' + icon('camera') + '<span>Take photo</span></button>' : '') + '<button type="button" class="btn btn-secondary" data-pick>' + icon('image') + '<span>Choose photo</span></button></div>'
       + '<input type="file" accept="image/*" capture="environment" id="rp-cam" hidden><input type="file" accept="image/*" id="rp-file" hidden>'
-      + '<p class="hint" id="rp-photo-hint">Goes with a problem. Shrinks to about 200 KB. No location data.</p>'
+      + '<p class="hint" id="rp-photo-hint">Goes with a problem. Shrinks to about 200 KB. No location data.' + (R.place ? ' Shown on this place\u2019s page.' : '') + '</p>'
       + (R.photoErr ? '<p class="err" id="rp-photo-err">' + icon('alert') + '<span>' + esc(R.photoErr) + '</span></p>' : errFor('photo'))
       + (R.photo ? '<div class="photo-prev"><div class="thumb"><img alt="Preview of the photo you added" src="' + R.photoUrl + '" style="width:56px;height:56px;object-fit:cover;border-radius:10px"></div><div style="flex:1"><b>Photo ready</b><div class="muted small">' + Math.round(R.photo.size / 1024) + ' KB</div></div><button type="button" class="btn btn-secondary" data-rm>' + icon('trash') + '<span>Remove</span></button></div>' : '')
       + '<p class="small muted" id="rp-pmsg" role="status" aria-live="polite">' + esc(R.photoMsg) + '</p></div>';
     return '<details class="disc rp-more" id="rp-extra"' + (R.openExtra ? ' open' : '') + '><summary><span><b>Add photo or comment</b></span>' + icon('down') + '</summary><div class="body">'
       + '<div class="field"><label class="lbl" for="rp-comment">Comment <span class="tag">Optional</span></label><textarea class="textarea" id="rp-comment" rows="3" aria-describedby="rp-comment-hint rp-comment-err"' + (over ? ' aria-invalid="true"' : '') + '>' + esc(R.comment) + '</textarea>'
-      + '<div class="hint rp-hint-row"><span id="rp-comment-hint">Saved with your rating or report. Not published.</span><span id="rp-count" aria-live="off">' + R.comment.length + ' of ' + limit() + '</span></div>'
+      + '<div class="hint rp-hint-row"><span id="rp-comment-hint">' + (R.problem && R.place ? 'Shown with your problem on this place\u2019s page. No names or phone numbers.' : 'Saved with your rating. Not published.') + '</span><span id="rp-count" aria-live="off">' + R.comment.length + ' of ' + limit() + '</span></div>'
       + errFor('comment') + '</div>' + photoPart
       + '<div class="field"><label class="lbl" for="rp-contact">Want a reply? <span class="tag">Problem only</span></label><input class="input" id="rp-contact" maxlength="200" autocomplete="off" placeholder="Email or phone" value="' + esc(R.contact) + '"></div>'
       + '<div class="rp-hp vh" aria-hidden="true"><label>Website<input type="text" id="rp-web" tabindex="-1" autocomplete="off"></label></div></div></details>';
@@ -289,13 +290,15 @@
     return near + hintNo + '<p class="lbl" id="rp-swl">What is wrong? <span class="tag req">required</span></p>'
       + '<div class="rp-quick" role="group" aria-labelledby="rp-swl">' + A.QUICK.map((q) => '<button type="button" class="rp-q" data-sq="' + q[0] + '" aria-pressed="' + (R.sCat === q[0]) + '"' + (s ? '' : ' disabled') + '>' + A.svg(q[3]) + '<span>' + esc(q[1]) + '</span></button>').join('') + '</div>'
       + '<div class="rp-sel"><select id="rp-sq-more" class="select" aria-label="Something else"' + (s ? '' : ' disabled') + '><option value="">Something else…</option>' + A.MORE.map((m) => '<option value="' + m[0] + '"' + (R.sCat === m[0] ? ' selected' : '') + '>' + esc(m[1]) + '</option>').join('') + '</select>' + icon('down') + '</div>'
-      + '<details class="disc" id="rp-sdet"' + (R.sOpen ? ' open' : '') + '><summary><span><b>Add details</b><small>How bad it is, a note</small></span>' + icon('down') + '</summary><div class="body"><div class="rp-seg" role="radiogroup" aria-label="How bad is it">'
-      + A.SEVERITY.map((v) => '<label><input type="radio" name="rp-sev" value="' + v[0] + '"' + (R.sSev === v[0] ? ' checked' : '') + '>' + A.svg(v[2]) + '<span>' + esc(v[1]) + '</span></label>').join('') + '</div>'
+      + '<p class="lbl" id="rp-sevl">How severe is it?</p><div class="rp-seg" role="radiogroup" aria-labelledby="rp-sevl">'
+      + A.SEVERITY.map((v) => '<label><input type="radio" name="rp-sev" value="' + v[0] + '"' + (R.sSev === v[0] ? ' checked' : '') + '><span>' + esc(v[1]) + '</span></label>').join('') + '</div>'
+      + '<details class="disc" id="rp-sdet"' + (R.sOpen ? ' open' : '') + '><summary><span><b>Add a note</b></span>' + icon('down') + '</summary><div class="body">'
       + '<div class="field"><label class="lbl" for="rp-snote">Note <span class="tag">optional</span></label><textarea class="textarea" id="rp-snote" rows="3" maxlength="1000" placeholder="Anything else we should know?">' + esc(R.sNote) + '</textarea></div></div></details>'
       + '<p class="lbl">Photos <span class="tag">optional, up to 3</span></p>'
       + (R.sPhotos.length ? '<div class="rp-thumbs">' + R.sPhotos.map((p, i) => '<div class="rp-slot"><img src="' + p.url + '" alt="Photo ' + (i + 1) + '"><button type="button" data-srm="' + i + '" aria-label="Remove photo ' + (i + 1) + '">' + icon('close') + '</button></div>').join('') + '</div>' : '')
       + (R.sErr ? '<p class="err" role="alert">' + icon('alert') + '<span>' + esc(R.sErr) + '</span></p>' : '')
-      + '<button type="button" class="btn btn-secondary block rp-cam" data-spick' + (R.sPhotos.length >= 3 ? ' disabled' : '') + '>' + icon('camera') + '<span>' + (R.sPhotos.length ? 'Add another photo' : 'Take or add photos') + '</span></button><input type="file" id="rp-sfile" accept="image/*" multiple hidden>';
+      + '<button type="button" class="btn btn-secondary block rp-cam" data-spick' + (R.sPhotos.length >= 3 ? ' disabled' : '') + '>' + icon('camera') + '<span>' + (R.sPhotos.length ? 'Add another photo' : 'Take or add photos') + '</span></button><input type="file" id="rp-sfile" accept="image/*" multiple hidden>'
+      + '<p class="hint" id="rp-spublic">Your report, note and photos show on the map. No names or phone numbers.</p>';
   }
   async function addSpotFiles(files) {
     R.sErr = '';
@@ -310,6 +313,7 @@
     R.sBusy = true; R.banner = null; render('#rp-send');
     try {
       const ref = await ST().submit({ id: R.sId, device: DEVICE, region: R.spot.region, category: R.sCat, severity: R.sSev, spot: R.spot, note: R.sNote, photos: R.sPhotos.map((x) => x.blob) });
+      atlas.emit('atlas:street-report-sent', { region: R.spot.region });   // the map shows the new sign at once (D-137)
       R.sBusy = false; R.pop = { ref }; render('#rp-pop-h'); say('Report sent. Your code is ' + ref);
     } catch (e) { R.sBusy = false; R.banner = { kind: 'error', icon: 'alert', text: ST().friendly(String(e.message || e), false) }; render('#rp-send'); }
   }
@@ -336,7 +340,8 @@
     return whereHtml() + bannerHtml()
       + (R.noPlace ? '' : rateOk ? starsHtml() + moreHtml() : (R.place ? '<div class="banner info" role="note">' + icon('info') + '<span>Ratings are not open for ' + esc(CITY[R.place.region] || R.place.region) + ' yet. You can still report a problem.</span></div>' : starsHtml() + moreHtml()))
       + '<fieldset class="group" id="rp-problem"' + (R.limit.problem ? ' disabled' : '') + ' aria-describedby="rp-problem-err"><legend class="h2s">Something is wrong? <span class="tag">Optional</span></legend><div class="chip-grid">'
-      + PROBLEMS.map(([k, l, c, ic]) => chip('data-problem="' + k + '"', ic, l, R.problem === k)).join('') + '</div>' + errFor('problem') + '</fieldset>'
+      + PROBLEMS.map(([k, l, c, ic]) => chip('data-problem="' + k + '"', ic, l, R.problem === k)).join('') + '</div>' + errFor('problem')
+      + (R.problem ? '<p class="lbl" id="rp-psevl">How severe is it? <span class="tag">Optional</span></p><div class="rp-seg" role="radiogroup" aria-labelledby="rp-psevl">' + LEVELS.map(([k, l]) => '<label><input type="radio" name="rp-psev" value="' + k + '"' + (R.sev === k ? ' checked' : '') + '><span>' + l + '</span></label>').join('') + '</div>' : '') + '</fieldset>'
       + extraHtml()
       + '<p><button type="button" class="btn btn-ghost" data-act="mine">' + icon('list') + '<span>My ratings and reports on this device</span></button></p>';
   }
@@ -424,8 +429,9 @@
   async function readError(r) { let t = ''; try { t = (await r.json()).message || ''; } catch (x) { /* not json */ } return t || 'the server said ' + r.status; }
   async function sendRating() {
     const body = { p_link_id: R.place.id, p_region: R.place.region, p_device_id: DEVICE, p_overall: R.stars, p_entrance: R.parts.entrance || null, p_restroom: R.parts.restroom || null, p_parking: R.parts.parking || null, p_inside: R.parts.inside || null, p_profile: R.who || null, p_visited: R.visit || null, p_comment: R.comment.trim() || null };
-    const r = await rpc('submit_rating', body);
-    if (!r.ok) throw new Error(await readError(r));
+    let r = await rpc('submit_rating', body), why = r.ok ? '' : await readError(r);
+    if (!r.ok && /profile/i.test(why)) { body.p_profile = null; r = await rpc('submit_rating', body); why = r.ok ? '' : await readError(r); }   // a database older than the page does not know "None" yet: the stars still go
+    if (!r.ok) throw new Error(why);
     store.set('atlas-rated-' + R.place.id, JSON.stringify({ overall: R.stars, entrance: R.parts.entrance || null, restroom: R.parts.restroom || null, parking: R.parts.parking || null, inside: R.parts.inside || null, profile: R.who || null, visited: R.visit || null, comment: R.comment.trim() || null }));
     const l = mine().filter((m) => !(m.k === 'rating' && m.id === R.place.id)); l.unshift({ k: 'rating', id: R.place.id, name: R.place.name, region: R.place.region, stars: R.stars, ts: Date.now() }); setMine(l);
     R.sent.rating = true;
@@ -434,10 +440,14 @@
     const chipName = PROBLEMS.find((p) => p[0] === R.problem);
     let text = R.comment.trim();
     if (!text) text = chipName[1]; else if (text.length < 5) text = chipName[1] + ': ' + text;   // the database needs 5 to 1000 characters
-    const body = { p_report_id: R.ids.problem, p_device_id: DEVICE, p_category: chipName[2], p_description: text.slice(0, 1000), p_link_id: R.place ? R.place.id : null, p_place_name: R.place ? R.place.name : null, p_region: region(), p_contact: R.contact.trim() || null, p_photo_b64: R.photo ? await b64(R.photo) : null, p_page_url: location.href.split('#')[0].slice(0, 300), p_user_agent: navigator.userAgent.slice(0, 300), p_website: ($('#rp-web', root) || {}).value || '' };
-    const r = await rpc('submit_problem_report', body);
+    const body = { p_report_id: R.ids.problem, p_device_id: DEVICE, p_category: chipName[2], p_severity: R.sev || null, p_description: text.slice(0, 1000), p_link_id: R.place ? R.place.id : null, p_place_name: R.place ? R.place.name : null, p_region: region(), p_contact: R.contact.trim() || null, p_photo_b64: R.photo ? await b64(R.photo) : null, p_page_url: location.href.split('#')[0].slice(0, 300), p_user_agent: navigator.userAgent.slice(0, 300), p_website: ($('#rp-web', root) || {}).value || '' };
+    let r = await rpc('submit_problem_report', body);
+    if (r.status === 404) { delete body.p_severity; r = await rpc('submit_problem_report', body); }   // a database older than the page has no severity yet: the report still goes
     if (!r.ok) throw new Error(await readError(r));
     R.ref = String(await r.json());
+    // the note and photo of a place report show on the place card (D-136): the form says so, and only then is the report marked public
+    if (R.place) { try { await rpc('publish_report', { p_report_id: R.ids.problem, p_device_id: DEVICE }); } catch (e) { /* it stays private */ } }
+    if (R.place) atlas.emit('atlas:report-sent', { placeId: R.place.id, region: R.place.region });
     const l = mine(); l.unshift({ k: 'problem', id: R.ids.problem, ref: R.ref, name: R.place ? R.place.name : '', label: chipName[1], photo: !!R.photo, region: region(), ts: Date.now() }); setMine(l);
     R.sent.problem = true;
     store.set(draftKey(), '');
@@ -478,7 +488,7 @@
 
   function keepSheet() {
     const row = (ic, t) => '<li>' + icon(ic) + '<span>' + t + '</span></li>';
-    ui.sheet.open({ title: 'What we keep', html: '<h3 class="sec">A rating</h3><ul class="keep">' + row('star', 'Your stars, for the whole place and any parts you tap') + row('clock', 'Visit month and who you are, if you add them') + row('settings', 'Your comment: saved for research, never published') + row('list', 'A random code for this device, to keep one rating per place') + '</ul><h3 class="sec">A problem</h3><ul class="keep">' + row('alert', 'The problem, your comment and the place') + row('image', 'Your photo, if you add one, without location data') + row('settings', 'Your device type and the page address') + row('send', 'Your email or phone, only if you add it') + '</ul><h3 class="sec">We do not keep</h3><ul class="keep">' + row('no', 'No name or account') + row('no', 'No IP address in our tables') + row('no', 'Comments and photos are never shown to the public') + '</ul><p class="muted small">Only the average of all stars is public. The team and researchers read comments and problems. Problems are deleted after 24 months, and you can delete one right after sending.</p><button type="button" class="btn btn-primary block" data-sheet-close data-autofocus>Got it</button>' });
+    ui.sheet.open({ title: 'What we keep', html: '<h3 class="sec">A rating</h3><ul class="keep">' + row('star', 'Your stars, for the whole place and any parts you tap') + row('clock', 'Visit month and who you are, if you add them') + row('settings', 'Your comment: saved for research, never published') + row('list', 'A random code for this device, to keep one rating per place') + '</ul><h3 class="sec">A problem</h3><ul class="keep">' + row('alert', 'The problem, your comment and the place') + row('image', 'Your photo, if you add one, without location data') + row('pin', 'The problem, your comment and your photo show on the place\u2019s page') + row('map', 'A street problem shows on the map and in routes, with your note and photos') + row('settings', 'Your device type and the page address') + row('send', 'Your email or phone, only if you add it') + '</ul><h3 class="sec">We do not keep</h3><ul class="keep">' + row('no', 'No name or account') + row('no', 'No IP address in our tables') + row('no', 'Your contact and a rating\u2019s comment are never shown to the public') + '</ul><p class="muted small">The average of all stars is public, and so is a problem at a place or on a street: its type, date, comment and photos. The team and researchers read everything else. Problems are deleted after 24 months, and you can delete one right after sending.</p><button type="button" class="btn btn-primary block" data-sheet-close data-autofocus>Got it</button>' });
   }
   function deleteSheet(id) {
     const m = mine().find((x) => x.k === 'problem' && x.id === id);
@@ -491,6 +501,7 @@
         if (!r.ok) throw new Error('delete failed');
         await r.json();
         setMine(mine().filter((x) => !(x.k === 'problem' && x.id === id)));
+        if (R && R.place) atlas.emit('atlas:report-sent', { placeId: R.place.id, region: R.place.region });
         s.close();
         if (R) { R.view = R.view === 'mine' ? 'mine' : 'deleted'; render(); }
       } catch (err) { b.disabled = false; $('#rp-del-msg', s.el).textContent = 'It could not be deleted just now. Please try again.'; }
@@ -546,6 +557,7 @@
     else if (t.id === 'rp-visit') { R.visit = t.value; saveDraft(); }
     else if (t.id === 'rp-sq-more') { R.sCat = t.value || ''; render('#rp-sq-more'); }
     else if (t.name === 'rp-sev') { R.sSev = t.value; }
+    else if (t.name === 'rp-psev') { R.sev = t.value; saveDraft(); }
     else if (t.id === 'rp-sfile') { addSpotFiles(t.files); t.value = ''; }
     else if (t.id === 'rp-cam' || t.id === 'rp-file') { takePhoto(t.files[0]); t.value = ''; }
   });

@@ -45,6 +45,11 @@ create table if not exists public.street_report_photos (
   primary key (report_id, position)
 );
 
+-- A street report shows on the map in full as soon as it is saved, with no checking step (D-137, owner 2026-12-07).
+-- The team can hide the note and photos of one report by setting this to false; its sign stays until the status changes.
+alter table public.street_reports add column if not exists is_public boolean not null default true;
+alter table public.street_reports alter column is_public set default true;
+
 alter table public.street_reports enable row level security;
 alter table public.street_report_photos enable row level security;
 revoke all on public.street_reports from anon, authenticated;
@@ -151,6 +156,49 @@ end $$;
 revoke all on function public.delete_street_report from public;
 grant execute on function public.delete_street_report to anon, authenticated;
 
+-- The street problems everyone may see on the map and in route steps of one city (D-137): open ones that have not expired,
+-- newest first, each one from the moment it is saved. Where it is, what kind, how bad, when it was seen, the note and the
+-- number of photos (unless the team switched is_public off for that report); a note is left out only when it holds a web
+-- address, email address or phone number (nobody reads notes first, so those are kept back by rule). The device and the page address never leave the table. The team hides a report by
+-- setting its status to fixed, wont_fix or duplicate.
+-- Requests for a personal service (an accommodation, trash cart help) are not street conditions and are never listed.
+-- The page asks once for the whole city, so the database is not told where a visitor looks or walks.
+create or replace function public.street_reports_open(p_region text)
+returns table (ref text, category text, severity text, lat double precision, lon double precision, street_label text,
+               observed_at timestamptz, note text, photo_count smallint)
+language sql stable security definer set search_path = public as $$
+  select upper(substr(r.id::text, 1, 8)), r.category, r.severity, r.lat, r.lon, r.street_label, r.observed_at,
+         case when r.is_public
+               and r.note !~* '(https?://|www\.|[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}|[0-9][0-9 ().-]{7,}[0-9])'
+              then left(r.note, 600) end,
+         case when r.is_public then r.photo_count else 0::smallint end
+    from street_reports r
+   where r.region = p_region
+     and r.status not in ('fixed', 'wont_fix', 'duplicate')
+     and r.expires_at > now()
+     and r.category not in ('reasonable_accommodation', 'trash_cart_exemption', 'trash_cart_pickup')
+   order by r.observed_at desc
+   limit 1000
+$$;
+revoke all on function public.street_reports_open from public;
+grant execute on function public.street_reports_open to anon, authenticated;
+
+-- One public photo of a street report, as base64 JPEG (null when there is none or the report is not public).
+create or replace function public.street_report_photo(p_ref text, p_position int) returns text
+language sql stable security definer set search_path = public as $$
+  select encode(p.photo, 'base64')
+    from street_reports r join street_report_photos p on p.report_id = r.id
+   where upper(substr(r.id::text, 1, 8)) = upper(p_ref)
+     and p.position = p_position
+     and r.is_public
+     and r.status not in ('fixed', 'wont_fix', 'duplicate')
+     and r.expires_at > now()
+   order by r.created_at desc
+   limit 1
+$$;
+revoke all on function public.street_report_photo from public;
+grant execute on function public.street_report_photo to anon, authenticated;
+
 -- The page asks this before showing the button, so nobody sees a form that cannot save.
 create or replace function public.street_ping() returns text
 language sql stable as $$ select 'ok'::text $$;
@@ -173,7 +221,7 @@ create or replace view public.street_reports_review as
 select
   upper(substr(id::text, 1, 8)) as ref,
   created_at, status, category, severity, street_label, region, lat, lon, note, photo_count,
-  location_source, accuracy_m, expires_at, team_notes, id
+  location_source, accuracy_m, expires_at, team_notes, id, is_public
 from public.street_reports
 order by created_at desc;
 revoke all on public.street_reports_review from anon, authenticated;

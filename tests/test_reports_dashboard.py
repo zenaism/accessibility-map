@@ -44,6 +44,10 @@ def test_xlsx_has_a_sheet_per_kind_and_a_summary(tmp_path):
     assert s["A2"].value == "ABCDEF12" and s["E2"].value == "Curb ramps, new/repair"
     assert (tmp_path / "street_photos" / "ABCDEF12_1.jpg").read_bytes() == JPEG
     assert wb["Place reports"]["D2"].value == "Information is wrong"
+    # severity reads as the form's words in both sheets; a place report from before the question has none
+    assert s["F1"].value == "severity" and s["F2"].value == "High"
+    assert wb["Place reports"]["E1"].value == "severity" and wb["Place reports"]["E2"].value is None
+    assert rd.place_rows([{**PLACE[0], "severity": "moderate"}])[0]["severity"] == "Moderate"
 
 
 def test_dashboard_data_cannot_close_the_script_tag(tmp_path):

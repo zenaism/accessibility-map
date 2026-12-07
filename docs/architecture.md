@@ -713,3 +713,116 @@ flowchart TD
   classDef ext fill:#e6e6e6,stroke:#666
   classDef grey fill:#f5f5f5,stroke:#999,color:#555
 ```
+
+## 24. A basemap that shows more as you zoom in (D-135, 2026-12-07, planned)
+
+Not built. Today the page uses Leaflet with USGS picture tiles, which stop at zoom 16. The plan and the open points are in [basemap_handout.md](basemap_handout.md).
+
+```mermaid
+flowchart LR
+  PG[Map page]:::done --> BR[maplibre-gl-leaflet bridge]:::plan
+  BR --> ML[MapLibre draws streets, buildings, house numbers]:::plan
+  ML --> OF[OpenFreeMap vector tiles]:::ext
+  ML --> ST[Style file in the repo<br/>Harbor colours, light and dark]:::plan
+  PG --> LF[Leaflet: rated pins, clusters, routes, report form]:::done
+  PM[cincinnati_places.pmtiles]:::done --> PL[Places as a MapLibre label layer<br/>names never overlap]:::plan
+  PL --> ML
+  PG -. no WebGL or load error .-> US[USGS picture tiles]:::ext
+  classDef done fill:#d4edda,stroke:#2e7d32
+  classDef plan fill:#d6e6f8,stroke:#1565c0
+  classDef ext fill:#e6e6e6,stroke:#666
+```
+
+## 25. Reported problems on the place card, shown like reviews (D-136, 2026-12-07, published 2026-12-07, database script run)
+
+The card shows what visitors sent about a place the way a map app shows reviews: photos to swipe through and each person's
+note. A note or photo is public only when the form told its sender it would be shown. The card asks once per city, so the
+database is not told which place is opened.
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant C as Place card
+  participant F as Rate or report form
+  participant S as Supabase functions
+  participant T as Reports table
+  P->>C: Open a place
+  C->>S: place reports for the city
+  S->>T: open reports, last 180 days
+  T-->>S: place, type, date, public note, has public photo
+  S-->>C: list without contact or device
+  C-->>P: Photo strip and the newest report with its note
+  C->>S: place report photo for each tile near the screen
+  S-->>C: the photo, only if the report is public
+  P->>C: Tap a photo
+  C-->>P: Large photo with its note, Previous and Next
+  P->>C: See more
+  C-->>P: The rest of the reports, in the card
+  P->>F: Report a problem with a note or photo
+  F-->>P: Says it is shown on this place's page
+  F->>S: submit problem report
+  F->>S: publish report with report id and device id
+  S->>T: is public is true
+  F-->>C: report sent, ask again
+```
+
+```mermaid
+flowchart TD
+  FORM["Rate or report form<br/>says note and photo are shown"]:::plan -->|"submit_problem_report"| TAB["problem_reports table<br/>locked, contact private"]:::built
+  FORM -->|"publish_report<br/>only the sender"| FLAG["is_public"]:::plan
+  FLAG --> TAB
+  TAB -->|"place_reports by city"| RULE["Rule: no note with a web address,<br/>email or phone number"]:::plan
+  RULE -->|"type, date, note"| CARD["Place card<br/>photo strip, newest report"]:::plan
+  TAB -->|"place_report_photo<br/>only public photos"| CARD
+  CARD -->|"tap a photo"| VIEW["Large photo with its note"]:::plan
+  CARD -->|"See more"| REST["The rest of the reports,<br/>opened in the card"]:::plan
+  CARD -->|"More details"| DET["Place details<br/>every report"]:::plan
+  TEAM["Team in the dashboard<br/>status fixed, wont_fix or duplicate"]:::ext -->|"hides a report"| TAB
+  OLD["Reports sent before this change"]:::ext -->|"type and date only"| TAB
+  classDef built fill:#d4edda,stroke:#2e7d32,color:#111
+  classDef plan fill:#e0f2fe,stroke:#0369a1,color:#111
+  classDef ext fill:#eee,stroke:#888,color:#111
+```
+
+## 26. Street problems on the map and in routes (D-137 and D-138, 2026-12-07, published 2026-12-07, database script run)
+
+A visitor's street report becomes a sign on the map and a line in the route as soon as it is sent, with no checking step. The page asks once per city, the walking
+network is not changed (the reports are laid over it in the browser). A "can't get past" report closes its spot for routes, and
+of several reports about one spot the latest counts (D-138).
+
+```mermaid
+flowchart TD
+  F[Street problem form] -->|submit, public at once| DB[(street_reports<br/>locked table)]
+  DB -->|street_reports_open<br/>one request per city, again every 5 min| L[List of open reports<br/>kind, level, spot, date, note, photo count]
+  DB -->|street_report_photo<br/>only when opened| PH[Photo]
+  L --> K[Keep the latest report per spot<br/>same kind, within 10 m, an hour or more later]
+  K --> S[Signs on the map<br/>disc, triangle, diamond]
+  K --> ST[Street problems list on Start]
+  S --> C[Problem card<br/>photos and note]
+  ST --> C
+  PH --> C
+  K -->|kind, level, spot| B[Tie each report to its sidewalk<br/>within 30 m, same street within 12 m]
+  G[(Walking network file)] --> B
+  B --> P{Level and kind}
+  P -->|cannot get past: closed<br/>hard to get past: cost x1.5| R[Route search over the laid-over network]
+  P -->|annoying or caution kind| N[Named only]
+  R --> A{Another way exists?}
+  A -->|yes| AR[Goes around<br/>says what and how much longer<br/>button for the shorter way]
+  A -->|no, closed spot| NW[No way around notice<br/>route still shown]
+  A -->|no, costly spot| ON[Passes it<br/>named on the step and spoken]
+  NW --> ON
+  K -->|new report while a route is open| RE[Route found again<br/>while following only if it is ahead]
+  RE --> R
+  N --> ON
+  T[Still there and fixed taps]:::planned -.-> DB
+  classDef built fill:#d9f2e0,stroke:#2e7d4f,color:#10212b
+  classDef planned fill:#dbeafe,stroke:#1d4ed8,color:#10212b
+  classDef ext fill:#e5e7eb,stroke:#59646c,color:#10212b
+  class F,L,K,S,ST,C,PH,B,P,R,N,A,AR,NW,RE,ON built
+  class DB,G ext
+```
+
+Green is built (locally), blue is planned, grey is stored data. Files: `src/atlas/web/map/streets.js` (signs, list,
+card, route lines), `src/atlas/web/routereports.js` (tying reports to the network and the search, runs in the routing
+worker), `supabase/street_reports.sql` (the three public functions). Tests: `tests/test_street_map.py`,
+`tests/js/routereports.test.js`.

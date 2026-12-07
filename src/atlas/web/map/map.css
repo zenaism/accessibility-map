@@ -30,6 +30,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .ax .opt-row small { display: block; color: var(--muted); font-size: var(--fs-small); }
 .ax .opt-row[aria-selected="true"] { background: var(--primarysoft); }
 .ax .head-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.ax .pick-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 var(--s2); }
+.ax .pick-row .lead { font-size: var(--fs-body); margin: 0; }
 .ax .head-row h2 { font-size: var(--fs-lead); font-weight: var(--fw-bold); margin: 0; }
 .ax .sub { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; font-size: var(--fs-small); color: var(--muted); }
 .ax .note { display: flex; gap: var(--s2); align-items: center; color: var(--muted); font-size: var(--fs-small); }
@@ -61,7 +63,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .ax .you .ring { position: absolute; left: 0; top: 0; }
 @media (min-width: 900px) {
   .ax .main { display: flex; }
-  .ax .leftcol { display: flex; flex-direction: column; width: 400px; flex: none; z-index: 800; background: var(--bg); border-right: 1px solid var(--line); min-height: 0; position: relative; }
+  .ax .leftcol { display: flex; flex-direction: column; width: 460px; flex: none; z-index: 800; background: var(--bg); border-right: 1px solid var(--line); min-height: 0; position: relative; }
   .ax .mapwrap { position: relative; inset: auto; flex: 1; min-width: 0; }
   .ax .topstack { position: static; z-index: 750; padding: var(--s3) var(--s4) var(--s2); }
   .ax .panel { position: static; max-height: none; flex: 1; border: 0; border-radius: 0; box-shadow: none; background: var(--bg); }
@@ -212,7 +214,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .ax .sheet.filtersheet .rowbtns { position: sticky; bottom: calc(-1 * var(--s3)); margin: 0 calc(-1 * var(--s4)); padding: var(--s3) var(--s4) var(--s4); background: var(--surface); border-top: 1px solid var(--line); }
 body:has(.sheet.filtersheet) .scrim { background: color-mix(in srgb, #0a0d10 22%, transparent); }
 @media (min-width: 900px) {
-  .ax .sheet.modal.filtersheet { left: var(--s3); right: auto; bottom: auto; top: calc(76px*var(--k)); width: 376px; max-width: calc(100vw - 24px); margin: 0; max-height: calc(100dvh - 100px); border: 1px solid var(--line); border-radius: var(--r-card); }
+  .ax .sheet.modal.filtersheet { left: var(--s3); right: auto; bottom: auto; top: calc(76px*var(--k)); width: 436px; max-width: calc(100vw - 24px); margin: 0; max-height: calc(100dvh - 100px); border: 1px solid var(--line); border-radius: var(--r-card); }
   .ax .sheet.filtersheet .grab { display: none; }
 }
 /* "How was the route?" pop-up after arrival: a small centred dialog, five small faces, each a drawn face and a word (never colour alone) */
@@ -238,3 +240,70 @@ html:not([data-theme="dark"]) .ax dialog.fbdlg h2, html:not([data-theme="dark"])
 .ax .plpop em { font-style: normal; font-size: var(--fs-small); margin-top: 4px; }
 .ax .plpopwrap .leaflet-popup-content-wrapper { background: var(--surface); color: var(--text); border-radius: var(--r-md, 12px); }
 .ax .plpopwrap .leaflet-popup-tip { background: var(--surface); }
+/* reported problems on the place card and in the details, shown like reviews (reports.js, D-136) */
+.ax .repslot { display: grid; gap: var(--s2); min-width: 0; }
+.ax .repslot[hidden] { display: none; }
+.ax .repbox { display: grid; gap: var(--s2); padding: var(--s3); border: 1px solid var(--line); border-radius: var(--r-btn); min-width: 0; }
+.ax .repbox .lbl { margin: 0; }
+.ax .repbox .linkbtn { justify-self: start; margin: calc(-1 * var(--s2)) 0; }
+/* the photo strip: swipe or scroll sideways, each photo stops at the edge; the next one peeks in to show there is more */
+.ax .repstrip { list-style: none; margin: 0; padding: 2px; display: flex; gap: var(--s2); overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.ax .repstrip li { flex: none; scroll-snap-align: start; }
+.ax .repphoto { all: unset; box-sizing: border-box; cursor: pointer; display: grid; place-items: center; width: 132px; height: 99px; border-radius: var(--r-btn); overflow: hidden; border: 1px solid var(--line); background: var(--surface2); color: var(--muted); }
+.ax .repphoto img { width: 100%; height: 100%; object-fit: cover; display: none; }
+.ax .repstrip li.ready .repphoto img { display: block; }
+.ax .repstrip li.ready .repphoto .ic { display: none; }
+.ax .repphoto:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+/* the reports: type and age on one line, the visitor's note under it */
+.ax .replist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.ax .replist.lines { gap: 0; }
+.ax .replist li { display: grid; grid-template-columns: 20px 1fr; gap: var(--s2); align-items: start; min-width: 0; }
+.ax .replist.lines li { border-top: 1px solid var(--line); padding: var(--s3) 0; }
+.ax .replist li > .ic { width: 18px; height: 18px; margin-top: 3px; color: var(--warn-fg); }
+.ax .replist .h, .ax .repview .h { margin: 0; display: flex; gap: var(--s2); align-items: baseline; justify-content: space-between; }
+.ax .replist .w, .ax .repview .w { font-weight: var(--fw-med); min-width: 0; overflow-wrap: anywhere; }
+.ax .replist .t, .ax .repview .t { color: var(--muted); font-size: var(--fs-small); white-space: nowrap; }
+.ax .replist .n, .ax .repview .n { margin: 2px 0 0; color: var(--text); overflow-wrap: anywhere; white-space: pre-line; }
+.ax .repbox .replist .n { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.ax .repbox.open .replist .n { display: block; }
+.ax .replist li[hidden] { display: none; }
+.ax .repbox [data-rep-more][aria-expanded="true"] .ic { transform: rotate(180deg); }
+/* the large photo */
+.ax .repview { display: grid; gap: var(--s3); }
+.ax .repview .pic { display: grid; place-items: center; min-height: 160px; background: var(--surface2); border-radius: var(--r-btn); overflow: hidden; }
+.ax .repview .pic img { display: block; max-width: 100%; max-height: 56vh; object-fit: contain; }
+.ax .repview .h { justify-content: flex-start; align-items: center; }
+.ax .repview .h .ic { width: 18px; height: 18px; color: var(--warn-fg); flex: none; }
+.ax .repview .h .t { margin-left: auto; }
+.ax .repnav { display: grid; grid-template-columns: 1fr auto 1fr; gap: var(--s2); align-items: center; }
+.ax .repnav p { margin: 0; text-align: center; }
+
+/* street problems reported by visitors: signs on the map, the problem card, the list and the lines in a route (streets.js, D-137).
+   The three signs differ by shape as well as colour: a disc with a bar, a triangle, a small diamond. */
+.ax .sgn { width: 22px; height: 22px; flex: none; display: inline-block; vertical-align: -5px; }
+.ax .strsign { width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
+.ax .strsign .sgn { width: 30px; height: 30px; filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 1px 2px rgba(0, 0, 0, .4)); }
+.ax .strsign.annoying .sgn { width: 22px; height: 22px; }
+.ax .strsign.sel .sgn { width: 40px; height: 40px; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 0 #fff) drop-shadow(0 2px 4px rgba(0, 0, 0, .5)); }
+.ax .strsign.annoying.sel .sgn { width: 32px; height: 32px; }
+.ax .strgroup { position: relative; margin: 6px; height: 32px; padding: 0 9px 0 5px; display: inline-flex; align-items: center; gap: 4px; background: #fff; color: #10212B; border: 2px solid #10212B; border-radius: 16px; box-shadow: 0 1px 3px rgba(0, 0, 0, .35); font-size: 15px; line-height: 1; cursor: pointer; white-space: nowrap; }
+.ax .strgroup .sgn { width: 20px; height: 20px; vertical-align: 0; }
+.ax .strtile { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.ax .strtile .sgn { width: 36px; height: 36px; }
+.ax .badge.strsev { justify-self: start; width: fit-content; padding: 2px 12px; background: var(--surface); color: var(--text); border: var(--bw) solid var(--line); }
+.ax .badge.strsev.blocked { background: var(--no-bg); color: var(--no-fg); border-color: var(--no-bd); }
+.ax .badge.strsev.hard { background: var(--partial-bg); color: var(--partial-fg); border-color: var(--partial-bd); }
+.ax .strcard .conf { margin: 0; }
+.ax .strnote { margin: 0; padding: var(--s3) var(--s4); border-left: 3px solid var(--line); background: var(--surface); border-radius: 0 var(--r-card) var(--r-card) 0; overflow-wrap: anywhere; }
+.ax .strlink { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s3); min-height: max(48px, var(--btn-h)); padding: 0 var(--s4); border: var(--bw) solid var(--control); border-radius: var(--r-btn); background: var(--surface); color: var(--text); font-weight: var(--fw-bold); }
+.ax .strlink .cnt { margin-left: auto; color: var(--muted); font-weight: var(--fw-reg); }
+.ax .strlink:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.ax .listrow.strrow { grid-template-columns: auto 1fr auto; text-align: left; }
+.ax .listrow.strrow .sgn { width: 26px; height: 26px; grid-row: 1 / span 2; align-self: center; }
+.ax .listrow.strrow .sub { grid-column: 2 / -1; }
+.ax .strroute { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--s3); align-items: start; padding: var(--s3) var(--s4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.ax .strroute .sgn { width: 26px; height: 26px; margin-top: 2px; }
+.ax .strroute.stuck { border: var(--bw) solid var(--no-bd); background: var(--no-bg); color: var(--no-fg); }
+.ax .strroute p { margin: 0; overflow-wrap: anywhere; }
+.ax .strroute .linkbtn { grid-column: 2; justify-self: start; }
+.ax .routelist .sgn { width: 18px; height: 18px; vertical-align: -3px; }

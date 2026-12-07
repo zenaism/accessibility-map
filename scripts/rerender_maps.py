@@ -1,4 +1,4 @@
-"""Re-render the three map pages with the current page template, keeping the data already inside them.
+"""Re-render the map pages (the index and every city) with the current page template, keeping the data already inside them.
 
     python scripts/rerender_maps.py
 
@@ -13,7 +13,7 @@ from pathlib import Path
 from atlas.map_viewer import render
 
 ROOT = Path(__file__).resolve().parents[1]
-for name in ("index", "cincinnati", "oxford"):
+for name in ("index", "cincinnati", "oxford", "baltimore", "dayton", "indianapolis"):
     f = ROOT / "data" / "map" / f"{name}.html"
     old = f.read_text()
     title = re.search(r"<title>(.*?)(?: · Accessibility Map)?</title>", old).group(1)

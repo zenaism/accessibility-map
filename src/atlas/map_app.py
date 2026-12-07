@@ -65,11 +65,14 @@ def _search() -> str:
 
 
 def _core() -> str:
-    """The walking-route search (routing.js + directions.js), loaded into a Web Worker by the page."""
+    """The walking-route search (routing.js + directions.js) and the visitors' street reports on it (routereports.js),
+    loaded into a Web Worker by the page."""
     return (
         (routing_ui.WEB / "routing.js").read_text(encoding="utf-8")
         + "\n"
         + (routing_ui.WEB / "directions.js").read_text(encoding="utf-8")
+        + "\n"
+        + (routing_ui.WEB / "routereports.js").read_text(encoding="utf-8")
     )
 
 
@@ -78,10 +81,19 @@ def _map_js() -> str:
         (WEB / "map.js")
         .read_text()
         .replace("/*__VOICE__*/", (WEB / "voice.js").read_text())
+        .replace("/*__STREETS__*/", (WEB / "streets.js").read_text())
         .replace("/*__NAV__*/", (WEB / "nav.js").read_text())
         .replace("/*__REGION__*/", (WEB / "regionui.js").read_text())
     )
-    return (WEB / "places.js").read_text() + "\n" + (WEB / "region.js").read_text() + "\n" + body
+    return (
+        (WEB / "places.js").read_text()
+        + "\n"
+        + (WEB / "region.js").read_text()
+        + "\n"
+        + (WEB / "reports.js").read_text()
+        + "\n"
+        + body
+    )
 
 
 def _tiles() -> dict[str, str]:

@@ -35,6 +35,15 @@ STREET_CATEGORY = {
     "trash_cart_exemption": "Trash cart - exemption",
     "trash_cart_pickup": "Trash cart - pickup service",
 }
+# the words the form shows (D-139): a street report keeps its older codes, a place report keeps the level itself
+SEVERITY = {
+    "annoying": "Low",
+    "hard": "Moderate",
+    "blocked": "High",
+    "low": "Low",
+    "moderate": "Moderate",
+    "high": "High",
+}
 STREET_COLS = [
     "ref",
     "created_at",
@@ -62,6 +71,7 @@ PLACE_COLS = [
     "created_at",
     "status",
     "category",
+    "severity",
     "place_name",
     "link_id",
     "region",
@@ -89,6 +99,7 @@ def street_rows(rows: list[dict], photos: list[dict], out: Path) -> list[dict]:
         d = {k: r.get(k) for k in STREET_COLS}
         d["ref"] = r["id"][:8].upper()
         d["category"] = STREET_CATEGORY.get(r["category"], r["category"])
+        d["severity"] = SEVERITY.get(r.get("severity"), r.get("severity"))
         d["photos"] = ", ".join(files.get(r["id"], []))
         d["map"] = (
             f"https://www.openstreetmap.org/?mlat={r['lat']}&mlon={r['lon']}#map=19/{r['lat']}/{r['lon']}"
@@ -103,6 +114,7 @@ def place_rows(rows: list[dict]) -> list[dict]:
         d = {k: r.get(k) for k in PLACE_COLS}
         d["ref"] = r["id"][:8].upper()
         d["category"] = CATEGORY.get(r["category"], r["category"])
+        d["severity"] = SEVERITY.get(r.get("severity"), r.get("severity"))
         d["photo"] = f"photos/{d['ref']}.jpg" if r.get("photo") else ""
         flat.append(d)
     return flat
@@ -220,7 +232,7 @@ Photos are in the folder next to this file.</p>
 const D=__DATA__;
 const COLS={
  street:["ref","created_at","status","category","severity","street_label","note","region","location_source","photos","map","team_notes"],
- place:["ref","created_at","status","category","place_name","description","region","contact","photo","team_notes"]};
+ place:["ref","created_at","status","category","severity","place_name","description","region","contact","photo","team_notes"]};
 let kind="street",sortBy="created_at",desc=true;
 const $=id=>document.getElementById(id);
 function fill(sel,vals){const keep=sel.value;sel.length=1;[...new Set(vals)].filter(Boolean).sort().forEach(v=>sel.add(new Option(v,v)));sel.value=keep}
@@ -271,7 +283,7 @@ SHARE_STREET = [
     "status",
     "map",
 ]
-SHARE_PLACE = ["ref", "created_at", "category", "place_name", "description", "status"]
+SHARE_PLACE = ["ref", "created_at", "category", "severity", "place_name", "description", "status"]
 THUMB = 160  # pixels, longest side
 
 

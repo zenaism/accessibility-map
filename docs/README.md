@@ -7,6 +7,7 @@ One topic per file. Where two files touch the same subject, the "owner" below is
 | [`research_questions.md`](research_questions.md) | The four (revised) research questions, papers, venues, plan | RQs, paper plan, timeline |
 | [`ui_handout.md`](ui_handout.md) | Handout for changing the UI and UX later: screens and files, how pages are built and rebuilt, rules, recipes, tests, what is open | before changing any screen or its look |
 | [`ui_components.md`](ui_components.md) | UI foundation: Harbor CSS, icons, theme API, event contracts, component and class names, which build owns which file | building or changing any screen |
+| [`basemap_handout.md`](basemap_handout.md) | Handout for changing the basemap to one that shows more as you zoom in (MapLibre with OpenFreeMap): research, options, chosen direction, plan, what is unchecked (not built) | before changing the basemap or map engine |
 | [`study_design.md`](study_design.md) | Method and threats to validity | how we test the RQs |
 | [`literature/`](literature/) | `literature_review.md` is the short synthesis with the gap map; `topic1` to `topic7` are the detailed notes behind it | related work |
 | [`national_data_plan.md`](national_data_plan.md) | Plan for automated, nationwide collection (draft) | discovery, fetching, storage, release format |

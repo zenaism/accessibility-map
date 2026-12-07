@@ -22,7 +22,7 @@ create table if not exists public.ratings (
   parking     smallint             check (parking between 1 and 5),
   inside      smallint             check (inside between 1 and 5),   -- moving around inside / on site
   profile     text                 check (profile in
-                ('wheelchair', 'mobility_aid', 'blind_low_vision', 'deaf_hoh', 'other', 'companion')),
+                ('wheelchair', 'mobility_aid', 'blind_low_vision', 'deaf_hoh', 'other', 'companion', 'none')),
   visited     date,                                                 -- first day of the visit month
   comment     text                 check (char_length(comment) <= 500),
   created_at  timestamptz not null default now(),
@@ -31,6 +31,11 @@ create table if not exists public.ratings (
 );
 create index if not exists ratings_link_idx on public.ratings (link_id);
 create index if not exists ratings_device_time_idx on public.ratings (device_id, updated_at);
+
+-- "None" (no aid, no disability) joined the "I use" choices later: a table made before that gets the wider rule here.
+alter table public.ratings drop constraint if exists ratings_profile_check;
+alter table public.ratings add constraint ratings_profile_check check (profile in
+  ('wheelchair', 'mobility_aid', 'blind_low_vision', 'deaf_hoh', 'other', 'companion', 'none'));
 
 -- Lock the raw table: browsers (anon/authenticated) can neither read nor write it directly.
 alter table public.ratings enable row level security;

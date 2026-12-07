@@ -138,9 +138,42 @@ def open_map(browser, cdn, site, width=375, height=812, theme="light", init=None
     pg.route(
         "**/basemap.nationalmap.gov/**", lambda r: r.fulfill(status=200, content_type="image/png", body=PNG)
     )
+    # opening a place asks the database once for the city's reported problems (D-136): answered here, never by the real one
+    pg.report_lookups = []
+    pg.route(
+        "**/rest/v1/rpc/place_reports",
+        lambda r: (
+            pg.report_lookups.append(json.loads(r.request.post_data or "{}")),
+            r.fulfill(status=200, content_type="application/json", body="[]"),
+        ),
+    )
+    # and once for the city's street problems (D-137), when the city is shown
+    pg.street_lookups = []
+    pg.route(
+        "**/rest/v1/rpc/street_reports_open",
+        lambda r: (
+            pg.street_lookups.append(json.loads(r.request.post_data or "{}")),
+            r.fulfill(status=200, content_type="application/json", body="[]"),
+        ),
+    )
     pg.goto(f"{site}/oxford.html{hash_}")
     pg.wait_for_selector("html[data-map-ready]")
     return pg
+
+
+def off_site(pg):
+    """Requests that left this site. The basemap is allowed, and so are the two lookups of the city's reported problems
+    (at places and on streets), which may carry the city and nothing else (no place, no position)."""
+    for lookups in (pg.report_lookups, pg.street_lookups):
+        assert all(b == {"p_region": "oxford"} for b in lookups) and len(lookups) <= 1
+    return [
+        r
+        for r in pg.requests
+        if "127.0.0.1" not in r
+        and "nationalmap" not in r
+        and "/rpc/place_reports" not in r
+        and "/rpc/street_reports_open" not in r
+    ]
 
 
 def search(pg, text="library"):
@@ -357,7 +390,7 @@ def test_route_here_then_follow_with_a_simulated_position_and_arrive(browser, cd
     pg.context.set_geolocation({"latitude": end[1], "longitude": end[0], "accuracy": 8})
     pg.wait_for_selector("text=You are here")
     assert pg.evaluate("AtlasNav.N.watch") is None  # location watching stops on arrival
-    assert not [r for r in pg.requests if "127.0.0.1" not in r and "nationalmap" not in r]
+    assert not off_site(pg)
 
 
 def test_stop_and_resume_and_denied(browser, cdn, site):

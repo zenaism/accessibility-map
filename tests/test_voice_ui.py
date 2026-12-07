@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from .test_map_app import GRAPH, _data, browser, cdn, map_app, open_first, open_map, search  # noqa: F401  (fixtures)
+from .test_map_app import GRAPH, _data, browser, cdn, map_app, off_site, open_first, open_map, search  # noqa: F401  (fixtures)
 
 TTS = Path(__file__).resolve().parents[1] / "data" / "map" / "tts"
 
@@ -129,7 +129,7 @@ def test_natural_voice_that_cannot_load_falls_back_to_the_device_voice(browser, 
 def test_requests_stay_on_this_site_while_the_voice_is_used(browser, cdn, site):
     pg = open_map(browser, cdn, site, init=FAKE_SPEECH)
     start_route(pg, voice_on=True)
-    assert not [r for r in pg.requests if "127.0.0.1" not in r and "nationalmap" not in r]
+    assert not off_site(pg)
 
 
 @pytest.mark.skipif(not (TTS / "kokoro-worker.js").exists(), reason="no natural voice files")
@@ -143,4 +143,4 @@ def test_natural_voice_loads_from_this_site_and_speaks(browser, cdn, site):
     pg.get_by_role("button", name="Repeat").click()
     pg.wait_for_function("AtlasNav.VOICE.state.speaking === true", timeout=60000)
     assert len(said(pg)) == before  # spoken by the natural voice, not the device voice
-    assert not [r for r in pg.requests if "127.0.0.1" not in r and "nationalmap" not in r]
+    assert not off_site(pg)

@@ -7,7 +7,7 @@
     if (backends[region]) return backends[region];
     const url = new URL(CFG.routing.base + region + '.graph.json', location.href).href;
     const b = { url, promise: null, worker: null, G: null, next: 1, waiting: new Map() };
-    const GLUE = "let G=null;self.onmessage=async(e)=>{const m=e.data;try{if(m.type==='load'){const r=await fetch(m.url);if(!r.ok)throw new Error('HTTP '+r.status);G=AtlasRoutingCore.loadGraph(await r.json());await AtlasRoutingCore.loadHazards(G,m.url);self.postMessage({type:'ready',id:m.id});}else if(m.type==='route'){self.postMessage({type:'result',id:m.id,result:AtlasDirections.route(G,...m.args)});}}catch(err){self.postMessage({type:'error',id:m.id,message:String((err&&err.message)||err)});}};";
+    const GLUE = "let G=null;self.onmessage=async(e)=>{const m=e.data;try{if(m.type==='load'){const r=await fetch(m.url);if(!r.ok)throw new Error('HTTP '+r.status);G=AtlasRoutingCore.loadGraph(await r.json());await AtlasRoutingCore.loadHazards(G,m.url);self.postMessage({type:'ready',id:m.id});}else if(m.type==='reports'){self.postMessage({type:'result',id:m.id,result:AtlasRouteReports.bind(G,m.rows)});}else if(m.type==='route'){self.postMessage({type:'result',id:m.id,result:AtlasRouteReports.route(G,AtlasDirections,m.args,m.opts)});}}catch(err){self.postMessage({type:'error',id:m.id,message:String((err&&err.message)||err)});}};";
     const ask = (msg) => new Promise((resolve, reject) => {
       const id = b.next++;
       b.waiting.set(id, { resolve, reject });
@@ -17,7 +17,8 @@
     async function inline(msg) {
       if (!window.AtlasRoutingCore) new Function(CORE)();
       if (msg.type === 'load') { b.G = window.AtlasRoutingCore.loadGraph(await (await fetch(msg.url)).json()); await window.AtlasRoutingCore.loadHazards(b.G, msg.url); return { type: 'ready' }; }
-      return { type: 'result', result: window.AtlasDirections.route(b.G, ...msg.args) };
+      if (msg.type === 'reports') return { type: 'result', result: window.AtlasRouteReports.bind(b.G, msg.rows) };
+      return { type: 'result', result: window.AtlasRouteReports.route(b.G, window.AtlasDirections, msg.args, msg.opts) };
     }
     b.start = () => {
       if (b.promise) return b.promise;
@@ -29,7 +30,9 @@
       b.promise = ask({ type: 'load', url }).then(() => b).catch((err) => { b.promise = null; throw err; });
       return b.promise;
     };
-    b.route = (args) => ask({ type: 'route', args }).then((m) => m.result);
+    b.route = (args, opts) => ask({ type: 'route', args, opts }).then((m) => m.result);
+    // the visitors' street reports of the city, tied to the network once per list (D-137)
+    b.reports = (rows) => { const key = rows.map((r) => r.ref + r.severity).join(','); if (key === b.repKey) return Promise.resolve(); b.repKey = key; return ask({ type: 'reports', rows: rows.map((r) => ({ ref: r.ref, category: r.category, severity: r.severity, lat: r.lat, lon: r.lon })) }).catch(() => { b.repKey = null; }); };
     backends[region] = b;
     return b;
   }
@@ -49,7 +52,7 @@
   };
   const cumLen = (line) => { const c = [0]; for (let i = 1; i < line.length; i++) c.push(c[i - 1] + metres([line[i - 1][1], line[i - 1][0]], [line[i][1], line[i][0]])); return c; };
   function modelFromGraph(r) {
-    return { source: 'graph', line: r.line, steps: r.stepList.map((s) => ({ text: s.text, kind: s.kind, feet: s.feet, fromIdx: s.fromIdx, toIdx: s.toIdx, warnings: s.warnings })), feet: r.length_feet, compare: r.compared_with_shortest, cum: cumLen(r.line) };
+    return strOnRoute({ source: 'graph', line: r.line, steps: r.stepList.map((s) => ({ text: s.text, kind: s.kind, feet: s.feet, fromIdx: s.fromIdx, toIdx: s.toIdx, warnings: s.warnings })), feet: r.length_feet, compare: r.compared_with_shortest, cum: cumLen(r.line) }, r);
   }
   // the saved route of a place has no step geometry: place step boundaries by the feet written in each step
   function modelFromSaved(it) {
@@ -70,11 +73,32 @@
     if (CFG.routing.regions.includes(region)) {
       try {
         const b = await backend(region).start();
-        const r = await b.route([from[0], from[1], it.pts[0][0], it.pts[0][1], 'wheelchair']);
+        await b.reports(await streetRowsSoon(region));
+        const r = await b.route([from[0], from[1], it.pts[0][0], it.pts[0][1], 'wheelchair'], { plain: !!N.direct });
         if (r && !r.error) return modelFromGraph(r);
       } catch (e) { /* no graph on this copy of the site: use the saved route below */ }
     }
     return it.p.getting_there && it.p.getting_there.route && it.p.getting_there.route.line ? modelFromSaved(it) : null;
+  }
+  // The city's street reports changed while a route is open (D-138). Before Start the route is simply found again. While you
+  // follow it, it changes only when a new report that closes or prices a spot lies on the part still ahead of you.
+  async function navReportsChanged(fresh) {
+    const it = N.it, old = N.model;
+    if (!it || !old || old.source !== 'graph') return;
+    const active = (N.status === 'ok' || N.status === 'rough') && N.fix;
+    if (!active && N.status !== 'idle') return;
+    if (active && !fresh.some((r) => { if (r.severity === 'annoying') return false; const pr = project([r.lat, r.lon], old); return pr.off <= 15 && pr.along >= N.lastAlong; })) return;
+    const m = await computeRoute(active ? N.fix : N.from, it);
+    if (!m || m.source !== 'graph' || !m.steps.length || S.view !== 'route' || N.it !== it || N.model !== old) return;
+    if (!active) {
+      const changed = JSON.stringify(m.line) !== JSON.stringify(old.line);
+      N.model = m; N.step = 0; drawRoute(changed); navRender();
+      if (changed) say('The route changed for a newly reported problem.');
+      return;
+    }
+    N.past.push(walkedLL(old, N.walkedTo || 0));   // what you walked stays grey
+    N.detour = []; N.off = false; N.offCount = 0; N.model = m; N.walkedTo = 0; N.lastAlong = 0; N.backCount = 0; N.auto = -1; N.aheadFor = -1; N.step = 0; N.lastRoute = Date.now();
+    setMsg('New route: a problem was just reported on your way.', 'alert', 8000); drawRoute(false); navRender(); hear('New route. A problem was just reported on your way.');
   }
   // where on the route is this position? -> {idx (segment), along (m), off (m)}
   function project(pos, model) {
@@ -116,7 +140,7 @@
   function navLeave() { closeFeedback(); navStopWatch(); clearRouteLayers(); resetWalk(); if (youMarker && N.status !== 'idle') { /* keep the dot if Near me placed it */ } N.status = 'idle'; N.it = null; N.model = null; N.fix = null; clearTimeout(N.idleTimer); window.removeEventListener('deviceorientationabsolute', onOrient, true); window.removeEventListener('deviceorientation', onOrient, true); }
   async function navOpen(it) {
     navLeave();
-    N.it = it; S.it = it; N.step = 0; N.auto = -1; N.aheadFor = -1; N.started = false; N.following = true; N.msg = ''; resetWalk();
+    N.it = it; S.it = it; N.direct = false; N.step = 0; N.auto = -1; N.aheadFor = -1; N.started = false; N.following = true; N.msg = ''; resetWalk();
     const from = S.here || (() => { const c = map.getCenter(); return [c.lat, c.lng]; })();
     N.from = from; N.fromLabel = S.here ? 'where you were last placed' : 'the middle of the map';
     go('route');
@@ -127,7 +151,8 @@
     drawRoute(true);
     navRender();
   }
-  const stepsList = (m, cur) => '<ol class="routelist">' + m.steps.map((s, j) => '<li' + (j === cur ? ' aria-current="step"' : '') + '>' + esc(s.text) + ' <span class="muted">' + feetText(s.feet) + '</span></li>').join('') + '</ol>';
+  const stepSign = (s) => (s.problems && s.problems.length ? strSign(s.problems.reduce((w, x) => (STR_RANK[x.severity] < STR_RANK[w] ? x.severity : w), 'annoying')) + ' ' : '');
+  const stepsList = (m, cur) => '<ol class="routelist">' + m.steps.map((s, j) => '<li' + (j === cur ? ' aria-current="step"' : '') + '>' + stepSign(s) + esc(s.text) + ' <span class="muted">' + feetText(s.feet) + '</span></li>').join('') + '</ol>';
   const allSteps = (m, cur, open) => '<details class="disc"' + (open ? ' open' : '') + '><summary>' + icon('list') + '<span>All steps</span>' + icon('down') + '</summary><div class="body">' + stepsList(m, cur) + '</div></details>';
   const privacy = '<details class="disc"><summary>' + icon('alert') + '<span>Battery and privacy</span>' + icon('down') + '</summary><div class="body"><p class="muted small">Location is on only until you stop. It stays on this device.</p></div></details>';
   const btn = (act, ic, label, kind, extra) => '<button type="button" class="btn btn-' + (kind || 'secondary') + '" data-nav="' + act + '"' + (extra || '') + '>' + icon(ic) + '<span>' + label + '</span></button>';
@@ -225,6 +250,7 @@
       show(head + '<h3 class="sec" style="font-size:var(--fs-lead)">To ' + esc(it.p.name) + '</h3>'
         + '<p class="muted">' + feetText(m.feet) + ' by the step-free way, ' + total + ' steps, about ' + mins + ' min. From ' + esc(N.fromLabel) + '.' + (m.source === 'saved' ? ' Saved route.' : '') + '</p>'
         + '<p class="muted small">' + esc(m.compare || '') + ' Suggested from map data, not checked on site.</p>'
+        + strRouteHtml(m, feetText)
         + voiceBox() + stepsList(m, -1) + btn('start', 'route', 'Start', 'primary', ' style="width:100%"')
         + note('alert', 'Location is used only while you follow the route.'), { label: 'Route', title: 'Route', tall: true, focus: false });
       return;
@@ -256,7 +282,7 @@
     if (live && !N.following) line += '<p class="note">' + icon('near') + '<span>Map is not following you.</span></p>';
     const manual = N.status === 'denied' || N.status === 'nosignal';
     show(head + line
-      + '<div class="stepcard" tabindex="0" aria-label="Next step"><span class="count">Step ' + (i + 1) + ' of ' + total + '</span><span class="dist">' + feetText(dist) + '</span><span class="what">' + icon(st.kind === 'cross' ? 'alert' : 'right') + esc(st.text) + '</span></div>'
+      + '<div class="stepcard" tabindex="0" aria-label="Next step"><span class="count">Step ' + (i + 1) + ' of ' + total + '</span><span class="dist">' + feetText(dist) + '</span><span class="what">' + icon(st.kind === 'cross' || (st.problems && st.problems.length) ? 'alert' : 'right') + esc(st.text) + '</span></div>'
       + '<div class="rowbtns" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" class="btn btn-secondary" data-nav="prev"' + (i === 0 ? ' disabled' : '') + '>' + icon('back') + '<span>Previous</span></button><button type="button" class="btn btn-secondary" data-nav="next"' + (i === total - 1 ? ' disabled' : '') + '>' + icon('right') + '<span>Next step</span></button></div>'
       + '<div class="rowbtns" style="display:grid;grid-template-columns:1fr 1fr">' + (manual ? btn('centre', 'near', 'Start from map centre') : btn('follow', 'near', 'Follow me')) + (N.status === 'nosignal' ? btn('start', 'near', 'Try again') : btn('stop', 'stop', 'Stop', 'danger')) + '</div>'
       + (manual && N.status === 'denied' ? '<div class="rowbtns">' + btn('stop', 'close', 'Close route', 'ghost') + '</div>' : '') + voiceBox() + allSteps(m, i, false) + privacy, { label: 'Route', title: 'Route', focus: false });
@@ -369,6 +395,10 @@
     else if (a === 'steps') { const el = $('#allsteps'); el.hidden = !el.hidden; }
     else if (a === 'prev' || a === 'next') { N.step = Math.max(0, Math.min(total - 1, N.step + (a === 'next' ? 1 : -1))); navRender(); const b = $('[data-nav=' + a + ']:not([disabled])') || $('.stepcard'); b.focus(); hear('Step ' + (N.step + 1) + ' of ' + total + '. ' + N.model.steps[N.step].text, VW.step(N.model.steps[N.step])); }
     else if (a === 'follow') { N.following = true; if (N.fix) followPan(N.fix); navRender(); const b = $('[data-nav=follow]'); if (b) b.focus(); }
+    else if (a === 'direct' || a === 'around') {   // the shorter way past a reported problem, or back to the way around it
+      N.direct = a === 'direct';
+      computeRoute(N.from, N.it).then((m) => { if (!m || S.view !== 'route') return; N.model = m; N.step = 0; drawRoute(true); navRender(); const b2 = body.querySelector('[data-nav=' + (N.direct ? 'around' : 'direct') + ']'); if (b2) b2.focus(); say(N.direct ? 'Showing the shorter way. It passes a reported problem.' : 'Showing the way around the reported problem.'); });
+    }
     else if (a === 'centre') { const c = map.getCenter(); N.from = [c.lat, c.lng]; computeRoute(N.from, N.it).then((m) => { if (m) { N.model = m; N.step = 0; drawRoute(true); } navRender(); }); }
     else if (a === 'compass') askCompass();
   });

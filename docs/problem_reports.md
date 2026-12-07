@@ -11,6 +11,27 @@ take one with the camera. Reports are stored in our Supabase database and the ac
 > your report, device type and page address." and the What we keep sheet lists what is stored. See `docs/ui_components.md`,
 > D-77 to D-81 in `docs/decisions.md` and `tests/test_report_form.py`. The text below describes the legacy dialog.
 
+> **Update (2026-12-07, D-136, published):** the place card now shows a place's reports to everyone under **Reported by
+> visitors**, like reviews in a map app: a strip of photos, and each report's type, age and the visitor's note. The contact
+> and the device details stay private. See "Reports on the place card" below; the SQL script must be run again to turn it on.
+
+> **Update (2026-12-07, D-139, published):** every report now has a severity: **Low, Moderate or High**. A place report
+> asks "How severe is it?" under the problem chips once a problem is chosen (optional, nothing chosen for the visitor); a
+> street report shows the same three choices on the form itself, with Moderate chosen until the visitor changes it. The
+> "I use" choices of a rating gained **None**, for visitors who use no aid. Both `supabase/problem_reports.sql` and
+> `supabase/ratings.sql` were run on the live project on 2026-12-07; the published pages get the new form at the next publish.
+
+```mermaid
+flowchart LR
+    F["Report form<br/>How severe is it?<br/>Low, Moderate, High"]:::built
+    F -->|a place problem<br/>optional| P["problem_reports.severity<br/>low, moderate, high or empty"]:::built
+    F -->|a street spot<br/>Moderate unless changed| S["street_reports.severity<br/>annoying, hard, blocked"]:::built
+    P --> T["Team: review view, dashboard, Excel<br/>shown as Low, Moderate, High"]:::built
+    S --> T
+    S --> M["Map signs and routes<br/>High means can't get past"]:::built
+    classDef built fill:#d4edda,stroke:#2e7d32,color:#111
+```
+
 ## For visitors (what they see)
 1. Tap **Report a problem**. A form opens (a bottom sheet on a phone).
 2. Choose one of five kinds: *Something is blocked or broken · The information here is wrong · It is harder to use than
@@ -30,7 +51,10 @@ keyboard, a phone-sized screen and error cases (`tests/test_report_ui.py`).
   (10 reports per device per day).
 - The photo is shrunk and re-encoded **in the browser before it is sent**, which removes camera data and GPS position.
   The form tells people to avoid faces and number plates. Photos are stored as small JPEGs (at most 400 KB).
-- The optional contact field is shown only to the team. Reports are not shown publicly.
+- The optional contact field is shown only to the team. A rating's comment is never shown publicly.
+- **Public since D-136:** the problem type and date of a report about a place, and its note and photo when the form said
+  "Shown with your problem on this place's page" (reports sent before that wording keep their note and photo private; the
+  `is_public` column records it). A note with a web address, email address or phone number is never shown.
 - Suggested retention: review reports monthly and delete closed ones with photos after 12 months (decide with the team).
 
 ## Turning it on (one time, about 3 minutes, needs the project owner)
@@ -59,6 +83,26 @@ keyboard, a phone-sized screen and error cases (`tests/test_report_ui.py`).
   the map disagrees with reality (fix the data); *harder to use than shown* = the rating is too generous; *missing* = a
   place or detail is not listed; *something else*.
 
+## Reports on the place card (D-136, 2026-12-07)
+- **What shows:** on the card, a strip of the visitors' photos to swipe through, then the newest open report of the place
+  (type, "3 days ago", the visitor's note, cut to three lines); **See 3 more** opens the rest inside the card and **Show
+  fewer** folds them away. Place details lists every report in full (the line "Sent by visitors and not checked by us" was removed with D-137). Tapping a photo opens it large with its note and
+  **Previous** / **Next**. A place with no reports shows nothing.
+- **How long:** 180 days from the day it was sent, or until the team sets **status** to `fixed`, `wont_fix` or
+  `duplicate` in the dashboard. That is also how to **hide a wrong or unsuitable note or photo**: change its status.
+- **Notes and photos:** shown without anyone checking them first. The form tells the visitor before they send ("Shown with
+  your problem on this place's page. No names or phone numbers."). The database holds back any note that contains a web
+  address, an email address or a phone number (its type and date still show). Reports sent before this change show type and
+  date only; to show the note and photo of an earlier one (for example the team's own test reports), run in the SQL editor:
+  `update problem_reports set is_public = true where id = '...';`
+- **Turning it on:** paste the whole of `supabase/problem_reports.sql` into the SQL editor again and press **Run** (safe to
+  re-run). It adds the `is_public` column and three functions: `place_reports` (the list for a city), `place_report_photo`
+  (one public photo) and `publish_report` (the form marks its own report public). Until then the pages show nothing new.
+- **Privacy of the lookup:** the page asks once for the reports of the whole city, so the database is not told which place
+  a visitor opens. Only a photo is asked for by place.
+- **Trying it without the database:** add `?reportsdemo=1` to the page address: every place shows four sample reports.
+- Code: `src/atlas/web/map/reports.js`; tests: `tests/test_place_reports.py`, `tests/test_report_sql.py`.
+
 ## What can go wrong and what we did about it
 | Risk | Protection |
 |---|---|
@@ -67,13 +111,15 @@ keyboard, a phone-sized screen and error cases (`tests/test_report_ui.py`).
 | Strangers reading reports or photos | the table and view are locked (row-level security, no grants); only the two functions are open to the public key |
 | The form shown before the database is ready | the button appears only after `report_ping()` answers |
 | Photo shows where someone lives | re-encoding in the browser strips location data; the text tells people to avoid faces and number plates |
+| A wrong, rude or personal note or photo on a place card | set the report's status to `wont_fix` or `duplicate` and it disappears; notes with a web address, email or phone number are never shown; 10 reports per device per day |
+| An old note or photo shown although its sender was told it would not be | notes and photos are public only when `is_public` is true, and only the new form sets it |
 
 ## Limits to know
 - The database script was checked by a Postgres parser and by tests that its rules match the form, but **it has not been run
   against the real Supabase project**: please run it and send one test report from a phone, then look at it in the dashboard.
 - Photos are stored inside the database rows (simple and reliable with the public key). At about 100 to 300 KB each, a free
   500 MB database holds a few thousand photos; if reports grow beyond that, move photos to Supabase Storage.
-- Reports are not moderated or published; the team decides what to do with them.
+- Reports are not moderated. Since D-136 their type, date, note and photo show on the place card; the team decides what else to do with them.
 
 ## Weekly backup (added 2026-11-28)
 The free Supabase plan has no automatic backups, so `scripts/backup_supabase.py` copies ratings and reports to

@@ -301,9 +301,11 @@
   function back() {
     if (S.view === 'route' && typeof navLeave === 'function') navLeave();
     const p = S.prev.pop();
-    if (!p) { S.view = 'start'; S.q = ''; S.type = null; clearSel(); render(); return; }
+    if (!p) { S.view = 'start'; S.q = ''; S.type = null; clearSel(); strSelect(null); render(); return; }
     S.view = p.view; S.it = p.it; S.q = p.q; S.type = p.type; $('#q').value = S.q;
     if (S.view !== 'card' && S.view !== 'details' && S.view !== 'route') clearSel();
+    if (S.view !== 'street') strSelect(null);
+    if ((S.view === 'card' || S.view === 'details') && S.it) select(S.it);
     render();
   }
   function clearSel() { select(null); if (typeof navLeave === 'function') navLeave(); }
@@ -387,9 +389,9 @@
     syncMap([]); $('#hint').hidden = false;
     show('<h2 class="vh" id="h-start" tabindex="-1">Start</h2>' + linkBannerHtml() + limitedNotice()
       + '<a class="savedrow" href="#saved" data-go="saved">' + icon('save') + '<span>Saved places</span><span class="cnt">' + FAVS.length + ' saved</span>' + icon('right') + '</a>'
-      + '<p class="lead" style="font-size:var(--fs-body)">Search, or pick a type.</p>'
-      + '<div class="tile-grid three" role="group" aria-label="Place types">' + TYPES.map((t) => '<button type="button" class="tile sm" data-type="' + t.id + '">' + icon(t.icon) + '<span>' + t.label + '</span></button>').join('') + '</div>'
-      + '<button type="button" class="btn btn-ghost" data-az style="justify-self:start">Browse A to Z</button>', { label: 'Start', focus: false });
+      + streetsRowHtml()
+      + '<div class="pick-row"><p class="lead">Search, or pick a type.</p><button type="button" class="btn btn-ghost" data-az>Browse A to Z</button></div>'
+      + '<div class="tile-grid three" role="group" aria-label="Place types">' + TYPES.map((t) => '<button type="button" class="tile sm" data-type="' + t.id + '">' + icon(t.icon) + '<span>' + t.label + '</span></button>').join('') + '</div>', { label: 'Start', focus: false });
   }
   function activeFilters() {
     const on = [].concat(S.f.r.map((v) => ['r:' + v, RATE_LABEL[v]]), S.f.need.map((v) => ['n:' + v, NEEDS.find((n) => n[0] === v)[1]]), S.f.open ? [['open', 'Open now']] : [], S.f.near ? [['near', 'Within 1 mile']] : []);
@@ -449,6 +451,10 @@
   // A place from the city-wide list (grey dots, search) becomes a real place the first time it is opened: the same card, rating form,
   // report form and route as any other. Its id is "ov-" and the first 12 characters of the Overture id; no access facts yet.
   const dotNote = (it) => !it.p.dot ? '' : it.p.linked ? '<div class="banner info" role="note">' + icon('info') + '<span><b>Matched automatically</b><br>The place list is Overture Maps. The access tag is from OpenStreetMap and was matched by name and location, so it can be wrong. Rate it or report a problem if it is.</span></div>' : '<div class="banner info" role="note">' + icon('info') + '<span><b>No accessibility information yet</b><br>This place is from Overture Maps, a list of businesses and public places. Be the first to rate it or report a problem.</span></div>';
+  // Reported problems of the place (reports.js, D-136): an empty slot that fills when the database answers; nothing when there are none.
+  // The page asks for the reports of the whole city once, so opening a place still tells nobody which place it was.
+  const repSlot = () => window.AtlasPlaceReports ? '<div class="repslot" data-reps hidden></div>' : '';
+  const repFill = (it, max) => { if (window.AtlasPlaceReports) window.AtlasPlaceReports.mount($('[data-reps]', body), it.p.link_id, { region: it.p.region, i: it.i, max }); };
   function openDot(d) {
     const lk = places.linkOf(d.id);
     if (lk && lk.a && byId.get(lk.a)) { openPlace(byId.get(lk.a)); return; }   // the same place is already in the atlas: open that one
@@ -476,9 +482,11 @@
       + '<div class="phead" style="display:flex;gap:12px;align-items:center"><span class="ratetile ' + k + '">' + icon(k) + '</span><div style="display:grid;gap:6px;min-width:0"><h2 class="name" tabindex="-1" id="h-card">' + esc(it.p.name) + '</h2>' + badge(k) + '</div></div>'
       + '<div class="stat3">' + stat(it, 'Entrance', 'door', /entrance|door/i) + stat(it, 'Restroom', 'toilet', /restroom|toilet/i) + stat(it, 'Parking', 'parking', /parking/i) + '</div>'
       + '<p class="conf">' + icon('clock') + '<span>' + esc(sourceLine(it)) + '</span></p>'
+      + repSlot()
       + (routeOn(it) ? '<div class="rowbtns" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" class="btn btn-primary" data-route="' + it.i + '">' + icon('route') + '<span>Route here</span></button>' + gmapsBtn(it) + '</div>' : gmapsBtn(it, 'primary', true))
       + rateBlock(it)
       + '<div class="rowbtns" style="display:grid;grid-template-columns:1fr 1fr auto">' + saveBtn(it) + '<button type="button" class="btn btn-secondary" data-details="' + it.i + '">' + icon('info') + '<span>More details</span></button><button type="button" class="btn btn-secondary btn-icon" data-copy="' + it.i + '" aria-label="Copy link to ' + esc(it.p.name) + '">' + icon('share') + '</button></div></div>', { label: it.p.name });
+    repFill(it, 1);
   }
   function dfact(it, label, icn, re) {
     const f = factsFor(it, re)[0], k = keyVal(it, label.toLowerCase());
@@ -516,7 +524,9 @@
       + '<h3 class="sec">Access facts</h3>' + dfact(it, 'Entrance', 'door', /entrance|door/i) + dfact(it, 'Restroom', 'toilet', /restroom|toilet/i) + dfact(it, 'Parking', 'parking', /parking/i)
       + '<button type="button" class="btn btn-secondary block" data-more-details aria-expanded="' + S.more + '" aria-controls="more-det">' + icon(S.more ? 'down' : 'plus') + '<span>' + (S.more ? 'Fewer details' : 'More details') + '</span></button>'
       + '<div id="more-det" class="stack3"' + (S.more ? '' : ' hidden') + '>' + (S.more ? moreHtml(it) : '') + '</div>'
+      + repSlot()
       + '<button type="button" class="btn btn-ghost" data-report="' + it.i + '" style="justify-self:start">' + icon('report') + '<span>Report a problem here</span></button>', { label: it.p.name + ' details', tall: true, title: 'Place details' });
+    repFill(it, 0);
   }
   function openPlace(it, o) {
     o = o || {};
@@ -527,6 +537,7 @@
   }
 
 /*__VOICE__*/
+/*__STREETS__*/
 /*__NAV__*/
 /*__REGION__*/
   // ------------------------------------------------------------------ legend
@@ -693,6 +704,8 @@
     else if (S.view === 'card' && it) viewCard(it);
     else if (S.view === 'details' && it) viewDetails(it);
     else if (S.view === 'route' && it) navRender();
+    else if (S.view === 'streets') viewStreets();
+    else if (S.view === 'street' && S.street) viewStreet(S.street);
     else if (S.view === 'locating') viewLocating();
     else if (S.view === 'choose') viewChoose(S.chooseWhy);
     else if (S.view === 'usecity' && S.useCity) viewUseCity(S.useCity);

@@ -1,8 +1,39 @@
 # Street problem reports: design (proposed, not built)
 
-Status: **phase 1 built locally, 2026-12-01; database script run the same day** (the page is not published yet). Decision: D-134 in `docs/decisions.md`.
+Status: **phase 1 built 2026-12-01, database script run the same day; published 2026-12-07.** Decision: D-134 in `docs/decisions.md`.
+**Phase 2 built and published 2026-12-07 (D-137, D-138): reports show on the map as signs and routes use them.** The database script with the new functions was run on the live project the same day (20 open Cincinnati reports answered from outside).
 
-## What is built (phase 1, local only, not published)
+## What is built (phase 2, local only: signs on the map and reports in routes)
+- **Signs:** one per open report, a shape for each level: red disc with a bar (can't get past), amber triangle (hard to get
+  past), small yellow diamond (annoying). Zoomed out they merge into a counted group that shows the worst level.
+- **Problem card:** tap a sign for the type, the level, the street, "Seen N days ago", the visitor's photos (tap to open
+  large) and note. No small print under it (owner's request).
+- **Street problems** on Start lists every report of the city, worst first, for keyboards and screen readers.
+- **Routes (D-138):** a "can't get past" spot is closed: the route takes any other way, however much longer, and says what
+  it went around; when there is no other way it still shows a route with **No way around** at the top. A "hard to get past"
+  spot costs 1.5 times (curb ramp, sidewalk repair and sidewalk blocked reports). There is a **Use the shorter way** button. Every report the route still passes is named on its step, spoken, and listed above the steps;
+  more than two reports on one step are counted instead ("10 reported problems on this stretch: 3 can't get past, 5 hard
+  to get past"), so a step stays one short sentence;
+  tapping one opens the card over the route.
+- **The latest report counts (D-138):** a report replaces an older one of the same kind within 10 m when it was seen at
+  least an hour later, on the map and in routes. So a spot opens again when someone reports it there with a lower level.
+  Findings minutes apart (one visit) and other kinds of problem at the spot all stay.
+- **An open route follows new reports:** before Start it is found again whenever the list changes; while you follow it,
+  only when a new report closes or prices a spot still ahead ("New route: a problem was just reported on your way").
+- **Shown right away, no verification** (owner, 2026-12-07): a report is on the map in full the moment it is saved: kind,
+  level, spot, street name, date, note and photos. The form says "Your report, note and photos show on the map". The sender
+  sees the sign at once; other open pages ask again every five minutes. The 18 audit reports of 30 Nov show in full too.
+  Only automatic rules apply: a note is left out when it holds a web address, email or phone number, and requests for a
+  personal service (accommodation, trash cart) are never listed. The team can close a report (status) or hide just its note
+  and photos (`is_public` false).
+- **Privacy of looking:** the page asks once per city (`street_reports_open`); only a photo is asked for by report.
+- Files: `src/atlas/web/map/streets.js`, `src/atlas/web/routereports.js`, `supabase/street_reports.sql`; tests in
+  `tests/test_street_map.py` and `tests/js/routereports.test.js`. Diagram: `docs/architecture.md` section 26.
+- Try it with sample reports and no database: add `?reportsdemo=1` to the map address.
+- **To turn it on:** run `supabase/street_reports.sql` again in the Supabase SQL editor (safe to re-run), then
+  `python scripts/rerender_maps.py`, commit and push.
+
+## What is built (phase 1)
 One form, one window (revised 2026-12-01, `docs/design/where_picker_mockup.html`):
 - The **Rate or report** form's place field is one dropdown, "Choose where" (required). Its first two entries are **Use my
   location** and **Choose on map**, then a search and the places (nearest first once the location is known). Picking a place
@@ -12,7 +43,8 @@ One form, one window (revised 2026-12-01, `docs/design/where_picker_mockup.html`
 - **Choose on map** opens a small map inside the form: tap the street for a street spot (a draggable pin), or zoom in and tap
   a place to rate it. "Type a street or corner instead" matches the street names of the walking network.
 - A street spot shows the four street buttons (Curb ramp, Sidewalk, Blocked, Crossing), a "Something else" list of the other
-  12 City 311 types, optional details (how bad, a note) and up to 3 photos. **Submit** is always shown and stays off until
+  12 City 311 types, **How severe is it?** (Low, Moderate or High, the words alone; Moderate until the
+  visitor changes it; D-139), an optional note behind "Add a note" and up to 3 photos. **Submit** is always shown and stays off until
   where and what is wrong are chosen; a line under it says what is missing. Choosing a type does not send.
 - After Submit a small popup says "Report sent" with the code and a Done button.
 - The map's **Street problem** button opens the form and looks for your location straight away.
@@ -23,8 +55,8 @@ One form, one window (revised 2026-12-01, `docs/design/where_picker_mockup.html`
 - **Database:** a separate table `street_reports` (not columns on `problem_reports`), the pin snapped to a walking-network
   *node* (`node_id` plus `graph_id`), photos in `street_report_photos` (up to 3, JPEG up to 250 KB). `add_street_details` and
   `delete_street_report` exist in the database but the form does not use them yet (details are sent with Submit).
-- **Not built yet:** "Still broken / Fixed" confirmations, the trust score, the hazard overlay, the pin on the map for other
-  visitors, "my street reports" with Delete, and the same dropdown on the chat page's form for cities without street reports.
+- **Not built:** "Still broken / Fixed" confirmations; the trust score is dropped as a gate (every open report counts, D-137);
+  "my street reports" with Delete, and the same dropdown on the chat page's form for cities without street reports.
 
 ## The problem
 Today a report attaches to a place (`link_id`) or to the whole map. A broken curb ramp, a blocked sidewalk or a dead
@@ -130,7 +162,7 @@ and only within 24 hours. The report itself is complete and counted without it.
 | `street_label` | text, optional | "6th St at Vine St", as confirmed by the person |
 | `location_source` | text | `gps`, `tapped`, `typed` or `photo` |
 | `accuracy_m` | integer, optional | GPS accuracy in meters, when the phone gives it |
-| `severity` | text | `blocked`, `hard` or `annoying` |
+| `severity` | text | `blocked`, `hard` or `annoying`; the form shows them as High, Moderate and Low (D-139) |
 | `observed_at` | timestamptz | when the person saw it (defaults to now) |
 | `photo_count` | smallint | 0 to 3, how many photos came with it |
 | `trust` | real | score from the rules, set by the database, never by the browser |
@@ -190,6 +222,11 @@ flowchart LR
     X[Fixed taps or expiry] --> H
 ```
 Trust is computed by rules and numbers only, as decided in "No manual data checking".
+
+What was built instead (D-137): the last two boxes with nothing in front of them. The owner decided on 2026-12-07 that
+reports show right away with no verification, so the diagram above is the earlier plan, kept for the record. Every open
+report is a sign on the map and is used by routes straight from the database list, in the browser, until it expires (60
+days) or the team closes it; there is no score and no overlay file.
 
 ## Build order
 1. Pin drop, Use my location and snap to intersection; new columns and the extended `submit_problem_report`.

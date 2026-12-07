@@ -35,9 +35,16 @@ def test_browsers_cannot_touch_the_tables_or_the_view():
     assert not re.search(r"grant\s+(select|insert|update|delete|all)\s+on\s+public\.street_report", SQL)
 
 
-def test_the_only_public_doors_are_the_four_functions():
+def test_the_only_public_doors_are_these_functions():
     grants = re.findall(r"grant execute on function public\.(\w+) to anon", SQL)
-    assert sorted(grants) == ["add_street_details", "delete_street_report", "street_ping", "submit_street_report"]
+    assert sorted(grants) == [
+        "add_street_details",
+        "delete_street_report",
+        "street_ping",
+        "street_report_photo",  # D-137: this and the next let the map show a report
+        "street_reports_open",
+        "submit_street_report",
+    ]
     assert "revoke all on function public._street_add_photos from public, anon, authenticated" in SQL
     assert "revoke all on function public.purge_old_street_reports from public, anon, authenticated" in SQL
 
@@ -60,6 +67,8 @@ def test_submit_parameters_match_what_the_page_sends():
 def test_severities_and_regions_match():
     sev = set(re.findall(r"'(\w+)'", re.search(r"severity\s+text not null default 'hard' check \(severity in \((.*?)\)\)", SQL, re.S).group(1)))
     assert sev == {s for s in ("blocked", "hard", "annoying")} == set(re.findall(r"\['(blocked|hard|annoying)'", JS))
+    # the form's words for them, lowest first (D-139): the codes stay what the routes and the stored reports use
+    assert re.findall(r"\['(\w+)', '(Low|Moderate|High)'\]", JS) == [("annoying", "Low"), ("hard", "Moderate"), ("blocked", "High")]
     assert "STREET_REGIONS = ['cincinnati', 'oxford']" in JS and "p_region not in ('cincinnati', 'oxford')" in SQL
 
 
@@ -116,7 +125,7 @@ class Api:
         name = route.request.url.rsplit("/", 1)[1]
         body = json.loads(route.request.post_data or "{}")
         self.calls.append((name, body))
-        out = {"submit_street_report": json.dumps(body.get("p_report_id", "x")[:8].upper())}.get(name, "null")
+        out = {"submit_street_report": json.dumps(body.get("p_report_id", "x")[:8].upper()), "street_reports_open": "[]"}.get(name, "null")
         route.fulfill(status=200, content_type="application/json", body=out)
 
     def of(self, name):
@@ -158,6 +167,7 @@ def test_submit_is_off_until_where_and_what_are_chosen_then_sends(browser, site)
     assert pg.is_visible("#rp-send") and pg.is_disabled("#rp-send")
     assert "what is wrong" in pg.inner_text("#rp-need").lower()  # a disabled button says what is missing
     pg.click(".rp-q[data-sq=curb_ramps]")
+    hint = pg.inner_text("#rp-spublic")
     assert pg.get_attribute(".rp-q[data-sq=curb_ramps]", "aria-pressed") == "true"
     assert pg.is_enabled("#rp-send") and not api.of("submit_street_report")  # choosing a type does not send
     pg.click("#rp-send")
@@ -167,6 +177,11 @@ def test_submit_is_off_until_where_and_what_are_chosen_then_sends(browser, site)
     assert abs(b["p_lat"] - UPTOWN["latitude"]) < 1e-4 and b["p_location_source"] == "gps" and b["p_website"] == ""
     assert b["p_photos_b64"] is None and (b["p_street_label"] or "") and b["p_street_label"] != "Pinned spot"
     assert "Report sent" in pg.inner_text(".rp-pop")
+    # the form says the report shows on the map, and it does at once (D-137): one call saves it, nothing has to approve it,
+    # and the map asks for the city's reports again so the new sign is there
+    assert "show on the map" in hint
+    assert [n for n, _ in api.calls if n not in ("street_ping", "report_ping", "street_reports_open")] == ["submit_street_report"]
+    assert len(api.of("street_reports_open")) == 2 and all(x == {"p_region": "oxford"} for x in api.of("street_reports_open"))
     assert pg.evaluate("document.querySelector('.rp-pop').getBoundingClientRect().height") < 400  # a small popup, not a page
     pg.click(".rp-pop [data-act=done]")
     assert pg.query_selector(".ax.rp") is None
@@ -195,8 +210,11 @@ def test_photos_details_and_severity_go_with_the_one_submit(browser, site):
     pg.wait_for_selector(".rp-slot >> nth=1")
     assert pg.is_disabled("#rp-send")  # a photo does not make it ready: the type is still required
     pg.click(".rp-q[data-sq=sidewalk_obstructions]")
+    group = pg.get_by_role("radiogroup", name="How severe is it?")  # on the form itself, not behind "Add a note"
+    assert group.locator("label").all_inner_texts() == ["Low", "Moderate", "High"]  # the three words and nothing else
+    assert pg.locator("input[name=rp-sev]:checked").get_attribute("value") == "hard"  # Moderate until the visitor says otherwise
+    group.get_by_role("radio", name="High").check()
     pg.click("#rp-sdet summary")
-    pg.click("label:has-text(\"Can't get past\")")
     pg.fill("#rp-snote", "Pole in the middle")
     pg.click("#rp-send")
     pg.wait_for_selector(".rp-pop", timeout=9000)
@@ -324,7 +342,7 @@ def test_basics_dialog_targets_and_escape(browser, site):
     ctx, pg = open_form(browser, site, Api())
     labelled(pg)
     assert pg.get_attribute(".ax.rp", "role") == "dialog" and pg.get_attribute(".ax.rp", "aria-modal") == "true"
-    small = pg.evaluate("""() => [...document.querySelectorAll('.ax.rp .rp-dd, .ax.rp .rp-q, .ax.rp .rp-sel select, .ax.rp [data-spick], .ax.rp #rp-send')].filter(e => e.offsetParent).map(e => [e.id || e.className, e.getBoundingClientRect().width, e.getBoundingClientRect().height]).filter(x => x[1] < 44 || x[2] < 44)""")
+    small = pg.evaluate("""() => [...document.querySelectorAll('.ax.rp .rp-dd, .ax.rp .rp-q, .ax.rp .rp-sel select, .ax.rp .rp-seg label, .ax.rp [data-spick], .ax.rp #rp-send')].filter(e => e.offsetParent).map(e => [e.id || e.className, e.getBoundingClientRect().width, e.getBoundingClientRect().height]).filter(x => x[1] < 44 || x[2] < 44)""")
     assert small == [], small
     pg.click(".rp-dd")
     pg.keyboard.press("Escape")  # Escape closes the menu first

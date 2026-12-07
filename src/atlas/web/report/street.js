@@ -22,7 +22,8 @@
     ['traffic_signal', 'Traffic Signal, New or Change'], ['signal_timing', 'Signal Timing Request'], ['streetcar', 'Streetcar, accessibility issue'],
     ['reasonable_accommodation', 'Reasonable Accommodation Request'], ['trash_cart_exemption', 'Trash cart - Exemption'], ['trash_cart_pickup', 'Trash cart - Pickup Service'],
   ];
-  const SEVERITY = [['blocked', "Can't get past", 'block'], ['hard', 'Hard to get past', 'warn'], ['annoying', 'Annoying', 'meh']];
+  // how severe: the code the database and the routes keep, and the word the form shows (D-139). High is "can't get past".
+  const SEVERITY = [['annoying', 'Low'], ['hard', 'Moderate'], ['blocked', 'High']];
   const NAMEOF = {};
   QUICK.forEach((q) => { NAMEOF[q[0]] = q[2]; });
   MORE.forEach((q) => { NAMEOF[q[0]] = q[1]; });
@@ -31,8 +32,6 @@
     walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M12 8l-3 5 3 2v5M12 8l3 3 3 1M9 13l-2 4"/>',
     block: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
     sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 010 6"/>',
-    warn: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/>',
-    meh: '<circle cx="12" cy="12" r="9"/><path d="M8 15h8M9 9.5v.01M15 9.5v.01"/>',
   };
   const svg = (n) => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + SVG[n] + '</svg>';
   const ok = (region) => STREET_REGIONS.includes(region);
