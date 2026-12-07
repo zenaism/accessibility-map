@@ -266,16 +266,17 @@
   const canMini = () => !!$('.keep', body);
   function setMini(m) { panel.classList.toggle('mini', m && canMini()); }
   panel.addEventListener('click', (e) => {
-    if (e.target.closest('.grab')) { if (canMini() || panel.classList.contains('mini')) setMini(!panel.classList.contains('mini')); return; }
+    if (e.target.closest('.grab')) { if (typeof navGrab === 'function' && navGrab()) return; if (canMini() || panel.classList.contains('mini')) setMini(!panel.classList.contains('mini')); return; }
     if (panel.classList.contains('mini') && e.target.closest('.keep')) setMini(false);
   });
   (function () {
     const g = $('.grab', panel); if (!g) return; let y0 = null;
     g.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
-    g.addEventListener('touchend', (e) => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if (dy > 30) setMini(true); else if (dy < -30) setMini(false); });
+    g.addEventListener('touchend', (e) => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if (typeof navGrab === 'function' && navGrab(dy > 30 ? false : dy < -30 ? true : null)) return; if (dy > 30) setMini(true); else if (dy < -30) setMini(false); });
   })();
   function show(html, o) {
     o = o || {};
+    { const r = S.view === 'route'; if (document.body.classList.contains('routing') !== r) { document.body.classList.toggle('routing', r); map.invalidateSize(); } }   // phone: a route hides the search and the bars (map.css)
     if (mainEl.classList.contains('lc-closed')) setLc(false);
     body.innerHTML = html;
     markKeep();

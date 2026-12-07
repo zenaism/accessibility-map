@@ -297,6 +297,9 @@ def _open_route(pg, case):
     pg.evaluate("([i, here]) => { AtlasMap.S.here = here; AtlasMap.openPlace(AtlasMap.ITEMS[i]); }", [case["i"], case["from"]])
     pg.wait_for_selector("[data-route]")
     pg.click("[data-route]")
+    pg.wait_for_selector("[data-nav=start]", timeout=30000)
+    if pg.locator("[data-nav=more]").is_visible():  # phone: Steps opens the rest of the sheet (the step list)
+        pg.click("[data-nav=more]")
     pg.wait_for_selector(".routelist", timeout=30000)
 
 
@@ -421,10 +424,10 @@ def test_while_following_a_block_reported_ahead_gives_a_new_route(browser, site)
     _send(pg, [("CCCC0009", "sidewalk_obstructions", "blocked", 39.4900, -84.7600, "Far Street", 0, "", 0)])
     pg.wait_for_selector("html[data-street-reports='1']")
     pg.wait_for_timeout(400)
-    assert "New route" not in pg.inner_text("#panel-body") and pg.inner_text(".stepcard .what") == first
+    assert "New route" not in pg.inner_text("#navtop") + pg.inner_text("#panel-body") and pg.inner_text(".stepcard .what") == first
     # a block on the part still ahead does
     _send(pg, [("CCCC0001", "sidewalk_obstructions", "blocked", case["spot"][0], case["spot"][1], "Test Street", 0, NOTE, 0)])
-    pg.wait_for_function("document.querySelector('#panel-body').innerText.includes('New route: a problem was just reported on your way.')", timeout=15000)
+    pg.wait_for_function("document.querySelector('#navtop').innerText.includes('New route: a problem was just reported on your way.')", timeout=15000)  # phone: the banner over the map
     assert pg.locator(".stepcard").count() == 1 and pg.evaluate("AtlasMap.S.view") == "route"
     assert not pg.errors
 

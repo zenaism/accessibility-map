@@ -510,6 +510,28 @@ stateDiagram-v2
   Denied --> [*]: steps by hand, Close
 ```
 
+### 16.1 Phone: an open route fills the screen with the map (D-143, 2026-12-07)
+
+On a screen narrower than 900 px the route view hides the app bar, the search, the buttons, the Legend and the tab bar. The states are the same as above; this shows what is on screen in each. Wider screens keep the panel.
+
+```mermaid
+flowchart LR
+  CARD["Place card<br/>search, buttons, tab bar shown"]:::built -->|"Route here"| PREV["Preview<br/>whole route on the map<br/>slim card: time, bus stop, Start, Steps"]:::built
+  PREV -->|"Steps or handle"| PMORE["Rest of the sheet<br/>voice, all steps, notes"]:::built
+  PREV -->|"Start"| LIVE["Following<br/>banner on top: next step, then the one after<br/>bar below: Stop, time left, Steps"]:::built
+  LIVE -->|"Steps or handle"| LMORE["Rest of the sheet<br/>Previous, Next, voice, all steps"]:::built
+  LIVE -->|"map dragged"| FOLLOW["Round Follow me button"]:::built
+  FOLLOW -->|"tap"| LIVE
+  LIVE -->|"Stop"| STOP["Stopped<br/>Resume, All steps, Back"]:::built
+  STOP -->|"Resume"| LIVE
+  LIVE -->|"within 25 m"| ARR["You are here<br/>Details, Report, Back"]:::built
+  PREV -->|"Back"| CARD
+  STOP -->|"Back"| CARD
+  BUS["Bus operator's field<br/>wheelchair boarding 1, 2 or 0"]:::ext -.->|"badge: boarding, no boarding, not known"| PREV
+  classDef built fill:#d4edda,stroke:#2e7d32,color:#111
+  classDef ext fill:#eee,stroke:#888,color:#111
+```
+
 ## 17. Rate or report (B2, 2026-11-24)
 
 ```mermaid

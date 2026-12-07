@@ -138,7 +138,7 @@
   }
   function resetWalk() { N.past = []; N.detour = []; N.off = false; N.walkedTo = 0; N.lastAlong = 0; N.backCount = 0; N.lastOn = null; N.msgKind = ''; clearTimeout(N.msgTimer); }
   function setMsg(text, kind, ms) { N.msg = text; N.msgKind = kind || ''; clearTimeout(N.msgTimer); if (ms) N.msgTimer = setTimeout(() => { N.msg = ''; if (S.view === 'route') navRender(); }, ms); }
-  function navLeave() { closeFeedback(); navStopWatch(); clearRouteLayers(); resetWalk(); if (youMarker && N.status !== 'idle') { /* keep the dot if Near me placed it */ } N.status = 'idle'; N.it = null; N.model = null; N.fix = null; clearTimeout(N.idleTimer); window.removeEventListener('deviceorientationabsolute', onOrient, true); window.removeEventListener('deviceorientation', onOrient, true); }
+  function navLeave() { closeFeedback(); navStopWatch(); clearRouteLayers(); resetWalk(); if (youMarker && N.status !== 'idle') { /* keep the dot if Near me placed it */ } N.status = 'idle'; N.it = null; N.model = null; N.fix = null; clearTimeout(N.idleTimer); window.removeEventListener('deviceorientationabsolute', onOrient, true); window.removeEventListener('deviceorientation', onOrient, true); navTop(''); N.more = false; panel.classList.remove('navopen'); navFabs(); }
   async function navOpen(it) {
     navLeave();
     N.it = it; S.it = it; N.direct = false; N.step = 0; N.auto = -1; N.aheadFor = -1; N.started = false; N.following = true; N.msg = ''; resetWalk();
@@ -181,6 +181,49 @@
   const privacy = '<details class="disc"><summary>' + icon('alert') + '<span>Battery and privacy</span>' + icon('down') + '</summary><div class="body"><p class="muted small">Location is on only until you stop. It stays on this device.</p></div></details>';
   const btn = (act, ic, label, kind, extra) => '<button type="button" class="btn btn-' + (kind || 'secondary') + '" data-nav="' + act + '"' + (extra || '') + '>' + icon(ic) + '<span>' + label + '</span></button>';
   const note = (ic, text) => '<div class="banner" role="status">' + icon(ic) + '<span>' + esc(text) + '</span></div>';
+  // ---- phone: while a route is open the map fills the screen (D-143). The search, the buttons, the legend and the tab bar are
+  // hidden (map.css, .routing); the next step is a banner over the map, the sheet is one slim card, and Steps or the handle
+  // opens the rest of it. Wider screens keep the panel as it was.
+  mainEl.insertAdjacentHTML('afterbegin', '<button type="button" class="btn btn-secondary btn-icon round navback" data-back aria-label="Back">' + icon('back') + '</button><section class="navtop" id="navtop" aria-label="Route guidance" hidden></section>');
+  $('.zoom').insertAdjacentHTML('afterbegin', '<button type="button" class="btn btn-icon btn-secondary navfab" id="navvoice" role="switch" aria-checked="false" aria-label="Voice off" data-nav="voicefab">' + icon('mute') + '</button><button type="button" class="btn btn-icon btn-secondary navfab" id="navfollow" aria-label="Follow me" data-nav="followfab" hidden>' + icon('near') + '</button>');
+  const navTopH = () => $('#navtop').offsetHeight || 0;
+  function navTop(html) {   // the banner over the map; empty takes it away
+    const host = $('#navtop');
+    host.innerHTML = html || ''; host.hidden = !html;
+    document.body.classList.toggle('navlive', !!html);
+    document.body.style.setProperty('--navtop', (html ? host.offsetHeight : 0) + 'px');
+  }
+  function navFabs() {   // the two round buttons on the map: voice, and Follow me when the map no longer follows you
+    const v = $('#navvoice'), f = $('#navfollow'); if (!v || !f) return;
+    const on = VOICE.isOn(), live = N.status === 'ok' || N.status === 'rough';
+    v.setAttribute('aria-checked', String(on)); v.setAttribute('aria-label', 'Voice ' + (on ? 'on' : 'off')); v.innerHTML = icon(on ? 'volume' : 'mute');
+    f.hidden = !(live && !N.following);
+    document.body.classList.toggle('navfollow', live);
+  }
+  function navMore(open) {   // open or close the rest of the route sheet
+    N.more = !!open; panel.classList.toggle('navopen', N.more);
+    const b = $('[data-nav=more]', body); if (b) b.setAttribute('aria-expanded', String(N.more));
+    if (!N.more) body.scrollTop = 0;
+  }
+  function navGrab(open) {   // the sheet handle in a route on a phone: it opens or closes the rest instead of minimizing the sheet
+    if (S.view !== 'route' || !PHONE.matches || !$('#navmore')) return false;
+    if (open !== null) navMore(open === undefined ? !N.more : open);
+    return true;
+  }
+  const moreBtn = () => '<button type="button" class="btn btn-secondary" data-nav="more" aria-expanded="' + !!N.more + '" aria-controls="navmore">' + icon('list') + '<span>Steps</span></button>';
+  const navMins = (ft) => Math.max(1, Math.round(ft / 250)) + ' min';
+  function navLeft(i) {   // feet still to go: from your position, or from the start of step i when there is none
+    const m = N.model;
+    if (N.fix && N.status !== 'denied') return Math.max(0, Math.round((m.cum[m.cum.length - 1] - project(N.fix, m).along) * FT));
+    return m.steps.slice(i).reduce((a, s) => a + (s.feet || 0), 0);
+  }
+  function busLine(it) {   // the nearest bus stop of the place, and whether the bus operator marks it for wheelchair boarding
+    const b = it.p.getting_there && it.p.getting_there.bus_stop; if (!b || !b.name) return '';
+    const k = String(b.boarding) === '1' ? 'yes' : String(b.boarding) === '2' ? 'no' : 'unknown';
+    const word = { yes: 'Wheelchair boarding', no: 'No wheelchair boarding', unknown: 'Boarding not known' }[k];
+    return '<p class="busline">' + icon('bus') + '<span>Nearest bus stop: <b>' + esc(b.name) + '</b>, about ' + Math.round(b.metres * 3.28084 / 50) * 50 + ' ft</span><span class="badge ' + k + '">' + icon(k) + word + '</span></p>';
+  }
+  PHONE.addEventListener('change', () => { if (S.view === 'route' && N.it && N.model) navRender(); map.invalidateSize(); });
   function remaining(i) {
     const st = N.model.steps[i];
     if (N.fix && N.status !== 'denied') { const pr = project(N.fix, N.model); const endAlong = N.model.cum[Math.min(st.toIdx, N.model.cum.length - 1)]; return Math.max(0, Math.round((endAlong - pr.along) * FT)); }
@@ -207,6 +250,7 @@
       + '<p class="muted small" id="voicestatus">' + esc(voiceStatus()) + '</p></div></details></div>';
   }
   function paintVoice() {   // update in place so the focus stays where it is
+    navFabs();
     const box = document.getElementById('voicebox'); if (!box) return;
     const p = VOICE.state.prefs, vb = box.querySelector('[data-nav=voice]'), nb = box.querySelector('[data-nav=natural]');
     vb.setAttribute('aria-checked', String(p.on)); vb.innerHTML = icon(p.on ? 'volume' : 'mute') + '<span>Voice ' + (p.on ? 'on' : 'off') + '</span>';
@@ -269,6 +313,19 @@
     const active = ['locating', 'ok', 'rough', 'nosignal'].includes(N.status);
     const head = '<h2 class="vh" tabindex="-1" id="h-route">Route to ' + esc(it.p.name) + '</h2>';
     const onlyHint = (t) => '<p class="muted small">' + t + '</p>';
+    const phone = PHONE.matches, guided = !['idle', 'stopped', 'idleStop', 'arrived', 'locating'].includes(N.status);
+    panel.classList.toggle('navopen', phone && !!N.more);
+    if (!phone || !guided) navTop('');
+    navFabs();
+    if (N.status === 'idle' && phone) {   // phone preview: the whole route on the map and one slim card; Steps opens the rest
+      show(head + '<p class="navsum"><b>About ' + navMins(m.feet) + '</b> <span class="muted">' + feetText(m.feet) + ' · ' + total + ' steps · step-free</span></p>'
+        + '<h3 class="sec" style="font-size:var(--fs-lead)">To ' + esc(it.p.name) + '</h3>' + busLine(it) + strRouteHtml(m, feetText)
+        + '<div class="navgo">' + btn('start', 'route', 'Start', 'primary') + moreBtn() + '</div>'
+        + '<div class="navmore" id="navmore">' + fromHtml() + '<p class="muted">From ' + esc(N.fromLabel) + '.' + (m.source === 'saved' ? ' Saved route.' : '') + '</p>'
+        + '<p class="muted small">' + esc(m.compare || '') + ' Suggested from map data, not checked on site.</p>'
+        + voiceBox() + stepsList(m, -1) + note('alert', 'Location is used only while you follow the route.') + '</div>', { label: 'Route', title: 'Route', tall: true, focus: false });
+      return;
+    }
     if (N.status === 'idle') {   // preview, before Start
       const mins = Math.max(1, Math.round(m.feet / 250));
       show(head + '<h3 class="sec" style="font-size:var(--fs-lead)">To ' + esc(it.p.name) + '</h3>'
@@ -304,6 +361,29 @@
     if (N.msg) line += N.msgKind === 'alert' ? note('alert', N.msg) : '<div class="banner info" role="status">' + icon('check') + '<span>' + esc(N.msg) + '</span></div>';
     if (N.compass === 'needs') line += '<button type="button" class="btn btn-secondary block" data-nav="compass">' + icon('near') + '<span>Show my direction</span></button>' + onlyHint('Your iPhone asks first. Direction stays on this device.');
     if (live && !N.following) line += '<p class="note">' + icon('near') + '<span>Map is not following you.</span></p>';
+    if (phone) {   // phone: the next step is a banner over the map, the sheet is one slim bar, and Steps opens the rest
+      let urgent = '', quiet = '';
+      if (N.status === 'denied') urgent = note('alert', 'Location is off. Use the steps by hand.');
+      else if (N.status === 'nosignal') urgent = note('offline', 'No signal. Position not found.');
+      else if (N.status === 'rough') urgent = note('alert', 'Location is rough. Arrow is off.');
+      else if (N.compass === 'none') quiet = note('alert', 'No compass. Arrow follows your walking direction.');
+      if (N.msg) urgent += N.msgKind === 'alert' ? note('alert', N.msg) : '<div class="banner info" role="status">' + icon('check') + '<span>' + esc(N.msg) + '</span></div>';
+      if (N.compass === 'needs') quiet += onlyHint('Your iPhone asks first. Direction stays on this device.');
+      if (live && !N.following) quiet += '<p class="note">' + icon('near') + '<span>Map is not following you.</span></p>';
+      const byHand = N.status === 'denied' || N.status === 'nosignal', nxt = m.steps[i + 1];
+      const stepBtns = '<div class="rowbtns" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" class="btn btn-secondary" data-nav="prev"' + (i === 0 ? ' disabled' : '') + '>' + icon('back') + '<span>Previous</span></button><button type="button" class="btn btn-secondary" data-nav="next"' + (i === total - 1 ? ' disabled' : '') + '>' + icon('right') + '<span>Next step</span></button></div>';
+      const keep = N.more ? body.scrollTop : 0;
+      show(head + (byHand ? stepBtns : '')
+        + '<div class="navbar">' + btn('stop', 'stop', 'Stop', 'danger') + '<p class="naveta"><b>' + navMins(navLeft(i)) + '</b><span class="muted">' + feetText(navLeft(i)) + ' left</span></p>' + moreBtn() + '</div>'
+        + '<div class="navmore" id="navmore">' + quiet
+        + (byHand ? '<div class="rowbtns" style="display:grid;grid-template-columns:1fr' + (N.status === 'nosignal' ? ' 1fr' : '') + '">' + btn('centre', 'near', 'Start from map centre') + (N.status === 'nosignal' ? btn('start', 'near', 'Try again') : '') + '</div>' : stepBtns)
+        + voiceBox() + '<h3 class="sec">All steps</h3>' + stepsList(m, i) + privacy + '</div>', { label: 'Route', title: 'Route', focus: false });
+      body.scrollTop = keep;
+      navTop(urgent + '<div class="navcard"><div class="stepcard" tabindex="0" aria-label="Next step"><span class="count">Step ' + (i + 1) + ' of ' + total + '</span><span class="dist">' + feetText(dist) + '</span><span class="what">' + icon(st.kind === 'cross' || (st.problems && st.problems.length) ? 'alert' : 'right') + esc(st.text) + '</span></div>'
+        + '<p class="navthen">' + icon(nxt ? 'right' : 'check') + '<span>Then: ' + esc(nxt ? nxt.text : 'you arrive at ' + it.p.name + '.') + '</span></p></div>'
+        + (N.compass === 'needs' ? '<button type="button" class="btn btn-secondary block" data-nav="compass">' + icon('near') + '<span>Show my direction</span></button>' : ''));
+      return;
+    }
     const manual = N.status === 'denied' || N.status === 'nosignal';
     show(head + line
       + '<div class="stepcard" tabindex="0" aria-label="Next step"><span class="count">Step ' + (i + 1) + ' of ' + total + '</span><span class="dist">' + feetText(dist) + '</span><span class="what">' + icon(st.kind === 'cross' || (st.problems && st.problems.length) ? 'alert' : 'right') + esc(st.text) + '</span></div>'
@@ -376,7 +456,7 @@
   }
   function followPan(pos) {   // keep the dot in the part of the map the panel does not cover
     const z = map.getZoom();
-    map.setView(map.unproject(map.project(L.latLng(pos), z).add([0, panelHeight() / 2 - 20]), z), z, { animate: !REDUCED.matches });
+    map.setView(map.unproject(map.project(L.latLng(pos), z).add([0, navTopH() ? (panelHeight() - navTopH()) / 2 : panelHeight() / 2 - 20]), z), z, { animate: !REDUCED.matches });
   }
   function arrive() { navStopWatch(); N.walkedTo = N.model ? N.model.cum[N.model.cum.length - 1] : 0; N.off = false; if (N.model) drawRoute(false); N.fb = { id: crypto.randomUUID ? crypto.randomUUID() : deviceId(), score: 0, state: 'ask', skipped: false }; N.status = 'arrived'; navRender(); openFeedback(); hear('You are here. ' + N.model.steps[N.model.steps.length - 1].text, VW.arrive(N.it.p.name)); }
   // ---- compass
@@ -406,6 +486,9 @@
     const t = e.target.closest('[data-nav]'); if (!t || !N.it) return;
     const a = t.dataset.nav, total = N.model ? N.model.steps.length : 0;
     touch();
+    if (a === 'more') { navMore(!N.more); return; }
+    if (a === 'voicefab') { VOICE.setOn(!VOICE.isOn()); if (VOICE.isOn()) VOICE.speak('Voice on.'); else say('Voice off.'); return; }
+    if (a === 'followfab') { N.following = true; if (N.fix) followPan(N.fix); navRender(); return; }
     if (a === 'start') { VOICE.unlock(); N.following = true; navStart(); }
     else if (a === 'voice') { VOICE.setOn(!VOICE.isOn()); if (VOICE.isOn()) VOICE.speak('Voice on.'); else say('Voice off.'); }
     else if (a === 'repeat') { VOICE.unlock(); if (!VOICE.repeat(N.model ? VW.step(N.model.steps[Math.max(0, Math.min(N.step, N.model.steps.length - 1))]) : '')) say('Nothing to repeat yet.'); }

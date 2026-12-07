@@ -625,3 +625,122 @@ def test_arriving_asks_how_the_route_was_and_saves_the_face(browser, cdn, site):
     assert len(calls) == 2 and calls[1]["p_feedback_id"] == calls[0]["p_feedback_id"] and calls[1]["p_score"] == 5
     pg.wait_for_selector("dialog.fbdlg", state="detached")  # closes by itself after the thanks
     assert not pg.errors
+
+
+# ---------------------------------------------------------------- phone: a route fills the screen with the map (D-143)
+
+PHONE_CHROME = [".appbar.phone-bar", ".topstack", ".tabbar", "#legend-open"]
+
+
+def _route_preview(pg):
+    search(pg)
+    open_first(pg)
+    pg.get_by_role("button", name="Route here").click()
+    pg.wait_for_selector("[data-nav=start]")
+
+
+@pytest.mark.skipif(not GRAPH.exists(), reason="walking graph not exported")
+def test_on_a_phone_a_route_hides_everything_but_the_map_and_one_slim_card(browser, cdn, site):
+    pg = open_map(browser, cdn, site)
+    search(pg)
+    open_first(pg)
+    assert all(pg.locator(s).first.is_visible() for s in PHONE_CHROME)
+    pg.get_by_role("button", name="Route here").click()
+    pg.wait_for_selector("[data-nav=start]")
+    assert not any(pg.locator(s).first.is_visible() for s in PHONE_CHROME)
+    assert pg.evaluate("document.querySelector('#map').offsetHeight") == 812  # the map has the whole screen
+    assert pg.evaluate("document.querySelector('#panel').offsetHeight") < 812 * 0.4
+    assert pg.locator(".navsum").inner_text().startswith("About ") and "step-free" in pg.locator(".navsum").inner_text()
+    # Steps opens the rest of the sheet, and closes it again; so does the handle
+    steps = pg.get_by_role("button", name="Steps")
+    assert steps.get_attribute("aria-expanded") == "false" and pg.locator(".routelist").is_hidden()
+    steps.click()
+    assert steps.get_attribute("aria-expanded") == "true" and pg.locator(".routelist").is_visible()
+    assert pg.get_by_role("switch", name="Voice off").count() == 1  # the round voice button gives way to the one in the sheet
+    pg.locator("#panel .grab").click()
+    assert steps.get_attribute("aria-expanded") == "false" and pg.locator(".routelist").is_hidden()
+    # Back brings the search, the buttons and the tab bar back
+    pg.get_by_role("button", name="Back").locator("visible=true").first.click()
+    pg.wait_for_selector(".stat3")
+    assert all(pg.locator(s).first.is_visible() for s in PHONE_CHROME)
+    assert pg.evaluate("document.querySelector('#map').offsetHeight") < 812
+    assert not pg.errors
+
+
+@pytest.mark.skipif(not GRAPH.exists(), reason="walking graph not exported")
+def test_on_a_phone_the_next_step_is_a_banner_over_the_map_with_a_slim_bar_below(browser, cdn, site):
+    pg = open_map(browser, cdn, site)
+    _route_preview(pg)
+    model = pg.evaluate("AtlasNav.N.model")
+    line = model["line"]
+    pg.context.set_geolocation({"latitude": line[0][1], "longitude": line[0][0], "accuracy": 8})
+    pg.locator("[data-nav=start]").click()
+    pg.wait_for_selector("#navtop .stepcard")
+    box = pg.locator("#navtop .stepcard").bounding_box()
+    assert box["y"] < 40 and pg.locator("#panel-body .stepcard").count() == 0  # at the top of the screen, not in the sheet
+    assert pg.locator("#navtop .navthen").inner_text().startswith("Then: ")
+    assert pg.evaluate("document.querySelector('#panel').offsetHeight") < 140  # one slim bar
+    assert "min" in pg.locator(".naveta").inner_text() and "left" in pg.locator(".naveta").inner_text()
+    assert pg.get_by_role("button", name="Previous").count() == 0  # behind Steps while the position moves the steps
+    assert not any(pg.locator(s).first.is_visible() for s in PHONE_CHROME)
+    assert not pg.get_by_role("button", name="Back").locator("visible=true").count()  # the banner has that corner; Stop leaves
+    # dragging the map stops following: a round Follow me button shows, and takes it back
+    assert pg.locator("#navfollow").is_hidden()
+    pg.evaluate("AtlasMap.map.fire('dragstart')")  # what Leaflet fires when a finger starts to drag the map
+    pg.wait_for_selector("#navfollow:visible")
+    pg.get_by_role("button", name="Follow me").click()
+    pg.wait_for_selector("#navfollow", state="hidden")
+    assert pg.evaluate("AtlasNav.N.following") is True
+    # Steps opens all steps with Previous and Next; it stays open when the position changes
+    pg.get_by_role("button", name="Steps").click()
+    assert pg.locator(".routelist li[aria-current=step]").count() == 1 and pg.get_by_role("button", name="Next step").is_visible()
+    mid = line[len(line) // 2]
+    pg.context.set_geolocation({"latitude": mid[1], "longitude": mid[0], "accuracy": 8})
+    pg.wait_for_function("!document.querySelector('.stepcard').innerText.includes('Step 1 of')")
+    assert pg.get_by_role("button", name="Steps").get_attribute("aria-expanded") == "true" and pg.locator(".routelist").is_visible()
+    # Stop: the banner goes, Back shows, and the bars stay hidden until the route is left
+    pg.get_by_role("button", name="Stop").click()
+    pg.wait_for_selector("text=Location is off. The route stays here.")
+    assert pg.locator("#navtop").is_hidden() and not any(pg.locator(s).first.is_visible() for s in PHONE_CHROME)
+    pg.get_by_role("button", name="Back").locator("visible=true").first.click()
+    pg.wait_for_selector(".stat3")
+    assert all(pg.locator(s).first.is_visible() for s in PHONE_CHROME)
+    assert not pg.errors
+
+
+@pytest.mark.skipif(not GRAPH.exists(), reason="walking graph not exported")
+def test_on_a_wide_screen_the_route_panel_is_as_before(browser, cdn, site):
+    pg = open_map(browser, cdn, site, width=1280, height=720)
+    _route_preview(pg)
+    assert pg.locator(".routelist").is_visible() and pg.locator("[data-nav=more]").count() == 0
+    assert pg.locator(".navsum, .busline, .navbar").count() == 0
+    pg.locator("[data-nav=start]").click()
+    pg.wait_for_selector("#panel-body .stepcard")
+    assert pg.locator("#navtop").is_hidden() and pg.locator(".navback").is_hidden() and pg.locator(".navfab:visible").count() == 0
+    assert pg.get_by_role("button", name="Follow me").is_visible() and pg.get_by_role("button", name="Stop").is_visible()
+    assert not pg.errors
+
+
+@pytest.mark.skipif(not GRAPH.exists(), reason="walking graph not exported")
+@pytest.mark.parametrize(
+    "boarding,words,kind",
+    [("1", "Wheelchair boarding", "yes"), ("2", "No wheelchair boarding", "no"), ("0", "Boarding not known", "unknown")],
+)
+def test_the_phone_route_card_says_if_the_bus_stop_can_be_boarded(browser, cdn, site, boarding, words, kind):
+    pg = open_map(browser, cdn, site)
+    search(pg)
+    open_first(pg)
+    pg.evaluate(
+        "b => { const g = AtlasMap.S.it.p.getting_there = AtlasMap.S.it.p.getting_there || {}; g.bus_stop = { name: 'Test & Stop <b>', metres: 61, boarding: b }; }",
+        boarding,
+    )
+    pg.get_by_role("button", name="Route here").click()
+    pg.wait_for_selector("[data-nav=start]")
+    line = pg.locator(".busline")
+    assert "Nearest bus stop: Test & Stop <b>, about 200 ft" in line.inner_text()  # the name is text, never markup
+    assert line.locator(".badge").inner_text().strip() == words and kind in line.locator(".badge").get_attribute("class")
+    pg.evaluate("delete AtlasMap.S.it.p.getting_there.bus_stop")
+    pg.get_by_role("button", name="Back").locator("visible=true").first.click()
+    pg.get_by_role("button", name="Route here").click()
+    pg.wait_for_selector("[data-nav=start]")
+    assert pg.locator(".busline").count() == 0  # no stop on file: no line

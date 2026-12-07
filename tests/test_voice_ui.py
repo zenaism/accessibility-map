@@ -62,6 +62,8 @@ def start_route(pg, voice_on):
     pg.context.set_geolocation({"latitude": line[0][1], "longitude": line[0][0], "accuracy": 8})
     pg.locator("[data-nav=start]").click()
     pg.wait_for_selector(".stepcard")
+    pg.locator("[data-nav=more]").click()  # phone: Steps opens the rest of the sheet (voice box, all steps)
+    pg.wait_for_selector("#voicebox")
     return model, line
 
 
