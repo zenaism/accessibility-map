@@ -774,3 +774,47 @@ def test_places_near_me_is_the_first_suggestion_of_the_search(browser, cdn, site
     assert pg.evaluate("AtlasMap.S.near") is True and "Nearest first" in pg.inner_text("#panel-body")
     assert pg.locator("#sug").is_hidden() and pg.input_value("#q") == ""
     assert not pg.errors
+
+
+# ---------------------------------------------------------------- the team's link to its dashboard
+
+
+TEAM_KEY = "try{localStorage.setItem('atlas-team','test-key')}catch(e){}"
+
+
+def test_visitors_see_no_dashboard_link(browser, cdn, site):
+    for width, height in ((375, 812), (1280, 720)):
+        pg = open_map(browser, cdn, site, width, height)
+        assert pg.locator(".team-link").count() == 2 and pg.locator(".team-link:visible").count() == 0
+        assert not pg.errors
+
+
+def test_a_browser_with_a_team_key_gets_a_dashboard_link_in_the_top_bar(browser, cdn, site):
+    pg = open_map(browser, cdn, site, 1280, 720, init=TEAM_KEY)
+    link = pg.locator(".appbar.top .nav-links .team-link")
+    assert link.is_visible() and link.inner_text().strip() == "Dashboard" and link.get_attribute("href") == "dashboard.html"
+    assert pg.locator(".team-link:visible").count() == 1
+    assert "test-key" not in pg.content().split("<body", 1)[1].split("window.__MAPCFG", 1)[0]   # the key is never written into the page
+
+    pg = open_map(browser, cdn, site, 375, 812, init=TEAM_KEY)
+    link = pg.locator(".appbar.phone-bar .team-link")
+    assert link.is_visible() and link.get_attribute("aria-label") == "Team dashboard"
+    title, bar = pg.locator("#appbar-title"), pg.locator(".appbar.phone-bar")
+    assert title.evaluate("e => e.scrollWidth <= e.clientWidth + 1") and bar.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+    box = link.bounding_box()
+    assert box["width"] >= 24 and box["height"] >= 24   # WCAG 2.2 target size
+    if ui_checks.find_axe() is not None:
+        pg.add_script_tag(path=str(ui_checks.find_axe()))
+        found = pg.evaluate(
+            "async () => (await axe.run('.appbar.phone-bar', {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}})).violations.map(v => v.id)"
+        )
+        assert found == []
+    assert not pg.errors
+
+
+def test_nothing_sits_under_the_search_and_saved_opens_from_the_top_bar(browser, cdn, site):
+    pg = open_map(browser, cdn, site, 1280, 720)
+    assert pg.locator("#saved-open").count() == 0 and pg.locator(".topstack .rowbtns").count() == 0
+    pg.locator('.appbar.top [data-tab="saved"]').click()
+    pg.wait_for_selector("#h-saved")
+    assert not pg.errors

@@ -5,6 +5,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .ax .skip:focus { top: 10px; }
 .ax .appbar.phone-bar { min-height: calc(56px*var(--k)); }
 .ax .appbar .back[hidden] { display: none; }
+.ax .team-link[hidden] { display: none; }   /* shown only where this browser holds a team key (map_app._team_js) */
+.ax .appbar.phone-bar .team-link { margin: 0 -6px; flex: none; }   /* tucked in, so the page name still fits at 375 px */
 .ax .main { flex: 1; min-height: 0; position: relative; display: flex; }
 .ax .mapwrap { position: absolute; inset: 0; }
 .ax #map { position: absolute; inset: 0; background: var(--map-bg); z-index: 0; }

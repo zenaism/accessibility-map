@@ -724,7 +724,6 @@
 
   // ------------------------------------------------------------------ rendering and events
   function render() {
-    { const sc = $('#saved-count'); if (sc) sc.textContent = FAVS.length ? ' (' + FAVS.length + ')' : ''; }
     const it = S.it;
     if (S.view === 'start') { select(null); viewStart(); }
     else if (S.view === 'results') viewResults();

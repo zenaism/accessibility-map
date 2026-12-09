@@ -275,8 +275,8 @@ def test_dates_filter_and_a_date_that_cannot_be_right_is_refused(browser, site):
     pg.select_option("#f-dates", "custom")
     assert pg.evaluate("document.activeElement.id") == "f-from" and len(table_rows(pg)) == 6
 
-    def day(n):
-        return (datetime.now() - timedelta(days=n)).strftime("%Y-%m-%d")
+    def day(n):   # the calendar day of a sample that is n days old (samples are n days and 1 hour old: right after midnight that is the day before)
+        return (datetime.now() - timedelta(days=n, hours=1)).strftime("%Y-%m-%d")
 
     def put(field, value):
         pg.fill(field, value)
@@ -293,7 +293,7 @@ def test_dates_filter_and_a_date_that_cannot_be_right_is_refused(browser, site):
     assert pg.locator("#f-derr").count() == 0
     put("#f-to", day(-3))   # in the future
     assert "The To date is in the future" in pg.locator("#f-derr").inner_text() and pg.locator("#f-to").get_attribute("aria-invalid") == "true"
-    assert pg.locator("#f-to").get_attribute("max") == day(0)
+    assert pg.locator("#f-to").get_attribute("max") == datetime.now().strftime("%Y-%m-%d")   # today
     put("#f-to", "")
     assert pg.locator("#f-derr").count() == 0 and len(table_rows(pg)) == 4   # From alone: everything since
     pg.select_option("#f-dates", "all")
