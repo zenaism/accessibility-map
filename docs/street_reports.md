@@ -8,8 +8,9 @@ Status: **phase 1 built 2026-12-01, database script run the same day; published 
 ## What is built (phase 3: "Is this still a problem?")
 - **On the problem card:** the question with two buttons, Yes and No, under the note.
 - **At the spot:** when the device's position is within 30 m of a report (while following a route, after Show my location or
-  Near me), a small card over the map names the problem and asks the same question. It does not take the keyboard focus or
-  cover the next step, has a "Not now" button, and closes by itself 80 m past the spot. The same report is asked about at
+  Near me), a slim bar at the top of the map names the problem and asks the same question, with Yes, No and a close
+  button on one row (under the search on a phone, under the next step while a route is followed; the map's own buttons
+  move down while it shows). It does not take the keyboard focus or cover the next step, its close button means "Not now", and closes by itself 80 m past the spot. The same report is asked about at
   most once a day per browser, and at most one card a minute. A report this browser sent in the last day is not asked about.
 - **Yes:** the report stays, the card says "Reported 6 days ago · still there today", and it is kept 60 more days.
 - **No:** the report leaves the map and the routes at once (one answer is enough), with "Removed from the map. Thank you." and

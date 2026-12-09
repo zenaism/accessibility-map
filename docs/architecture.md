@@ -881,14 +881,14 @@ the "Start from" choice in `src/atlas/web/map/nav.js`. Tests: `tests/test_bus_st
 ## 28. "Is this still a problem?" on street reports (D-144, 2026-12-08, published 2026-12-08, database script run)
 
 Any visitor can say whether a reported street problem is still there. The question is on the problem card and, when the
-device is within 30 m of a report, on a small card over the map. Yes keeps the report; No takes it off the map and out of
+device is within 30 m of a report, on a slim bar at the top of the map. Yes keeps the report; No takes it off the map and out of
 the routes at once, and an open route is found again. Only the report's code and the browser's random id are sent.
 
 ```mermaid
 flowchart TD
   C[Problem card<br/>question at the bottom] --> Q{Is this still a problem?}
   POS[Device position<br/>following a route, Show my location, Near me] --> NEAR{Within 30 m of a report<br/>not asked today}
-  NEAR -->|yes| POP[Card over the map<br/>does not take the focus<br/>closes 80 m past the spot]
+  NEAR -->|yes| POP[Slim bar at the top of the map<br/>does not take the focus<br/>closes 80 m past the spot]
   NEAR -->|no| NONE[Nothing shown]
   POP --> Q
   Q -->|Yes| A1[answer_street_report<br/>still_there]
@@ -909,6 +909,6 @@ flowchart TD
   class DB ext
 ```
 
-Green is built, grey is stored data. Files: `src/atlas/web/map/streets.js` (the question, the card over the map, Undo),
+Green is built, grey is stored data. Files: `src/atlas/web/map/streets.js` (the question, the bar over the map, Undo),
 `src/atlas/web/map/nav.js` (`navReportsChanged`: the route when a report is gone), `supabase/street_reports.sql`
 (`answer_street_report`, table `street_report_answers`). Tests: `tests/test_street_still_there.py`.

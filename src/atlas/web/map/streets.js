@@ -295,7 +295,9 @@
     await streetsLoad(SR.region, true);
     say('Back on the map.'); toast('Back on the map.');
   }
-  // ---- the question over the map, when you are at the spot. It never takes the focus and never covers the next step.
+  // ---- the question over the map, when you are at the spot: one slim bar near the top of the map (under the search and
+  // buttons, or under the next step while a route is followed). It never takes the focus and never covers the next step;
+  // the map's own buttons move down by its height while it shows (map.css, .strasking).
   let askPop = null;
   function askClose(later) {
     const p = askPop; if (!p) return;
@@ -304,18 +306,27 @@
     if (p.watch) p.watch.disconnect();
     const had = p.el.contains(document.activeElement);
     p.el.remove();
+    document.body.classList.remove('strasking'); document.body.style.removeProperty('--strpop-h');
     if (had) body.focus({ preventScroll: true });
   }
   function askOpen(r) {
     const wrap = $('.mapwrap'), el = document.createElement('section');
     el.className = 'strpop'; el.setAttribute('aria-labelledby', 'strpop-h');
-    el.innerHTML = '<div class="head">' + strSign(r.severity) + '<div class="txt"><h2 class="t" id="strpop-h">' + esc(r.title) + '</h2><p class="muted small"><span>' + esc(strWhere(r)) + '</span> · <span data-str-when>' + esc(strWhen(r)) + '</span></p></div>'
-      + '<button type="button" class="btn btn-icon btn-ghost" data-str-later aria-label="Not now">' + icon('close') + '</button></div>' + strAskHtml(r, 'strpop-q');
-    const place = () => wrap.style.setProperty('--strpop-b', panelHeight() + 'px');   // phone: just above the sheet
-    place();
+    el.innerHTML = strSign(r.severity) + '<div class="txt"><h2 class="t" id="strpop-h">' + esc(r.title) + '</h2><p class="q" id="strpop-q">Is this still a problem?</p></div>'
+      + '<div class="strask mini" role="group" aria-labelledby="strpop-q" data-str-ask="' + esc(r.ref) + '"><button type="button" class="btn btn-secondary" data-str-ans="still_there">Yes</button><button type="button" class="btn btn-secondary" data-str-ans="gone">No</button><p class="muted small" role="status" hidden></p></div>'
+      + '<button type="button" class="btn btn-icon btn-ghost" data-str-later aria-label="Not now">' + icon('close') + '</button>';
+    // phone: just under whatever is at the top of the map (the search and buttons, the Back button, or the next step)
+    const place = () => {
+      const base = wrap.getBoundingClientRect().top; let top = 12;
+      if (PHONE.matches) ['.topstack', '#navtop', '.navback'].forEach((q) => { const n = $(q), b = n && n.getBoundingClientRect(); if (b && b.height && getComputedStyle(n).visibility !== 'hidden') top = Math.max(top, b.bottom - base + 8); });
+      el.style.top = Math.round(top) + 'px';
+      document.body.style.setProperty('--strpop-h', (el.offsetHeight + 8) + 'px');
+    };
     wrap.appendChild(el);
+    document.body.classList.add('strasking');
+    place();
     askPop = { r, el, watch: typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null };
-    if (askPop.watch) askPop.watch.observe(panel);
+    if (askPop.watch) ['.topstack', '#navtop', '.strpop'].forEach((q) => { const n = $(q); if (n) askPop.watch.observe(n); });
     hear('You are at a reported problem: ' + strWords(r) + '. Is this still a problem? Answer Yes or No on the screen.');
   }
   window.AtlasStreetAsk = { near: (pos, acc) => strAskNear(pos, acc), rested: () => { SR.askAt = 0; } };   // for tests: a position, and "a minute has passed"
