@@ -118,6 +118,24 @@ def _region_js() -> str:
     )
 
 
+# the team's way from the map to its dashboard: in the page for everybody, shown only by _team_js() (a team key in this
+# browser). The dashboard itself checks the key; this link gives nothing away and opens nothing by itself.
+TEAM_HREF = "dashboard.html"
+
+
+def _team_link(*, icon_only: bool = False) -> str:
+    if icon_only:
+        return f'<a class="btn btn-ghost btn-icon team-link" href="{TEAM_HREF}" aria-label="Team dashboard" hidden>{ui.icon("list")}</a>'
+    return f'<a class="btn btn-ghost team-link" href="{TEAM_HREF}" hidden>{ui.icon("list")}<span>Dashboard</span></a>'
+
+
+def _team_js() -> str:
+    return (
+        "try{if(localStorage.getItem('atlas-team'))document.querySelectorAll('.team-link')"
+        ".forEach(function(a){a.hidden=false;});}catch(e){}"
+    )
+
+
 CITY_BTN = (
     '<button type="button" class="btn btn-ghost {cls}" id="{id}" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose a city">'
     '{pin}<span class="cn">Choose city</span>' + ui.icon("down") + "</button>"
@@ -139,12 +157,16 @@ def page_html(data: dict, title: str = "Accessibility Map", nav: str = "") -> st
         "</span>" + CITY_BTN.format(id="city-btn-d", cls="city-btn", pin=ui.icon("pin")) + "<nav",
         1,
     )
+    saved = "<span>Saved</span></a>"
+    assert top.count(saved) == 1
+    top = top.replace(saved, saved + _team_link(), 1)
     body = (
         '<a class="skip" href="#panel-body">Skip to the places</a>'
         '<header class="appbar phone-bar">'
         + ui.button("Back", "ghost", "back", icon_only=True, id="back", hidden=True)
         + '<h1 class="title" id="appbar-title">Accessibility Map</h1>'
         + CITY_BTN.format(id="city-btn", cls="city-btn", pin="")
+        + _team_link(icon_only=True)
         + ui.theme_toggle(id="theme-toggle")
         + "</header>"
         f'<div class="only-desktop">{top}<div class="city-pop" id="city-pop" role="region" aria-label="Cities" hidden></div></div>'
@@ -193,7 +215,8 @@ def page_html(data: dict, title: str = "Accessibility Map", nav: str = "") -> st
         "</script>\n"
         # B2 hook: the Rate or report form (settings, the region the map shows, the form itself)
         f"<script>{report_form.config_js(_ratecfg())}\n{_region_js()}\n{report_form.js()}\n</script>\n<script>"
-        "</script>"
+        + _team_js()
+        + "</script>"
         "</body></html>"
     )
 

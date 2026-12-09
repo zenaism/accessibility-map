@@ -19,6 +19,15 @@ Status is one of: accepted, proposed (not yet approved), superseded.
 
 ---
 
+### D-150: The map shows a Dashboard link only in a browser that holds a team key (2026-12-09, accepted; published the same day)
+**Decision:** every map page carries a hidden link to `dashboard.html`. A two-line script shows it when the browser's storage holds a team key (`atlas-team`): "Dashboard" in the top bar on a computer, a list icon in the phone bar. Nothing is asked from the database for it.
+**Why:** the team should get from the map to its dashboard without remembering an address, and visitors should not see a button that leads to a locked page. The key is already in the browser of every team device, so looking for it costs nothing and needs no request.
+**Alternatives:** a link for everybody (visitors land on "This page is for the team"); asking the database whether the key is still switched on before showing the link (one more request on every map load, for a link that gives nothing away); no link (the owner asked for one).
+**Costs / revisit if:** a device whose key was switched off still shows the link until its storage is cleared; the dashboard then says the link is switched off. The page source shows that a dashboard exists; the page was never secret, the key is what protects it.
+**Basis:** recorded (owner, 2026-12-09: "on a map site can we show button dahsbaord? for these who have access tho"). Where the link sits and checking the browser's storage instead of the database are inferred.
+
+---
+
 ### D-149: The team reads reports and feedback in one web page, opened with a key per device (2026-12-08, accepted; published the same day)
 **Decision:** one page, `data/map/dashboard.html`, for every city. **Map reports** shows the problems visitors reported on places and streets as a table or on a map; **App feedback** is a board with To do, Working on it and Fixed. Details open in a window over the page, with the main action on top, a title and a list of fields. "Mark as resolved" hides a report from the public map and the routes, "Reopen" puts it back, and nothing is deleted. CSV and Excel (with photos) are made in the browser. A device gets in with a link that carries a long random key (`#team=`); the page keeps the key in the browser and removes it from the address, the database stores only its SHA-256, and every function checks it first. Cities are written with their state ("Cincinnati, OH").
 **Why:** the site is static and the budget is $0, so there is no server to log in to. The earlier way to read reports (`scripts/export_reports.py`) needs the service key and a command line, which keeps teammates out. A key per device needs no accounts and no email set-up, and one device can be switched off without touching the others. The look follows what the owner asked for while trying it: no bold data, slim filters in one row, a small tick instead of a wide button, the details "like Asana", as a pop-up window.

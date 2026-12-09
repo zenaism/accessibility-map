@@ -74,6 +74,10 @@ select name, active, created_at, last_seen from public.team_devices order by cre
 update public.team_devices set active = false where name = '<name of the device>';
 ```
 
+**From the map to the dashboard.** In a browser that holds a team key, the map pages show a **Dashboard** link: in the
+top bar on a computer, as a small list icon next to the theme switch on a phone. Visitors without a key see nothing.
+The link only opens the page; the dashboard still checks the key (D-150).
+
 A key works for the site it was opened on: the published site and a local copy each need their own link.
 
 ## 5. Turning it on
@@ -89,6 +93,7 @@ A key works for the site it was opened on: the published site and a local copy e
 | --- | --- |
 | Feedback button and form | `src/atlas/web/report/feedback.js`, `feedback.css` (loaded by `src/atlas/report_form.py`) |
 | Dashboard page | `src/atlas/dashboard_page.py`, `src/atlas/web/dashboard/dashboard.js`, `dashboard.css` |
+| Dashboard link on the map | `src/atlas/map_app.py` (`_team_link`, `_team_js`), `src/atlas/web/map/map.css` |
 | Database | `supabase/app_feedback.sql`, `supabase/team_dashboard.sql` |
 | Tests | `tests/test_app_feedback.py`, `tests/test_team_dashboard.py` (browser tests, accessibility checks, SQL checks) |
 
