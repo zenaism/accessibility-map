@@ -1,4 +1,4 @@
-"""Facts the crawler read on a place's own website, filtered and joined to the map's places (D-152).
+"""Facts the crawler read on a place's own website, filtered and joined to the map's places (D-153).
 
     from atlas import web_facts
     web_facts.merge(links, "oxford")        # adds them to the links of scripts/link_places.py; returns how many

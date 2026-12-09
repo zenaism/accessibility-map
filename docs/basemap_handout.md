@@ -1,6 +1,6 @@
 # Basemap handout: a map that shows more as you zoom in
 
-**Update 2026-12-09:** the nine unchecked points below are settled in [map_redesign_proposal.md](map_redesign_proposal.md), and the map is built as a trial page (D-150 in [decisions.md](decisions.md)). This handout is kept as the record of the first research.
+**Update 2026-12-09:** the nine unchecked points below are settled in [map_redesign_proposal.md](map_redesign_proposal.md), and the map is built as a trial page (D-151 in [decisions.md](decisions.md)). This handout is kept as the record of the first research.
 
 A handout for picking this work up later. It holds the research, the chosen direction, the plan and what is still unchecked. Nothing here is built: the map still uses Leaflet with the USGS basemap.
 

@@ -1,11 +1,11 @@
-"""The vector map engine (D-150): MapLibre GL JS 5.24.1, served from this repository, and our two basemap styles.
+"""The vector map engine (D-151): MapLibre GL JS 5.24.1, served from this repository, and our two basemap styles.
 
     from atlas import maplibre
     html = ... + maplibre.head() + ...      # tags for <head>: the library, its stylesheet, the styles, the adapter
     maplibre.install(site_dir)              # copies the three files the tags name into <site_dir>/vendor/
 
 The library is 1 MB, so it is a file next to the pages (one download, shared by every page) and not inline like Leaflet.
-No code comes from another host. The map tiles, fonts and icons do: tiles.openfreemap.org (see docs/decisions.md D-150).
+No code comes from another host. The map tiles, fonts and icons do: tiles.openfreemap.org (see docs/decisions.md D-151).
 """
 
 from __future__ import annotations

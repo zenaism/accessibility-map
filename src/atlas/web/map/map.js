@@ -456,7 +456,7 @@
   // The page asks for the reports of the whole city once, so opening a place still tells nobody which place it was.
   const repSlot = () => window.AtlasPlaceReports ? '<div class="repslot" data-reps hidden></div>' : '';
   const repFill = (it, max) => { if (window.AtlasPlaceReports) window.AtlasPlaceReports.mount($('[data-reps]', body), it.p.link_id, { region: it.p.region, i: it.i, max }); };
-  // Facts the crawler read on the place's own website (links file, key f; atlas.web_facts, D-152): added once, when the place opens.
+  // Facts the crawler read on the place's own website (links file, key f; atlas.web_facts, D-153): added once, when the place opens.
   function addWeb(p, fs) {
     if (!fs || p.web) return;
     p.web = true; p.facts = (p.facts || []).concat(fs); p.keys = (p.keys || []).slice();
@@ -536,7 +536,7 @@
       + (!window.AtlasSources && confLine(it) ? '<p class="conf">' + icon('check') + '<span>' + esc(confLine(it)) + '</span></p>' : '')
       + '<p class="conf">' + icon('clock') + '<span>' + esc(sourceLine(it)) + '</span></p>'
       + '<div class="rowbtns" style="display:grid;grid-template-columns:' + (routeOn(it) ? '1fr 1fr auto' : '1fr auto') + '">' + (routeOn(it) ? '<button type="button" class="btn btn-primary" data-route="' + it.i + '">' + icon('route') + '<span>Route here</span></button>' + gmapsBtn(it) : gmapsBtn(it, 'primary')) + saveBtn(it) + '</div>'
-      + (window.AtlasSources ? window.AtlasSources.details(it)   // sources.js (D-151): answer rows, then one box per source
+      + (window.AtlasSources ? window.AtlasSources.details(it)   // sources.js (D-152): answer rows, then one box per source
         : '<h3 class="sec">Access facts</h3>' + dfact(it, 'Entrance', 'door', /entrance|door/i) + dfact(it, 'Restroom', 'toilet', /restroom|toilet/i) + dfact(it, 'Parking', 'parking', /parking/i))
       + '<button type="button" class="btn btn-secondary block" data-more-details aria-expanded="' + S.more + '" aria-controls="more-det">' + icon(S.more ? 'down' : 'plus') + '<span>' + (S.more ? 'Fewer details' : 'More details') + '</span></button>'
       + '<div id="more-det" class="stack3"' + (S.more ? '' : ' hidden') + '>' + (S.more ? moreHtml(it) : '') + '</div>'

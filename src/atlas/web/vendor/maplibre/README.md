@@ -1,6 +1,6 @@
 # Vendored MapLibre GL JS
 
-The vector map engine of the new map (D-150), copied here so no page loads code from another host.
+The vector map engine of the new map (D-151), copied here so no page loads code from another host.
 
 | File | Version | Licence | Source |
 |---|---|---|---|

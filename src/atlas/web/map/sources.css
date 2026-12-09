@@ -1,4 +1,4 @@
-/* Who said what in the place details (sources.js, D-151): short answer rows, then one soft box per source. Data in regular weight. */
+/* Who said what in the place details (sources.js, D-152): short answer rows, then one soft box per source. Data in regular weight. */
 .ax .answers { display: grid; grid-template-columns: 24px fit-content(45%) 1fr auto; column-gap: var(--s3); border-bottom: 1px solid var(--line); }
 .ax .dfact.ans { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: var(--target); padding: var(--s2) 0; }
 .ax .dfact.ans .k { font-size: var(--fs-body); }

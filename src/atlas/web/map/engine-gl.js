@@ -1,4 +1,4 @@
-/* The map engine adapter (D-150). The app (map.js, nav.js, streets.js, report.js) was written against Leaflet 1.9 and
+/* The map engine adapter (D-151). The app (map.js, nav.js, streets.js, report.js) was written against Leaflet 1.9 and
    calls about 90 of its functions. This file answers the same calls with MapLibre GL JS, so the app runs unchanged on a
    vector basemap that stays sharp at every zoom. Only the functions the app uses exist here; it is not a general Leaflet
    replacement. When the Leaflet pages are retired, callers can move to MapLibre's own calls one at a time.

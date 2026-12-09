@@ -136,7 +136,7 @@ How to read it:
 .venv/bin/python -m atlas.cli extract oxford_city --region oxford --llm    # plus the small local model (Ollama must be running)
 ```
 
-Facts from the crawls of places' own websites (the `places_*` sources) reach the map after an automatic filter that keeps only facts about physical access. Run `.venv/bin/python scripts/link_web_facts.py` after an extract to refresh them (D-152 in [decisions.md](decisions.md)).
+Facts from the crawls of places' own websites (the `places_*` sources) reach the map after an automatic filter that keeps only facts about physical access. Run `.venv/bin/python scripts/link_web_facts.py` after an extract to refresh them (D-153 in [decisions.md](decisions.md)).
 
 Each fact keeps its quote, and the quote is re-checked against the saved page text every run. A fact looks like this:
 

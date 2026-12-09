@@ -1,4 +1,4 @@
-"""Render the trial page of the vector map (D-150): data/map/next.html, with the data of the live index page.
+"""Render the trial page of the vector map (D-151): data/map/next.html, with the data of the live index page.
 
     python scripts/render_next_map.py
 

@@ -1,5 +1,5 @@
 # ruff: noqa: E501, F401, F811
-"""Who said what in the place details (sources.js, D-151): short answer rows, then one box per source with its own words
+"""Who said what in the place details (sources.js, D-152): short answer rows, then one box per source with its own words
 and a link to its page. Checked in a real browser on the Oxford page, and with made-up places for the cases the data
 does not hold (sources that differ, no source, text that must be escaped)."""
 

@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""The map app on the vector engine (MapLibre behind the adapter, D-150) in a real browser: the same app starts, pins and
+"""The map app on the vector engine (MapLibre behind the adapter, D-151) in a real browser: the same app starts, pins and
 groups are drawn, the places of the city appear tier by tier with the zoom, a tap opens the card, the basemap follows the
 theme, and a device that cannot draw the map keeps the list, search and cards.
 
@@ -294,7 +294,7 @@ def test_without_webgl_the_list_search_and_cards_still_work(browser, site):
 
 
 def test_a_fact_read_on_the_place_s_website_shows_in_its_own_box(browser, site):
-    """Oxford Country Club is in the city-wide list only; the crawler read one access fact on its website (D-152)."""
+    """Oxford Country Club is in the city-wide list only; the crawler read one access fact on its website (D-153)."""
     links = json.loads((TILES / "oxford_places_links.json").read_text())["links"]
     club = [k for k, v in links.items() if v.get("f") and not k.startswith("@")]
     if not club:

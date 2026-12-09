@@ -1,4 +1,4 @@
-/* "All places" layer for the MapLibre map (D-150; the Leaflet page uses places.js). Every open, confident Overture place
+/* "All places" layer for the MapLibre map (D-151; the Leaflet page uses places.js). Every open, confident Overture place
    in the city, read from one PMTiles file per city with range requests and drawn by the map itself as a dot with a name.
    More places appear with each zoom step (the tier in the tile, scripts/make_place_tiles.py): landmarks first, then
    places people visit, then everything. Names never overlap; from close zoom every place has a dot. A tap opens the

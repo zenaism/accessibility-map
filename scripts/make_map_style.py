@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""Build the two basemap styles of the MapLibre map (D-150) from OpenFreeMap's Liberty style.
+"""Build the two basemap styles of the MapLibre map (D-151) from OpenFreeMap's Liberty style.
 
     python scripts/make_map_style.py
 

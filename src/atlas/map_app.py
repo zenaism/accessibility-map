@@ -2,7 +2,7 @@
 """The map app (session B1): the search-first map, place card, details, route steps and Saved places, built on the
 B0 foundation (src/atlas/ui_foundation.py). One self-contained HTML page: foundation CSS and JS, map.css and map.js,
 and the data inside. Leaflet and its cluster plugin are vendored (atlas.leaflet, no request to another host); the basemap is USGS.
-engine="maplibre" builds the same app on the vector map instead (atlas.maplibre, D-150): MapLibre behind an adapter that answers
+engine="maplibre" builds the same app on the vector map instead (atlas.maplibre, D-151): MapLibre behind an adapter that answers
 the Leaflet calls of map.js, an OpenFreeMap basemap, and the all-places layer drawn by the map (places-gl.js).
 
     from atlas.map_app import render

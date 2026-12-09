@@ -1,4 +1,4 @@
-// Who said what (D-151): the place details show short answer rows, then one box per source with that source's own words.
+// Who said what (D-152): the place details show short answer rows, then one box per source with that source's own words.
 // Everything comes from the facts already in the page (p.facts, p.keys): nothing is requested when a place opens.
 //   AtlasSources.details(it)  the answer rows and the source boxes, as HTML
 //   AtlasSources.line(it)     one line for the card: "3 sources, newest Nov 2026"

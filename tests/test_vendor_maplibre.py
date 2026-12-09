@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""The vector map engine is served from this repository, unchanged, with its licence; the basemap styles are ours (D-150)."""
+"""The vector map engine is served from this repository, unchanged, with its licence; the basemap styles are ours (D-151)."""
 
 import hashlib
 import importlib.util

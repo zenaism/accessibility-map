@@ -1,4 +1,4 @@
-/* The MapLibre map (D-150): what the adapter (engine-gl.js) needs on top of map.css. Loaded after maplibre-gl.css. */
+/* The MapLibre map (D-151): what the adapter (engine-gl.js) needs on top of map.css. Loaded after maplibre-gl.css. */
 .ax .atlas-gl .maplibregl-canvas:focus-visible { outline: 3px solid var(--focus, #0B6E75); outline-offset: -3px; }
 .ax .axgl-marker { position: absolute; left: 0; top: 0; cursor: pointer; }
 .ax .axgl-marker > .leaflet-marker-icon { position: relative; display: block; }

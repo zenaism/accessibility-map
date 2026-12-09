@@ -9,7 +9,7 @@ accessibility facts: the layer is background context, and the atlas places drawn
 
     python scripts/make_place_tiles.py cincinnati --v2
 
-writes data/map/tiles/<region>_places_v2.pmtiles for the vector map (D-150) and leaves the first file alone. Every place
+writes data/map/tiles/<region>_places_v2.pmtiles for the vector map (D-151) and leaves the first file alone. Every place
 gets a tier that decides the zoom at which it first appears, so the map fills in step by step and nothing is thinned at random:
 tier 1 landmarks (hospital, library, museum, campus, station, park ...) from zoom 13, tier 2 places people visit (food, shops,
 arts, lodging, sport, health, education, civic, transport) from zoom 15, tier 3 everything else (offices, services) from
