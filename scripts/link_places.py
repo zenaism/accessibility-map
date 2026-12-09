@@ -9,6 +9,9 @@ Two kinds of link, both found automatically (same name and nearby; no hand check
 Each link carries a confidence: h (within 30 m and the names agree well) or m (within 60 m and most name words agree).
 Weaker matches are dropped, so a place with no confident link stays "not known" instead of taking a wrong rating.
 The map reads this file when it draws and opens places; the keys are the same short ids the tiles use (D-132).
+A third thing rides along (D-152, atlas.web_facts): f, the facts the crawler read on the place's own website, kept only
+when they are about physical access. For a place that is already an atlas place they sit under the key "@" + its link id.
+To refresh only those after a crawl, without redoing the links: python scripts/link_web_facts.py
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ import numpy as np
 import pandas as pd
 from scipy.spatial import cKDTree
 
+from atlas import web_facts
 from atlas.core import PROCESSED, ROOT, area
 
 OUT = ROOT / "data" / "map" / "tiles"
@@ -127,12 +131,13 @@ def main(region: str) -> None:
         if r and short not in links:
             put(short, {"w": row.wc, "k": WHEELCHAIR_KEY[row.wc], "u": "https://www.openstreetmap.org/" + row.entity_id.removeprefix("osm:"), "n": row["name"], "m": r[2]})
     out = OUT / f"{region}_places_links.json"
-    out.write_text(json.dumps({"v": 1, "links": links}, separators=(",", ":"), ensure_ascii=False))
     kinds = pd.Series(["a" if "a" in v else "w" for v in links.values()]).value_counts().to_dict()
     conf = pd.Series([v["m"] for v in links.values()]).value_counts().to_dict()
     keys = pd.Series([v["k"] for v in links.values()]).value_counts().to_dict()
     print(f"{region}: {len(links)} links ({kinds}), confidence {conf}, rating {keys}; atlas places linked {n_atlas} of {sum(1 for f in atlas if f['properties']['layer'] not in NOT_PLACES and f['geometry']['type'] == 'Point')}")
-    print(f"  wrote {out.relative_to(ROOT)} ({out.stat().st_size / 1e3:.0f} kB)")
+    n_web = web_facts.merge(links, region)  # what the crawler read on the places' own websites (D-152), after the counts above
+    out.write_text(json.dumps({"v": 1, "links": links}, separators=(",", ":"), ensure_ascii=False))
+    print(f"  wrote {out.relative_to(ROOT)} ({out.stat().st_size / 1e3:.0f} kB), {n_web} website facts")
 
 
 if __name__ == "__main__":

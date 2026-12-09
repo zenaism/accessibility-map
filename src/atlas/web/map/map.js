@@ -451,11 +451,24 @@
     + '<div class="rate-line wrong-line"><p class="lbl">Something wrong?</p><button type="button" class="linkbtn" data-report="' + it.i + '">Report' + icon('right') + '</button></div></div>' : '';
   // A place from the city-wide list (grey dots, search) becomes a real place the first time it is opened: the same card, rating form,
   // report form and route as any other. Its id is "ov-" and the first 12 characters of the Overture id; no access facts yet.
-  const dotNote = (it) => !it.p.dot ? '' : it.p.linked ? '<div class="banner info" role="note">' + icon('info') + '<span><b>Matched automatically</b><br>The place list is Overture Maps. The access tag is from OpenStreetMap and was matched by name and location, so it can be wrong. Rate it or report a problem if it is.</span></div>' : '<div class="banner info" role="note">' + icon('info') + '<span><b>No accessibility information yet</b><br>This place is from Overture Maps, a list of businesses and public places. Be the first to rate it or report a problem.</span></div>';
+  const dotNote = (it) => !it.p.dot ? '' : it.p.linked ? '<div class="banner info" role="note">' + icon('info') + '<span><b>Matched automatically</b><br>The place list is Overture Maps. The access tag is from OpenStreetMap and was matched by name and location, so it can be wrong. Rate it or report a problem if it is.</span></div>' : it.p.web ? '' : '<div class="banner info" role="note">' + icon('info') + '<span><b>No accessibility information yet</b><br>This place is from Overture Maps, a list of businesses and public places. Be the first to rate it or report a problem.</span></div>';
   // Reported problems of the place (reports.js, D-136): an empty slot that fills when the database answers; nothing when there are none.
   // The page asks for the reports of the whole city once, so opening a place still tells nobody which place it was.
   const repSlot = () => window.AtlasPlaceReports ? '<div class="repslot" data-reps hidden></div>' : '';
   const repFill = (it, max) => { if (window.AtlasPlaceReports) window.AtlasPlaceReports.mount($('[data-reps]', body), it.p.link_id, { region: it.p.region, i: it.i, max }); };
+  // Facts the crawler read on the place's own website (links file, key f; atlas.web_facts, D-152): added once, when the place opens.
+  function addWeb(p, fs) {
+    if (!fs || p.web) return;
+    p.web = true; p.facts = (p.facts || []).concat(fs); p.keys = (p.keys || []).slice();
+    fs.forEach((f) => {
+      const label = /entrance|door/i.test(f.attribute) ? 'Entrance' : /restroom/i.test(f.attribute) ? 'Restroom' : /parking/i.test(f.attribute) ? 'Parking' : null, v = { yes: 'yes', limited: 'partly', no: 'no' }[f.value];
+      if (!label || !v) return;
+      const k = p.keys.find((x) => x[0] === label);
+      if (!k) p.keys.push([label, v]); else if (k[1] === 'not known') k[1] = v;
+    });
+    if (f0(p) && (!p.newest_source || f0(p) > p.newest_source)) p.newest_source = f0(p);
+  }
+  const f0 = (p) => (p.facts || []).map((f) => (f.date || '').slice(0, 7)).sort().pop() || '';
   function openDot(d) {
     const lk = places.linkOf(d.id);
     if (lk && lk.a && byId.get(lk.a)) { openPlace(byId.get(lk.a)); return; }   // the same place is already in the atlas: open that one
@@ -470,6 +483,7 @@
         p.facts = [{ attribute: 'wheelchair', value: lk.w, detail: 'OpenStreetMap place "' + lk.n + '", matched to this place by name and location (' + (lk.m === 'h' ? 'close match' : 'likely match') + ')', quote: '', source: lk.u, date: '' }];
         p.linked = true;
       }
+      if (lk && lk.f) { addWeb(p, lk.f); if (p.access_rating === 'unknown') p.access_rating = { partial: 'partial', no: 'not_accessible' }[lk.k] || 'unknown'; }
       addItems(region, { features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [d.lng, d.lat] }, properties: p }] });
       it = byId.get(id);
     }
@@ -533,6 +547,7 @@
   function openPlace(it, o) {
     o = o || {};
     S.it = it; S.more = false;
+    if (places && !it.p.dot) addWeb(it.p, (places.linkOf('@' + it.p.link_id) || {}).f);
     select(it);
     if (o.centre !== false) centreOn(it);
     go(o.details ? 'details' : 'card');

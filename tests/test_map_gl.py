@@ -291,3 +291,27 @@ def test_without_webgl_the_list_search_and_cards_still_work(browser, site):
         "document.querySelector('#zin').click(); document.querySelector('#zout').click(); atlasTheme.set('dark')"
     )  # nothing to move, nothing breaks
     clean(pg)
+
+
+def test_a_fact_read_on_the_place_s_website_shows_in_its_own_box(browser, site):
+    """Oxford Country Club is in the city-wide list only; the crawler read one access fact on its website (D-152)."""
+    links = json.loads((TILES / "oxford_places_links.json").read_text())["links"]
+    club = [k for k, v in links.items() if v.get("f") and not k.startswith("@")]
+    if not club:
+        pytest.skip("no website facts in the Oxford links file")
+    fact = links[club[0]]["f"][0]
+    pg = open_map(browser, site, width=390, height=844)
+    settle(pg)
+    name = pg.evaluate(f"AtlasMap.map && fetch('tiles/oxford_places.json').then(r => r.json()).then(j => j.r.find(x => x[5] === {club[0]!r})[0])")
+    pg.fill("#q", name)
+    pg.wait_for_selector(f'#sug .opt-row:has-text("{name}")')
+    pg.locator(f'#sug .opt-row:has-text("{name}")').first.click()
+    pg.wait_for_selector(".place")
+    assert "No accessibility information yet" not in pg.locator("#panel-body").inner_text()
+    assert "Partly accessible" in pg.locator(".place").inner_text()
+    pg.get_by_role("button", name="More details").click()
+    pg.wait_for_selector(".srcbox")
+    box = pg.locator(".srcbox").inner_text()
+    assert fact["quote"][:60] in box and fact["attribute"].split()[-1].lower() in box.lower()
+    assert pg.locator(".srcbox a").first.get_attribute("href") == fact["source"]
+    clean(pg)

@@ -754,7 +754,7 @@ flowchart LR
   AD -. no WebGL .-> LS[List, search and cards only]:::done
   PG -. after checks on real devices .-> LIVE[Six live pages switch engine]:::plan
   FACTS[facts in the page<br/>p.facts and p.keys]:::done --> SRC[sources.js<br/>answer rows, then one box per source]:::done --> APP
-  CR[crawler facts<br/>physical access only]:::plan -. later, in the map build .-> FACTS
+  CR[crawler facts<br/>places_*.facts.parquet]:::done --> WF[web_facts.py<br/>keeps physical access only]:::done --> LKF[links file, key f]:::done --> FACTS
   classDef done fill:#d4edda,stroke:#2e7d32
   classDef plan fill:#d6e6f8,stroke:#1565c0
   classDef ext fill:#e6e6e6,stroke:#666

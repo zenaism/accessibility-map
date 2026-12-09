@@ -200,7 +200,7 @@ Three layouts are possible: by topic only with a source count on each row, by so
 
 ## Implementation plan
 
-**Status 2026-12-09 (D-150):** phases 2, 3 and 4 are built together as the trial page `data/map/next.html`, with one change: the app's files were not rewritten for MapLibre. An adapter (`src/atlas/web/map/engine-gl.js`) answers their Leaflet calls, so Leaflet stays in the repository until the live pages switch. Phase 0 and phase 1 followed the same day: three layouts were drawn, the owner chose C, and the details by source are built (D-151); joining the crawler's facts is still open. Phase 5 (the switch) is open. The checks on a real phone, in Firefox, with a keyboard only and with a screen reader are not done.
+**Status 2026-12-09 (D-150):** phases 2, 3 and 4 are built together as the trial page `data/map/next.html`, with one change: the app's files were not rewritten for MapLibre. An adapter (`src/atlas/web/map/engine-gl.js`) answers their Leaflet calls, so Leaflet stays in the repository until the live pages switch. Phase 0 and phase 1 followed the same day: three layouts were drawn, the owner chose C, and the details by source are built (D-151); the crawler's facts are joined after an automatic filter (D-152: 1 of 29 passes today). Phase 5 (the switch) is open. The checks on a real phone, in Firefox, with a keyboard only and with a screen reader are not done.
 
 Six phases, each one visible and checkable before the next starts. The live pages do not change until phase 5; everything before it is built on its own branch and shown on a trial page.
 
