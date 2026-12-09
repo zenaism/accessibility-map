@@ -96,6 +96,8 @@ def _map_js(engine: str = "leaflet") -> str:
         + "\n"
         + (WEB / "reports.js").read_text()
         + "\n"
+        + (WEB / "sources.js").read_text()
+        + "\n"
         + body
     )
 
@@ -197,7 +199,7 @@ def page_html(data: dict, title: str = "Accessibility Map", nav: str = "", engin
         + "\n"
         + (maplibre.head(inline=engine == "maplibre-inline") if gl else leaflet.head())
         + ("<script>\n" + (VENDOR_TILES / "atlas-tiles.js").read_text() + "\n</script>\n" if cfg["tiles"] else "")
-        + f"<style>\n{ui.css()}\n{(WEB / 'map.css').read_text()}\n{chat['css']}\n{report_form.css()}\n</style></head>"
+        + f"<style>\n{ui.css()}\n{(WEB / 'map.css').read_text()}\n{(WEB / 'sources.css').read_text()}\n{chat['css']}\n{report_form.css()}\n</style></head>"
         f'<body class="ax mapapp">{ui.body_snippet()}\n{body}\n'
         f"<script>{ui.js()}</script>\n"
         f"<script>window.__MAPCFG={_json(cfg)};window.__MAPDATA={_json(data)};window.__REGIONS={_json(_regions())};</script>\n"

@@ -736,7 +736,7 @@ flowchart TD
   classDef grey fill:#f5f5f5,stroke:#999,color:#555
 ```
 
-## 24. A map that shows more as you zoom in (D-135, D-150; built as a trial page 2026-12-09, live pages unchanged)
+## 24. A map that shows more as you zoom in, and details that say who said what (D-135, D-150, D-151; built as a trial page 2026-12-09, live pages unchanged)
 
 The live pages still use Leaflet with USGS picture tiles. The same app also builds on a vector map: `map_app.render(engine="maplibre")`, trial page `data/map/next.html`. The app's own files are not edited; an adapter answers their Leaflet calls. Research and choices: [map_redesign_proposal.md](map_redesign_proposal.md); the earlier handout: [basemap_handout.md](basemap_handout.md).
 
@@ -753,7 +753,8 @@ flowchart LR
   LK[link_places.py<br/>twins and wheelchair tags]:::done --> PL
   AD -. no WebGL .-> LS[List, search and cards only]:::done
   PG -. after checks on real devices .-> LIVE[Six live pages switch engine]:::plan
-  PL -. later .-> CARD[Place card with one box per source]:::plan
+  FACTS[facts in the page<br/>p.facts and p.keys]:::done --> SRC[sources.js<br/>answer rows, then one box per source]:::done --> APP
+  CR[crawler facts<br/>physical access only]:::plan -. later, in the map build .-> FACTS
   classDef done fill:#d4edda,stroke:#2e7d32
   classDef plan fill:#d6e6f8,stroke:#1565c0
   classDef ext fill:#e6e6e6,stroke:#666

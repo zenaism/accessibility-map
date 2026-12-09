@@ -1,0 +1,15 @@
+/* Who said what in the place details (sources.js, D-151): short answer rows, then one soft box per source. Data in regular weight. */
+.ax .answers { display: grid; grid-template-columns: 24px fit-content(45%) 1fr auto; column-gap: var(--s3); border-bottom: 1px solid var(--line); }
+.ax .dfact.ans { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; min-height: var(--target); padding: var(--s2) 0; }
+.ax .dfact.ans .k { font-size: var(--fs-body); }
+.ax .dfact.ans .v { font-weight: var(--fw-reg); }
+.ax .dfact.ans .st { color: var(--muted); font-size: var(--fs-small); text-align: right; }
+.ax .srcbox { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--s3) var(--s4) var(--s1); display: grid; gap: var(--s2); }
+.ax .srcbox .hd { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); }
+.ax .srcbox h4 { margin: 0; font-size: var(--fs-body); font-weight: var(--fw-med); }
+.ax .srcbox .hd span { font-size: var(--fs-small); color: var(--muted); white-space: nowrap; }
+.ax .srcbox dl { margin: 0; display: grid; gap: var(--s3); }
+.ax .srcbox dt { font-size: var(--fs-small); color: var(--muted); }
+.ax .srcbox dd { margin: 0; overflow-wrap: anywhere; }
+.ax .srcbox .pages { margin: 0; display: flex; flex-wrap: wrap; gap: 0 var(--s4); }
+.ax .srcbox a { color: var(--link); display: inline-flex; align-items: center; min-height: var(--target); min-width: var(--target); }

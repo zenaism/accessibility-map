@@ -423,6 +423,7 @@
 
   // ------------------------------------------------------------------ place card and details
   function sourceLine(it) {
+    if (window.AtlasSources) return window.AtlasSources.line(it);   // sources.js: "3 sources, newest Nov 2026"
     const hosts = [...new Set((it.p.facts || []).map((f) => host(f.source)).filter(Boolean))];
     const when = fmtMonth(it.p.newest_source);
     return hosts.length || when ? (hosts[0] || 'Sources') + ', ' + (when || 'no date given') : 'No source yet';
@@ -499,7 +500,7 @@
   function moreHtml(it) {
     const p = it.p, g = p.getting_there || {}, d = p.details || {};
     let h = '';
-    const other = (p.facts || []).filter((f) => !/entrance|door|restroom|toilet|parking/i.test(f.attribute));
+    const other = (p.facts || []).filter((f) => window.AtlasSources ? !window.AtlasSources.shown(f) : !/entrance|door|restroom|toilet|parking/i.test(f.attribute));
     if (other.length) h += '<h3 class="sec">Other facts</h3>' + other.map((f) => '<div class="dfact">' + icon('info') + '<div><div class="k">' + esc(f.attribute) + '</div><div class="v">' + esc(f.detail || f.value) + '</div></div><span></span>' + (f.source ? '<div class="q"><a href="' + esc(f.source) + '" target="_blank" rel="noopener">' + esc(host(f.source)) + '<span class="vh"> (opens in a new tab)</span></a>' + (f.date ? ', ' + esc(fmtMonth(f.date)) : '') + '</div>' : '') + '</div>').join('');
     const r = g.route;
     if (r && r.directions) h += '<h3 class="sec">Route steps from ' + esc(r.from) + '</h3><p class="muted small">About ' + r.length_feet.toLocaleString() + ' feet. ' + esc(r.compared_with_shortest || '') + '</p><ol class="routelist">' + r.directions.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ol><p class="muted small">Suggested from map data, not checked on site.</p>';
@@ -518,10 +519,11 @@
   function viewDetails(it) {
     const k = rating(it);
     show(linkBannerHtml() + placeNotice(it) + '<div style="display:flex;gap:12px;align-items:center"><span class="ratetile ' + k + '">' + icon(k) + '</span><div style="display:grid;gap:6px;min-width:0"><h2 class="name" tabindex="-1" id="h-det">' + esc(it.p.name) + '</h2>' + badge(k) + '</div></div>'
-      + (confLine(it) ? '<p class="conf">' + icon('check') + '<span>' + esc(confLine(it)) + '</span></p>' : '')
+      + (!window.AtlasSources && confLine(it) ? '<p class="conf">' + icon('check') + '<span>' + esc(confLine(it)) + '</span></p>' : '')
       + '<p class="conf">' + icon('clock') + '<span>' + esc(sourceLine(it)) + '</span></p>'
       + '<div class="rowbtns" style="display:grid;grid-template-columns:' + (routeOn(it) ? '1fr 1fr auto' : '1fr auto') + '">' + (routeOn(it) ? '<button type="button" class="btn btn-primary" data-route="' + it.i + '">' + icon('route') + '<span>Route here</span></button>' + gmapsBtn(it) : gmapsBtn(it, 'primary')) + saveBtn(it) + '</div>'
-      + '<h3 class="sec">Access facts</h3>' + dfact(it, 'Entrance', 'door', /entrance|door/i) + dfact(it, 'Restroom', 'toilet', /restroom|toilet/i) + dfact(it, 'Parking', 'parking', /parking/i)
+      + (window.AtlasSources ? window.AtlasSources.details(it)   // sources.js (D-151): answer rows, then one box per source
+        : '<h3 class="sec">Access facts</h3>' + dfact(it, 'Entrance', 'door', /entrance|door/i) + dfact(it, 'Restroom', 'toilet', /restroom|toilet/i) + dfact(it, 'Parking', 'parking', /parking/i))
       + '<button type="button" class="btn btn-secondary block" data-more-details aria-expanded="' + S.more + '" aria-controls="more-det">' + icon(S.more ? 'down' : 'plus') + '<span>' + (S.more ? 'Fewer details' : 'More details') + '</span></button>'
       + '<div id="more-det" class="stack3"' + (S.more ? '' : ' hidden') + '>' + (S.more ? moreHtml(it) : '') + '</div>'
       + repSlot()
