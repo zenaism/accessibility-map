@@ -810,3 +810,11 @@ def test_a_browser_with_a_team_key_gets_a_dashboard_link_in_the_top_bar(browser,
         )
         assert found == []
     assert not pg.errors
+
+
+def test_nothing_sits_under_the_search_and_saved_opens_from_the_top_bar(browser, cdn, site):
+    pg = open_map(browser, cdn, site, 1280, 720)
+    assert pg.locator("#saved-open").count() == 0 and pg.locator(".topstack .rowbtns").count() == 0
+    pg.locator('.appbar.top [data-tab="saved"]').click()
+    pg.wait_for_selector("#h-saved")
+    assert not pg.errors
