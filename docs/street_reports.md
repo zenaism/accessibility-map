@@ -75,7 +75,9 @@ One form, one window (revised 2026-12-01, `docs/design/where_picker_mockup.html`
   visitor changes it; D-139), an optional note behind "Add a note" and up to 3 photos. **Submit** is always shown and stays off until
   where and what is wrong are chosen; a line under it says what is missing. Choosing a type does not send.
 - After Submit a small popup says "Report sent" with the code and a Done button.
-- The map's **Street problem** button opens the form and looks for your location straight away.
+- The map had a **Street problem** shortcut under the search that opened the form and looked for your location straight
+  away. Removed 2026-12-08 at the owner's request (D-145): **Report** opens the same form, and "Use my location" is the
+  first choice in its dropdown.
 - A place keeps today's form (stars and place problems, its own Send button and rules).
 - Files: `src/atlas/web/report/report.js` (the form), `street.js` (helpers: street name, typed corner, photos, sending),
   `street.css`; `supabase/street_reports.sql` (**run on the live project 2026-12-01**); tests in `tests/test_street_report.py`.

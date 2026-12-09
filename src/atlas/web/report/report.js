@@ -573,7 +573,5 @@
   document.addEventListener('toggle', (e) => { if (!root || !R) return; if (e.target.id === 'rp-sdet') R.sOpen = e.target.open; if (e.target.id === 'rp-more') R.openMore = e.target.open; if (e.target.id === 'rp-extra') R.openExtra = e.target.open; }, true);
   ['atlas:open-saved', 'atlas:open-ask'].forEach((n) => document.addEventListener(n, () => { if (root) close({ noFocus: true }); }));
   if (CFG) atlas.on('atlas:open-report', (d) => open(d || {}));
-  // the map's Street problem button: the form opens and looks for your location straight away
-  if (CFG) document.addEventListener('click', (e) => { const b = e.target.closest('#street-report'); if (b) { e.preventDefault(); open({ startSpot: true }, b); } });
   window.AtlasReport = { open, close, setPlaces, state: () => R, PLACES, validate: () => R && validate() };
 })();

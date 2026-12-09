@@ -139,13 +139,19 @@ def open_form(browser, site, api, geo=True, start="button", width=390, height=84
     pg.route("**/rest/v1/rpc/*", api.handle)
     pg.route("**/basemap.nationalmap.gov/**", lambda r: r.fulfill(status=200, content_type="image/png", body=PNG))
     pg.goto(site + "/oxford.html")
-    pg.wait_for_selector("#street-report")
-    if start == "button":
-        pg.click("#street-report")  # the map's Street problem button: the form opens and finds the location
-    else:
-        pg.evaluate("atlas.emit('atlas:open-report', {})")
-    pg.wait_for_selector(".ax.rp #rp-place")
+    open_report(pg, here=start == "button")
     return ctx, pg
+
+
+def open_report(pg, here=True):
+    """Open the Report form as a visitor does; `here`: then choose "Use my location", the first thing in its dropdown."""
+    pg.wait_for_selector("html[data-map-ready]")
+    assert pg.locator("#street-report").count() == 0  # the map has no Street problem shortcut: Report is the one way in
+    pg.evaluate("atlas.emit('atlas:open-report', {})")
+    pg.wait_for_selector(".ax.rp #rp-place")
+    if here:
+        pg.click(".rp-dd")
+        pg.click("#rp-menu [data-w=locate]")
 
 
 def labelled(pg):
@@ -257,8 +263,7 @@ def test_tapping_a_place_on_the_map_chooses_the_place(browser, site):
     pg.route("**/rest/v1/rpc/*", Api().handle)
     pg.route("**/basemap.nationalmap.gov/**", lambda r: r.fulfill(status=200, content_type="image/png", body=PNG))
     pg.goto(site + "/oxford.html")
-    pg.wait_for_selector("#street-report")
-    pg.click("#street-report")
+    open_report(pg)
     labelled(pg)
     pg.click(".rp-dd")
     pg.click("#rp-menu [data-w=map]")
@@ -329,8 +334,7 @@ def test_the_near_place_line_offers_the_place_instead(browser, site):
     pg.route("**/rest/v1/rpc/*", Api().handle)
     pg.route("**/basemap.nationalmap.gov/**", lambda r: r.fulfill(status=200, content_type="image/png", body=PNG))
     pg.goto(site + "/oxford.html")
-    pg.wait_for_selector("#street-report")
-    pg.click("#street-report")
+    open_report(pg)
     pg.wait_for_selector(".rp-near")
     assert "away" in pg.inner_text(".rp-near")
     pg.click(".rp-near [data-pid]")
