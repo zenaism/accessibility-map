@@ -1,21 +1,26 @@
 # App feedback and the team dashboard
 
-_Built and published 2026-12-08. Owner of this topic: how partner testers send feedback about the app, and how the team reads
+_Built and published 2026-12-08; the Feedback button opened to every visitor on 2026-12-09. Owner of this topic: how visitors and partner testers send feedback about the app, and how the team reads
 feedback and visitor reports in one place. The diagram is in [`architecture.md` section 29](architecture.md); the reasons
-are in [`decisions.md`](decisions.md) D-148 and D-149. Reports about places and streets themselves are described in
+are in [`decisions.md`](decisions.md) D-148, D-149 and D-157 (open to every visitor). Reports about places and streets themselves are described in
 [`problem_reports.md`](problem_reports.md) and [`street_reports.md`](street_reports.md)._
 
 ## 1. In short
 
 | | Who | Where | What |
 | --- | --- | --- | --- |
-| **Feedback button** | a partner tester | on every map page, only after opening a partner link | says what is not working in the app, or sends an idea, with one optional photo or screenshot |
+| **Feedback button** | every visitor (D-157) | on every map page | says what is not working in the app, or sends an idea, with one optional photo or screenshot |
 | **Team dashboard** | the team | [`dashboard.html`](https://zenaism.github.io/accessibility-map/data/map/dashboard.html), one page for every city | reads the feedback and the problems visitors reported, marks reports as resolved, exports |
 
-## 2. The Feedback button (for testers)
+## 2. The Feedback button (for everyone)
 
-- **Who sees it.** A browser that once opened a partner link (`...cincinnati.html?partner=<code>`) whose code is switched
-  on in the database. Everybody else sees no button. `?feedbackdemo=1` shows the button and sends nothing.
+- **Who sees it.** Everybody (D-157; until then only partner testers, D-148). Feedback from a visitor is stored under
+  the open code `everyone`, a row of `partner_links` like any other: while it is switched on, every map page shows the
+  button. A browser that once opened a partner link (`...cincinnati.html?partner=<code>`) sends under that partner's
+  code while it is switched on, so the dashboard still tells partners apart. `?feedbackdemo=1` shows the button and
+  sends nothing.
+- **Limits against misuse** (in `submit_app_feedback`, unchanged): 10 messages a day from one device, 200 an hour from
+  everybody together, a hidden field that robots fill in, 500 characters, one photo of at most 400 KB.
 - **The form.** One screen: Problem or Idea (optional), the words (5 to 500 characters), one photo or screenshot
   (optional). The photo is made smaller and its location data is removed in the browser before it is sent.
 - **What comes back.** Under "Your feedback" the tester sees the status the team set (To do, Working on it, Fixed) and
@@ -28,6 +33,7 @@ To add a partner (Supabase, SQL editor; pick a code that is hard to guess, and k
 ```sql
 insert into public.partner_links (code, name) values ('<code>', '<organization>');
 update public.partner_links set active = false where code = '<code>';   -- switch a link off
+update public.partner_links set active = false where code = 'everyone'; -- close feedback for the public (partner links keep working)
 ```
 
 ## 3. The team dashboard

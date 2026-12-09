@@ -928,20 +928,21 @@ Green is built, grey is stored data. Files: `src/atlas/web/map/streets.js` (the 
 `src/atlas/web/map/nav.js` (`navReportsChanged`: the route when a report is gone), `supabase/street_reports.sql`
 (`answer_street_report`, table `street_report_answers`). Tests: `tests/test_street_still_there.py`.
 
-## 29. App feedback and the team dashboard (D-148 and D-149, 2026-12-08, published 2026-12-08, database scripts run)
+## 29. App feedback and the team dashboard (D-148 and D-149, published 2026-12-08; open to every visitor by D-157)
 
-A partner tester sends feedback about the app from the map page. The team reads that feedback, and the problems visitors
+Any visitor sends feedback about the app from the map page (D-157; a partner tester's feedback keeps its partner's code). The team reads that feedback, and the problems visitors
 reported on places and streets, in one page for every city. The page is static like the rest of the site: it gets in
 with a key per device, and the database checks the key on every call. Details: [`team_feedback.md`](team_feedback.md).
 
 ```mermaid
 flowchart TD
-  PL[Partner link<br/>map page with a code] --> PING{Code switched on}
+  VIS[Any visitor<br/>the open code everyone] --> PING{Code switched on}
+  PL[Partner link<br/>map page with a code] --> PING
   PING -->|yes| BTN[Feedback button on the map]
   PING -->|no| NOBTN[No button]
   BTN --> FORM[One screen<br/>problem or idea, words, one photo]
   FORM -->|submit_app_feedback| FB[(app_feedback<br/>locked table)]
-  FB -->|status and reply| MINE[Your feedback<br/>on the tester's device]
+  FB -->|status and reply| MINE[Your feedback<br/>on the sender's device]
 
   TL[Team link<br/>dashboard page with a key] --> KEY[Key kept in the browser<br/>removed from the address]
   KEY --> CHECK{Hash of the key<br/>known and switched on}

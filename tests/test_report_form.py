@@ -577,7 +577,7 @@ def test_empty_send_shows_a_summary_tied_to_the_fields_that_is_not_an_alert(brow
     box.get_by_role("link", name="Choose stars or a problem").click()
     # nothing was sent: only the form's own check and the map's lookup of the city's street problems were asked
     assert pg.evaluate("document.activeElement.name") == "rp-star"
-    assert not [n for n, _ in pg.api.calls if n not in ("report_ping", "street_reports_open")]
+    assert not [n for n, _ in pg.api.calls if n not in ("report_ping", "street_reports_open", "feedback_ping")]
 
 
 def test_stars_without_a_place_ask_for_a_place(browser, cdn, site):

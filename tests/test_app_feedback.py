@@ -22,10 +22,17 @@ JS = (ROOT / "src" / "atlas" / "web" / "report" / "feedback.js").read_text()
 TEXT = "The map goes blank when I turn my tablet sideways."
 
 
+def forget_ping(pg):
+    """The first load already asked about the open code and keeps the answer for 10 minutes: start clean."""
+    pg.evaluate("localStorage.removeItem('atlas-fb-ok')")
+    pg.api.calls[:] = [c for c in pg.api.calls if c[0] != "feedback_ping"]
+
+
 def with_partner(browser, cdn, site, on="true", code="cin-test", **kw):
     """The map after a partner link was opened; `on` is what feedback_ping answers."""
     pg = open_map(browser, cdn, site, **kw)
     pg.api.answers["feedback_ping"] = on
+    forget_ping(pg)
 
     def submit(route):   # like the database: the answer is the short code of the id that was sent
         if pg.api.fail.get("submit_app_feedback"):
@@ -77,16 +84,52 @@ def test_the_page_and_the_script_agree_on_names_and_values():
         re.findall(r"'(\w+)'", SQL.split("check (status in (", 1)[1].split("))", 1)[0])
     )
     assert "const LIMIT = 500, MIN = 5" in JS and "char_length(body) between 5 and 500" in SQL
+    # the open code the page sends for a visitor without a partner link is a row the script makes (D-157)
+    assert "const OPEN = 'everyone'" in JS and "values ('everyone', 'Everyone'," in SQL
 
 
 # ---------------------------------------------------------------- who sees the button
 
 
-def test_no_button_without_a_partner_link(browser, cdn, site):
-    pg = open_map(browser, cdn, site)
+def by_code(pg, on):
+    """feedback_ping answers per code, like the database: true for the codes in `on`."""
+
+    def ping(route):
+        body = json.loads(route.request.post_data or "{}")
+        pg.api.calls.append(("feedback_ping", body))
+        route.fulfill(status=200, content_type="application/json", body=json.dumps(body.get("p_partner") in on))
+
+    pg.route("**/rest/v1/rpc/feedback_ping", ping)
+
+
+def test_every_visitor_sees_the_button_while_the_open_code_is_on(browser, cdn, site):
+    # D-157: no partner link is needed; the open code is a row of partner_links that the team can switch off
+    pg = with_partner(browser, cdn, site, code="NOT A CODE!")
+    pg.wait_for_selector("#fb-open")
+    assert pg.evaluate("localStorage.getItem('atlas-partner')") is None
+    assert pg.api.of("feedback_ping") == [{"p_partner": "everyone"}]
+    open_fb(pg)
+    pg.fill("#fb-text", TEXT)
+    pg.locator("#fb-send").click()
+    pg.wait_for_selector(".rp.fbk .done")
+    assert pg.api.of("submit_app_feedback")[0]["p_partner"] == "everyone" and pg.errors == []
+
+
+def test_no_button_while_open_feedback_is_switched_off(browser, cdn, site):
+    pg = open_map(browser, cdn, site)   # the mock answers feedback_ping with nothing, as a switched-off code does
     pg.wait_for_timeout(300)
-    assert pg.locator("#fb-open").count() == 0 and not pg.api.of("feedback_ping")
+    assert pg.locator("#fb-open").count() == 0 and pg.api.of("feedback_ping") == [{"p_partner": "everyone"}]
     assert pg.errors == []
+
+
+def test_a_switched_off_partner_link_sends_as_everyone(browser, cdn, site):
+    pg = open_map(browser, cdn, site)
+    by_code(pg, {"everyone"})
+    forget_ping(pg)
+    pg.goto(f"{site}/oxford.html?partner=cin-test")
+    pg.wait_for_selector("#fb-open")
+    assert pg.api.of("feedback_ping") == [{"p_partner": "cin-test"}, {"p_partner": "everyone"}]
+    assert pg.evaluate("AtlasFeedback.partner()") == "everyone"
 
 
 def test_a_partner_link_shows_the_button_and_the_code_leaves_the_address(browser, cdn, site):
@@ -101,9 +144,9 @@ def test_a_partner_link_shows_the_button_and_the_code_leaves_the_address(browser
     assert len(pg.api.of("feedback_ping")) == 1 and pg.errors == []
 
 
-@pytest.mark.parametrize("answer,code", [("false", "cin-test"), ("true", "NOT A CODE!")])
-def test_a_switched_off_or_malformed_code_shows_no_button(browser, cdn, site, answer, code):
-    pg = with_partner(browser, cdn, site, on=answer, code=code)
+@pytest.mark.parametrize("code", ["cin-test", "NOT A CODE!"])
+def test_no_button_when_every_code_is_switched_off(browser, cdn, site, code):
+    pg = with_partner(browser, cdn, site, on="false", code=code)
     pg.wait_for_timeout(400)
     assert pg.locator("#fb-open").count() == 0
 
@@ -268,6 +311,7 @@ def test_an_empty_list_and_a_team_reply_read_plainly(browser, cdn, site):
 
 def test_the_demo_address_shows_the_button_and_sends_nothing(browser, cdn, site):
     pg = open_map(browser, cdn, site)
+    forget_ping(pg)   # the ordinary first load asked about the open code; the demo page itself must ask nothing
     pg.goto(f"{site}/oxford.html?feedbackdemo=1")
     pg.wait_for_selector("html[data-map-ready]")
     open_fb(pg)
@@ -285,7 +329,7 @@ def test_what_we_keep_opens_and_names_what_is_stored(browser, cdn, site):
     sheet = pg.locator(".sheet.modal")
     sheet.wait_for()
     text = sheet.inner_text()
-    assert "which partner link was used" in text and "No name or account" in text and "24 months" in text
+    assert "the partner link, if you came through one" in text and "No name or account" in text and "24 months" in text
 
 
 @pytest.mark.skipif(ui_checks.find_axe() is None, reason="axe-core not installed")

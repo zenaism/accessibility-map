@@ -161,6 +161,15 @@ def open_map(browser, cdn, site, width=375, height=812, theme="light", init=None
             r.fulfill(status=200, content_type="application/json", body="[]"),
         ),
     )
+    # and once whether feedback is open to visitors (D-157): the open code and nothing else
+    pg.feedback_pings = []
+    pg.route(
+        "**/rest/v1/rpc/feedback_ping",
+        lambda r: (
+            pg.feedback_pings.append(json.loads(r.request.post_data or "{}")),
+            r.fulfill(status=200, content_type="application/json", body="false"),
+        ),
+    )
     pg.goto(f"{site}/oxford.html{hash_}")
     pg.wait_for_selector("html[data-map-ready]")
     return pg
@@ -168,9 +177,11 @@ def open_map(browser, cdn, site, width=375, height=812, theme="light", init=None
 
 def off_site(pg):
     """Requests that left this site. The basemap is allowed, and so are the two lookups of the city's reported problems
-    (at places and on streets), which may carry the city and nothing else (no place, no position)."""
+    (at places and on streets), which may carry the city and nothing else (no place, no position), and the question
+    whether feedback is open, which carries the open code and nothing else."""
     for lookups in (pg.report_lookups, pg.street_lookups):
         assert all(b == {"p_region": "oxford"} for b in lookups) and len(lookups) <= 1
+    assert all(b == {"p_partner": "everyone"} for b in pg.feedback_pings) and len(pg.feedback_pings) <= 1
     return [
         r
         for r in pg.requests
@@ -179,6 +190,7 @@ def off_site(pg):
         and "tiles.openfreemap.org" not in r
         and "/rpc/place_reports" not in r
         and "/rpc/street_reports_open" not in r
+        and "/rpc/feedback_ping" not in r
     ]
 
 

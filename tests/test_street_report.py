@@ -209,7 +209,7 @@ def test_submit_is_off_until_where_and_what_are_chosen_then_sends(browser, site)
     assert "Report sent" in pg.inner_text(".rp-pop")
     # the report shows on the map at once (D-137): one call saves it, nothing has to approve it,
     # and the map asks for the city's reports again so the new sign is there
-    assert [n for n, _ in api.calls if n not in ("street_ping", "report_ping", "street_reports_open")] == ["submit_street_report"]
+    assert [n for n, _ in api.calls if n not in ("street_ping", "report_ping", "street_reports_open", "feedback_ping")] == ["submit_street_report"]
     assert len(api.of("street_reports_open")) == 2 and all(x == {"p_region": "oxford"} for x in api.of("street_reports_open"))
     assert pg.evaluate("document.querySelector('.rp-pop').getBoundingClientRect().height") < 400  # a small popup, not a page
     pg.click(".rp-pop [data-act=done]")

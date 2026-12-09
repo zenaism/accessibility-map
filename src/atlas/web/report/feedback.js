@@ -1,8 +1,9 @@
-/* App feedback: a Feedback button on the map for partner testers, and a one-screen form about the app itself (what is not
+/* App feedback: a Feedback button on the map for every visitor, and a one-screen form about the app itself (what is not
    working, or an idea). Plain ES2019. Loads after report.js and street.js and reuses the form's screen (the .ax.rp styles),
    the photo shrinking of AtlasStreet and the device id of the report form.
-   Who sees the button: a browser that once opened a partner link (?partner=code) whose code is switched on in the database
-   (feedback_ping). Without a code, or before supabase/app_feedback.sql has been run, there is no button.
+   Who sees the button: everybody, while the open code 'everyone' is switched on in the database (feedback_ping); it is a
+   row of partner_links like any other (D-157). A browser that once opened a partner link (?partner=code) sends under
+   that partner's code while it is switched on. Before supabase/app_feedback.sql has been run there is no button.
    With ?feedbackdemo=1 in the page address the button shows and nothing is sent: the feedback is kept on this device only.
    Talks to Supabase through submit_app_feedback, app_feedback_status and delete_app_feedback. Exposes window.AtlasFeedback. */
 (function () {
@@ -46,23 +47,35 @@
     if (CODE.test(c)) store.set('atlas-partner', c);
     try { const u = new URL(location.href); u.searchParams.delete('partner'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* the address stays as it is */ }
   })();
-  const partner = () => { const c = store.get('atlas-partner') || ''; return CODE.test(c) ? c : ''; };
+  // Feedback is open to every visitor under the code OPEN. A browser with a partner link of its own sends under that
+  // code while it is switched on, so the team still sees which partner a message came from.
+  const OPEN = 'everyone';
+  const linked = () => { const c = store.get('atlas-partner') || ''; return CODE.test(c) ? c : ''; };
+  let using = '';                                                   // the code the database said yes to
+  const partner = () => using || linked() || OPEN;
   const hdr = (extra) => Object.assign({ apikey: CFG.key }, CFG.key.startsWith('eyJ') ? { Authorization: 'Bearer ' + CFG.key } : {}, extra || {});
   const rpc = (name, body) => fetch(CFG.url + '/rest/v1/rpc/' + name, { method: 'POST', headers: hdr({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
   async function readError(r) { let t = ''; try { t = (await r.json()).message || ''; } catch (x) { /* not json */ } return t || 'the server said ' + r.status; }
-  async function allowed() {
-    if (DEMO) return true;
-    const c = partner();
-    if (!CFG || !c) return false;
-    const v = json('atlas-fb-ok', null), known = v && v.c === c;
-    if (known && Date.now() - v.t < 600000) return !!v.ok;
+  async function ping(c) {
+    const all = json('atlas-fb-ok', null) || {}, v = all[c] && typeof all[c] === 'object' ? all[c] : null;
+    if (v && Date.now() - v.t < 600000) return !!v.ok;
     try {
       const r = await rpc('feedback_ping', { p_partner: c });
       if (!r.ok) return false;                                    // the database script has not been run yet
-      const ok = (await r.json()) === true;
-      store.set('atlas-fb-ok', JSON.stringify({ c, ok, t: Date.now() }));
+      const ok = (await r.json()) === true, keep = {};
+      Object.keys(all).forEach((k) => { if (all[k] && typeof all[k] === 'object') keep[k] = all[k]; });
+      keep[c] = { ok, t: Date.now() };
+      store.set('atlas-fb-ok', JSON.stringify(keep));
       return ok;
-    } catch (e) { return !!(known && v.ok); }                     // offline: what we knew last time
+    } catch (e) { return !!(v && v.ok); }                         // offline: what we knew last time
+  }
+  async function allowed() {
+    if (DEMO) return true;
+    if (!CFG) return false;
+    const own = linked();
+    if (own && await ping(own)) { using = own; return true; }
+    if (await ping(OPEN)) { using = OPEN; return true; }
+    return false;
   }
 
   // ---- what this device sent (kept in this browser only)
@@ -226,7 +239,7 @@
   }
   function keepSheet() {
     const row = (ic, t) => '<li>' + icon(ic) + '<span>' + t + '</span></li>';
-    ui.sheet.open({ title: 'What we keep', html: '<h3 class="sec">Your feedback</h3><ul class="keep">' + row('alert', 'What you wrote, and whether it is a problem or an idea') + row('image', 'Your photo or screenshot, if you add one, without location data') + row('settings', 'Your device type, the page address and the city on the map') + row('list', 'A random code for this device, and which partner link was used') + '</ul><h3 class="sec">We do not keep</h3><ul class="keep">' + row('no', 'No name or account') + row('no', 'No position and no IP address in our tables') + '</ul><p class="muted small">Only our team reads feedback. It is not shown on the map. It is deleted after 24 months, and you can delete yours sooner under My feedback on this device.</p><button type="button" class="btn btn-primary block" data-sheet-close>Got it</button>' });
+    ui.sheet.open({ title: 'What we keep', html: '<h3 class="sec">Your feedback</h3><ul class="keep">' + row('alert', 'What you wrote, and whether it is a problem or an idea') + row('image', 'Your photo or screenshot, if you add one, without location data') + row('settings', 'Your device type, the page address and the city on the map') + row('list', 'A random code for this device, and the partner link, if you came through one') + '</ul><h3 class="sec">We do not keep</h3><ul class="keep">' + row('no', 'No name or account') + row('no', 'No position and no IP address in our tables') + '</ul><p class="muted small">Only our team reads feedback. It is not shown on the map. It is deleted after 24 months, and you can delete yours sooner under My feedback on this device.</p><button type="button" class="btn btn-primary block" data-sheet-close>Got it</button>' });
   }
   function deleteSheet(id) {
     const m = mine().find((x) => x.id === id);

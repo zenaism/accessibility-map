@@ -1,10 +1,13 @@
--- "Feedback" for the Accessibility Map: a partner tester says what is not working in the app, or sends an idea, and can
+-- "Feedback" for the Accessibility Map: a visitor says what is not working in the app, or sends an idea, and can
 -- attach one photo or screenshot.
 --
 -- Run once in the Supabase SQL editor (Dashboard -> SQL -> New query -> paste -> Run).
 -- Safe to re-run: every statement is idempotent.
--- The map shows the Feedback button only to a browser that opened a partner link whose code is switched on here
--- (it checks feedback_ping), so before this script has been run nobody sees the button.
+-- The map shows the Feedback button to everybody while the open code 'everyone' is switched on here, and to a browser
+-- that opened a partner link while that partner's code is switched on (it checks feedback_ping). Before this script has
+-- been run nobody sees the button.
+-- To close feedback for the public again (partner links keep working):
+--   update public.partner_links set active = false where code = 'everyone';
 --
 -- Design (same pattern as problem_reports.sql)
 --   * partner_links         one row per organization that tests the app: its link code and an on/off switch.
@@ -34,6 +37,10 @@ create table if not exists public.partner_links (
 );
 alter table public.partner_links enable row level security;
 revoke all on public.partner_links from anon, authenticated;
+-- Feedback from every visitor goes under this code (D-157). Not inserted again once it exists, so a switch-off stays.
+insert into public.partner_links (code, name, note)
+values ('everyone', 'Everyone', 'Open feedback: every visitor of the map sees the Feedback button while this row is active')
+on conflict (code) do nothing;
 
 create table if not exists public.app_feedback (
   id          uuid primary key,                                  -- chosen by the browser: a retry cannot create a duplicate
