@@ -568,6 +568,12 @@ def test_copy_link_is_one_tap_on_the_place_card(browser, cdn, site):
     link = pg.evaluate("window.__copied")
     assert "#place=" in link and "region=" in link
     assert pg.locator(".toast", has_text="Link copied.").count() == 1
+    # the link opens that place with its pin on the map (the start page's map is empty)
+    pg.goto("about:blank")
+    pg.goto(link)
+    pg.wait_for_function("document.querySelectorAll('#map .pinc.sel').length === 1")
+    pg.get_by_role("button", name="Back").first.click()   # back at the start the map is empty again
+    pg.wait_for_function("document.querySelectorAll('#map .pinc').length === 0")
 
 
 def test_ask_opens_the_chat_in_the_same_window_without_an_ask_button(browser, cdn, site):

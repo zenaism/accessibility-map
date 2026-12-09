@@ -766,7 +766,16 @@
   function openFromHash(initial) {
     const h = location.hash;
     let m = /^#place=(.+)$/.exec(h);
-    if (m) { const it = byId.get(decodeURIComponent(m[1])); if (it) { S.prev = []; if (it.p.region !== S.region) switchTo(it.p.region, { save: false, silent: true, url: false }).then(() => openPlace(it, { details: true })); else openPlace(it, { details: true }); } return; }
+    if (m) {
+      const it = byId.get(decodeURIComponent(m[1]));
+      if (it) {
+        // a link to one place: the map shows that place's pin (the map of the start page is empty)
+        const open = () => { (it.p.layer === 'trail' ? trails : cluster).addLayer(it.marker); shownKey = '#' + it.i; openPlace(it, { details: true }); };
+        S.prev = [];
+        if (it.p.region !== S.region) switchTo(it.p.region, { save: false, silent: true, url: false }).then(open); else open();
+      }
+      return;
+    }
     if (h === '#saved' && initial === true) { S.prev = []; S.edit = false; go('saved', { push: false }); return; }   // the Saved tab of the other pages links here
     m = /^#saved=(.*)$/.exec(h);
     if (m) { const ids = parseRestore(h); if (ids && ids.length) { S.prev = [{ view: 'start' }]; S.view = 'restore'; viewRestore(ids); } }
