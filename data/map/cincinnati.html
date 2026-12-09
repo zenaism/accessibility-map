@@ -1516,10 +1516,12 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
 .ax.rp .part .chip { font-weight: var(--fw-reg); }
 
 /* Where it is: one dropdown, a map inside the form, and the street-spot fields (D-134). Foundation tokens only; every rule is under .ax.rp. */
-.ax.rp .rp-wl { margin: var(--s1) 0 0; font-size: var(--fs-body); font-weight: var(--fw-bold); }
-.ax.rp .tag.req, .ax.rp .req { color: var(--danger-fg); font-weight: var(--fw-bold); }
+/* nothing in this form is bold (owner, 2026-12-09): a question is grey and regular, an answer dark and regular */
+.ax.rp .rp-wl { margin: var(--s1) 0 0; font-size: var(--fs-body); font-weight: var(--fw-reg); color: var(--muted); }
+.ax.rp .appbar .title, .ax.rp #rp-send, .ax.rp .rp-mine { font-weight: var(--fw-reg); }
+.ax.rp .tag.req, .ax.rp .req { color: var(--muted); font-weight: var(--fw-reg); }
 .ax.rp .rp-place { display: block; min-height: 0; }
-.ax.rp .rp-dd { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: var(--s2) var(--s3); border: var(--bw) solid var(--control); border-radius: var(--r-btn); background: var(--surface); font-weight: var(--fw-bold); }
+.ax.rp .rp-dd { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: var(--s2) var(--s3); border: var(--bw) solid var(--control); border-radius: var(--r-btn); background: var(--surface); }
 .ax.rp .rp-dd:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .ax.rp .rp-dd.open { border-color: var(--primary); border-radius: var(--r-btn) var(--r-btn) 0 0; }
 .ax.rp .rp-dd .n { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
@@ -1529,10 +1531,10 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
 .ax.rp .rp-menu { border: var(--bw) solid var(--primary); border-top: 0; border-radius: 0 0 var(--r-btn) var(--r-btn); background: var(--surface); overflow: hidden; box-shadow: var(--shadow); }
 .ax.rp .rp-menu .search { margin: var(--s2); }
 .ax.rp .rp-menu .pl-list { max-height: 42vh; overflow: auto; }
-.ax.rp .rp-opt { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 52px; padding: 0 var(--s3); border-bottom: 1px solid var(--line); font-weight: var(--fw-med); }
+.ax.rp .rp-opt { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 52px; padding: 0 var(--s3); border-bottom: 1px solid var(--line); font-weight: var(--fw-reg); }
 .ax.rp .rp-opt .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ax.rp .rp-opt small { color: var(--muted); font-weight: var(--fw-reg); }
-.ax.rp .rp-opt.top { background: var(--primarysoft); font-weight: var(--fw-bold); }
+.ax.rp .rp-opt.top { background: var(--primarysoft); }
 .ax.rp .rp-opt:hover { background: var(--surface2); }
 .ax.rp .rp-opt.top:hover { background: var(--primarysoft); }
 .ax.rp .rp-opt:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
@@ -1555,22 +1557,67 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
 .ax.rp .rp-qrow { display: flex; gap: var(--s2); } .ax.rp .rp-qrow .input { flex: 1; min-width: 0; }
 .ax.rp .rp-tlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
 .ax.rp .rp-tlist .rp-opt { border: var(--bw) solid var(--line); border-radius: var(--r-btn); background: var(--bg); }
-.ax.rp .rp-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); }
-.ax.rp .rp-q { all: unset; box-sizing: border-box; cursor: pointer; min-height: 68px; border: var(--bw) solid var(--control); border-radius: var(--r-card); background: var(--surface); display: grid; justify-items: center; align-content: center; gap: 2px; padding: var(--s2) 2px; text-align: center; line-height: 1.2; font-size: var(--fs-body); font-weight: var(--fw-bold); }
-.ax.rp .rp-q .ic { width: 24px; height: 24px; color: var(--primarytext); }
-.ax.rp .rp-q[aria-pressed="true"] { border-color: var(--primary); background: var(--primarysoft); box-shadow: inset 0 0 0 1px var(--primary); }
-.ax.rp .rp-q:disabled { opacity: .5; cursor: not-allowed; }
-.ax.rp .rp-q:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.ax.rp .rp-sel { position: relative; }
-.ax.rp .rp-sel select { appearance: none; -webkit-appearance: none; width: 100%; min-height: 52px; padding-right: 44px; }
-.ax.rp .rp-sel .ic { position: absolute; right: 12px; top: 15px; pointer-events: none; }
-.ax.rp .rp-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
-.ax.rp .rp-seg label { position: relative; min-height: var(--target); border: var(--bw) solid var(--line); border-radius: var(--r-card); background: var(--surface); display: grid; justify-items: center; align-content: center; gap: 2px; text-align: center; font-weight: var(--fw-bold); font-size: var(--fs-body); line-height: 1.2; padding: var(--s2); }
-.ax.rp .rp-seg input { position: absolute; inset: calc(-1 * var(--bw)); opacity: 0; margin: 0; cursor: pointer; }   /* covers the border too, so the tap target is the whole box */
-.ax.rp .rp-seg label:has(input:checked) { border-color: var(--primary); background: var(--primarysoft); }
+/* ---- the street form as three steps (D-156) */
+.ax.rp { --soft: color-mix(in srgb, var(--control) 45%, var(--line)); }
+.ax.rp .rp-steps { list-style: none; margin: var(--s1) 0 0; padding: 0; display: grid; gap: var(--s4); }
+.ax.rp .rp-step { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: var(--s3); align-items: start; }
+.ax.rp .rp-step:not(:last-child)::before { content: ""; position: absolute; left: 12.5px; top: 30px; bottom: calc(2px - var(--s4)); width: 1px; background: var(--soft); }
+.ax.rp .rp-dot { width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--control); background: var(--surface); color: var(--muted); display: grid; place-items: center; font-size: var(--fs-small); font-weight: var(--fw-reg); }
+.ax.rp .rp-step.s-cur .rp-dot { border-color: var(--primary); background: var(--primarysoft); color: var(--primarytext); }
+.ax.rp .rp-step.s-done .rp-dot { border-color: var(--primary); background: var(--primary); color: var(--onprimary); }
+.ax.rp .rp-dot .ic { width: 15px; height: 15px; stroke-width: 2.5; }
+.ax.rp .rp-sbody { display: grid; gap: var(--s2); min-width: 0; }
+.ax.rp .rp-sbody > .lbl, .ax.rp .rp-extra > .lbl { margin: 3px 0 0; font-weight: var(--fw-reg); color: var(--muted); }
+.ax.rp .rp-step.s-wait .rp-wd, .ax.rp .rp-step.s-wait .rp-seg { opacity: .55; }   /* a step that waits is off and pale */
+/* step 1: two buttons for the common ways, one line for the others; when answered, one line with Change */
+.ax.rp .rp-pick { display: grid; gap: var(--s1); min-width: 0; }
+.ax.rp .rp-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.ax.rp .rp-b { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--target); padding: 0 var(--s2); border: 1px solid var(--soft); border-radius: var(--r-field); background: var(--surface); font-weight: var(--fw-reg); text-align: center; }
+.ax.rp .rp-b .ic { width: 18px; height: 18px; color: var(--primarytext); flex: none; }
+.ax.rp .rp-step.s-cur .rp-b:first-child { border-color: var(--primary); background: var(--primarysoft); }
+.ax.rp .rp-b:focus-visible, .ax.rp .rp-wd:focus-visible, .ax.rp .rp-ph:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ax.rp .rp-alt { margin: 0; font-size: var(--fs-small); color: var(--muted); }
+.ax.rp .rp-alt .link, .ax.rp .rp-ans .link { font-weight: var(--fw-reg); font-size: var(--fs-small); color: var(--muted); text-underline-offset: 2px; }
+.ax.rp .rp-plist { border: 1px solid var(--soft); border-radius: var(--r-field); box-shadow: none; }
+.ax.rp .rp-ans { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--s2); min-height: var(--target); margin: calc(-1 * var(--s2)) 0; }
+.ax.rp .rp-ans .n { overflow-wrap: anywhere; }
+.ax.rp .rp-ans small { color: var(--muted); font-size: var(--fs-small); }
+.ax.rp .rp-ans .link { margin-left: auto; min-width: var(--target); text-align: right; }
+/* step 2: the dropdown, quiet: thin border, a small picture, the words in regular weight; the list scrolls inside */
+.ax.rp .rp-what { min-width: 0; }
+.ax.rp .rp-wd { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 48px; padding: 0 var(--s3); border: 1px solid var(--soft); border-radius: var(--r-field); background: var(--surface); font-weight: var(--fw-reg); }
+.ax.rp .rp-wd:disabled { cursor: not-allowed; }
+.ax.rp .rp-wd > .ic:first-child { width: 20px; height: 20px; color: var(--primarytext); flex: none; }
+.ax.rp .rp-wd > .ic:last-child { width: 18px; height: 18px; color: var(--muted); flex: none; }
+.ax.rp .rp-wd .n { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ax.rp .rp-wd .n.ph { color: var(--muted); }
+.ax.rp .rp-wd.open { border-color: var(--primary); border-radius: var(--r-field) var(--r-field) 0 0; }
+.ax.rp .rp-types { max-height: min(52vh, 420px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-width: 1px; border-radius: 0 0 var(--r-field) var(--r-field); box-shadow: none; }
+.ax.rp .rp-types .rp-opt { min-height: 44px; }
+.ax.rp .rp-types .rp-opt[aria-pressed="true"] { background: var(--primarysoft); box-shadow: inset 3px 0 0 var(--primary); }
+.ax.rp .rp-types .rp-opt .ic { width: 18px; height: 18px; color: var(--primarytext); flex: none; }
+.ax.rp .rp-types .rp-sep { text-transform: none; letter-spacing: 0; font-weight: var(--fw-reg); }
+/* how severe: three small joined buttons; each is 34 px high to the eye and 44 px to the finger. On the place form the
+   question sits on the same line (.rp-sevrow) */
+.ax.rp .rp-sevrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2) var(--s3); min-height: var(--target); }
+.ax.rp .rp-sevrow .lbl { margin: 0; font-weight: var(--fw-reg); color: var(--muted); }
+.ax.rp .rp-seg { display: inline-flex; justify-self: start; border: 1px solid var(--soft); border-radius: 999px; background: var(--surface); margin: 5px 0; }
+.ax.rp .rp-seg label { position: relative; min-width: 64px; min-height: 34px; padding: 0 var(--s3); border-radius: 999px; display: grid; place-items: center; font-size: var(--fs-body); font-weight: var(--fw-reg); line-height: 1.2; }
+.ax.rp .rp-seg input { position: absolute; inset: -5px 0; opacity: 0; margin: 0; cursor: pointer; }
+.ax.rp .rp-seg input:disabled { cursor: not-allowed; }
+.ax.rp .rp-seg label:has(input:checked) { background: var(--primarysoft); box-shadow: 0 0 0 1px var(--primary); }
 .ax.rp .rp-seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
-.ax.rp .rp-thumbs { display: flex; gap: var(--s2); flex-wrap: wrap; }
-.ax.rp .rp-slot { position: relative; width: 72px; height: 72px; border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--line); }
+/* a photo and a note: one line, a small tile and a box */
+.ax.rp .rp-extra { display: grid; gap: var(--s2); border-top: 1px solid var(--line); padding-top: var(--s2); margin-top: var(--s1); }
+.ax.rp .rp-extra .tag::before { content: "· "; }
+.ax.rp .rp-xrow { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: stretch; }
+.ax.rp .rp-ph { all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 76px; min-height: 64px; border: 1px dashed var(--control); border-radius: var(--r-card); background: var(--surface); color: var(--muted); display: grid; justify-items: center; align-content: center; gap: 2px; font-size: var(--fs-small); text-align: center; }
+.ax.rp .rp-ph .ic { width: 20px; height: 20px; color: var(--primarytext); }
+.ax.rp .rp-note { flex: 1 1 150px; min-width: 0; min-height: 64px; border: 1px solid var(--soft); border-radius: var(--r-card); font-weight: var(--fw-reg); resize: none; }
+.ax.rp .rp-priv.short { justify-content: center; align-items: center; }
+.ax.rp .rp-priv.short .ic { margin-top: 0; }
+.ax.rp .rp-priv.short .link { min-height: 0; font-weight: var(--fw-reg); }
+.ax.rp .rp-slot { position: relative; flex: none; width: 64px; height: 64px; border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--line); }
 .ax.rp .rp-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ax.rp .rp-slot button { all: unset; cursor: pointer; position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: start end; padding: 4px; box-sizing: border-box; color: #fff; }
 .ax.rp .rp-slot button .ic { width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: rgba(0,0,0,.7); stroke-width: 2.5; }
@@ -1580,9 +1627,9 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
 .ax.rp .rp-pop h2 { margin: 0; font-size: var(--fs-h2); } .ax.rp .rp-pop h2:focus { outline: none; } .ax.rp .rp-pop p { margin: 0; }
 .ax.rp .bigcheck.sm { width: 48px; height: 48px; margin-top: 0; } .ax.rp .bigcheck.sm .ic { width: 28px; height: 28px; }
 @media (min-width: 900px) { .ax.rp .rp-scrim { inset: 0; } }
-@media (max-width: 340px) { .ax.rp .rp-quick { grid-template-columns: 1fr 1fr; } .ax.rp .rp-seg { grid-template-columns: 1fr; } }
 .ax.rp .rp-scroll { grid-auto-rows: max-content; }   /* rows size to their content, so an open menu pushes the form down instead of being overlapped */
-.ax.rp .rp-cam, .ax.rp #rp-send { min-height: var(--target); }
+.ax.rp #rp-send { min-height: var(--target); }
+.ax.rp .rp-sbody > .link { justify-self: start; font-weight: var(--fw-reg); font-size: var(--fs-small); color: var(--muted); text-underline-offset: 2px; }
 
 /* App feedback: the Feedback button on the map and the few styles its form adds to the Rate or report screen (.ax.rp). */
 .ax .fb-btn { position: absolute; right: var(--s3); bottom: 36px; z-index: 500; box-shadow: var(--shadow); }
@@ -6743,7 +6790,7 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
 
   // ---- state
   let R = null, root = null, opener = null, lastTab = null, held = [];
-  const fresh = () => ({ view: 'form', place: null, noPlace: false, stars: 0, parts: {}, visit: '', who: '', problem: '', sev: '', comment: '', contact: '', photo: null, photoUrl: null, photoMsg: '', photoErr: '', openMore: false, openExtra: false, spot: null, whereOpen: false, mapOpen: false, wq: '', here: null, sCat: '', sSev: 'hard', sNote: '', sPhotos: [], sOpen: false, sId: newId(), sBusy: false, typedOpen: false, tq: '', tres: null, coordOpen: false, cq: '', cErr: '', cBusy: false, cNew: false, pop: null, sErr: '', errors: [], banner: null, busy: false, sent: { rating: false, problem: false }, ids: { problem: newId() }, ref: null, limit: { rating: false, problem: false }, existing: null, outcome: null, prev: 'form', deleted: false });
+  const fresh = () => ({ view: 'form', place: null, noPlace: false, stars: 0, parts: {}, visit: '', who: '', problem: '', sev: '', comment: '', contact: '', photo: null, photoUrl: null, photoMsg: '', photoErr: '', openMore: false, openExtra: false, spot: null, whereOpen: false, whatOpen: false, wEdit: false, sTouched: false, mapOpen: false, wq: '', here: null, sCat: '', sSev: 'hard', sNote: '', sPhotos: [], sOpen: false, sId: newId(), sBusy: false, typedOpen: false, tq: '', tres: null, coordOpen: false, cq: '', cErr: '', cBusy: false, cNew: false, pop: null, sErr: '', errors: [], banner: null, busy: false, sent: { rating: false, problem: false }, ids: { problem: newId() }, ref: null, limit: { rating: false, problem: false }, existing: null, outcome: null, prev: 'form', deleted: false });
   const draftKey = () => 'atlas-report-draft-v2-' + (R.noPlace ? 'map' : R.place ? R.place.id : 'none');
   const saveDraft = () => store.set(draftKey(), JSON.stringify({ stars: R.stars, parts: R.parts, visit: R.visit, who: R.who, problem: R.problem, sev: R.sev, comment: R.comment, contact: R.contact, pid: R.ids.problem }));
   const rated = (id) => json('atlas-rated-' + id, null);
@@ -6803,7 +6850,9 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
   }
   function onKey(e) {
     if (document.querySelector('.sheet.modal')) return;   // a sheet on top handles its own keys
-    if (e.key === 'Escape' && R && R.whereOpen) { e.preventDefault(); R.whereOpen = false; render('#rp-place [data-change]'); return; }
+    if (e.key === 'Escape' && R && R.whatOpen) { e.preventDefault(); R.whatOpen = false; render('[data-what]'); return; }
+    if (e.key === 'Escape' && R && R.whereOpen) { e.preventDefault(); R.whereOpen = false; render(spotMode() ? '[data-places]' : '#rp-place [data-change]'); return; }
+    if (e.key === 'Escape' && R && R.wEdit) { e.preventDefault(); R.wEdit = false; render('#rp-place [data-change]'); return; }
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
     if (e.key !== 'Tab' || !root) return;
     const f = [...root.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]):not(.rp-hp *),select:not([disabled]),textarea:not([disabled]),summary')].filter((n) => n.offsetParent !== null && !n.closest('.rp-hp'));
@@ -6861,7 +6910,9 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
   // ---- where: one dropdown (my location, a spot on the map, or a place); the form below follows the choice
   const ST = () => window.AtlasStreet || null;
   const spotOk = () => !!(ST() && ST().ok(R && R.place ? R.place.region : currentRegion()));
-  const spotMode = () => !!R.spot || (R.mapOpen && !R.place && !R.noPlace);
+  // a street spot, or nothing chosen yet in a city with street reports: the form shows the street types (D-155)
+  // (only on a page that has the map library: the chat page keeps the place form's opening, its form has no map to tap)
+  const spotMode = () => !!R.spot || (!R.place && !R.noPlace && (R.mapOpen || (spotOk() && !!window.L)));
   const distM = (a, b) => { const r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r, h = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(h)); };
   const fmtD = (m) => (m < 300 ? Math.max(50, Math.round(m * 3.28084 / 50) * 50) + ' ft' : (m / 1609.34).toFixed(1) + ' mi');
   function nearestPlace(lat, lon) {
@@ -6869,19 +6920,18 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
     PLACES.forEach((p) => { if (!p.pt) return; const d = distM([lat, lon], p.pt); if (d <= 30 && (!best || d < best.d)) best = { id: p.id, name: p.name, d }; });
     return best;
   }
-  function spotSub(sp) { return 'Street spot' + (sp.source === 'gps' ? ' · from your location' : sp.via === 'coords' ? ' · from coordinates' : sp.source === 'typed' ? ' · typed' : ' · from the map'); }
-  function whereHtml() {
-    const sp = R.spot;
-    const main = sp ? (sp.label || 'Finding the street…') : R.noPlace ? 'The map, not one place' : R.place ? R.place.name : R.mapOpen ? 'Tap the map' : 'Choose where';
-    const sub = sp ? spotSub(sp) : R.noPlace ? 'Problem only' : R.place ? 'Place' : '';
-    const aria = R.place ? 'Change place, now ' + R.place.name : R.noPlace ? 'Change place' : sp ? 'Change where, now ' + main : 'Choose where';
+  function spotSub(sp) { return sp.source === 'gps' ? 'from your location' : sp.via === 'coords' ? 'from coordinates' : sp.source === 'typed' ? 'typed' : 'from the map'; }
+  function whereHtml() {   // the place form's "Where is it?": one dropdown (the street form has its own first step, whereStep)
+    const main = R.noPlace ? 'The map, not one place' : R.place ? R.place.name : 'Choose where';
+    const sub = R.noPlace ? 'Problem only' : R.place ? 'Place' : '';
+    const aria = R.place ? 'Change place, now ' + R.place.name : R.noPlace ? 'Change place' : 'Choose where';
     return '<p class="lbl rp-wl" id="rp-wl">Where is it? <span class="tag req">required</span></p><div class="rp-place" id="rp-place">'
       + '<button type="button" class="rp-dd' + (R.whereOpen ? ' open' : '') + '" data-change aria-expanded="' + !!R.whereOpen + '" aria-label="' + esc(aria) + '"><span class="rp-tile">' + icon('pin') + '</span><span class="n">' + esc(main) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + icon('down') + '</button>'
       + (R.whereOpen ? '<div class="rp-menu" id="rp-menu">' + menuHtml() + '</div>' : '') + '</div>' + errFor('place');
   }
-  function menuHtml() {
+  function menuHtml(placesOnly) {
     const t = (n) => '<span class="rp-tile">' + icon(n) + '</span>';
-    const top = spotOk() ? '<button type="button" class="rp-opt top" data-w="locate">' + t('near') + '<span class="nm">Use my location</span></button><button type="button" class="rp-opt top" data-w="map">' + t('map') + '<span class="nm">Choose on map</span></button><button type="button" class="rp-opt top" data-w="coords">' + t('pin') + '<span class="nm">Enter coordinates</span></button><div class="rp-sep">Or pick a place</div>' : '';
+    const top = spotOk() && !placesOnly ? '<button type="button" class="rp-opt top" data-w="locate">' + t('near') + '<span class="nm">Use my location</span></button><button type="button" class="rp-opt top" data-w="map">' + t('map') + '<span class="nm">Choose on map</span></button><button type="button" class="rp-opt top" data-w="coords">' + t('pin') + '<span class="nm">Enter coordinates</span></button><div class="rp-sep">Or pick a place</div>' : '';
     return top + '<div class="search" role="search" aria-label="Search a place">' + icon('search') + '<input type="search" id="rp-pq" value="' + esc(R.wq) + '" placeholder="Search a place" aria-label="Search a place" autocomplete="off"></div><div class="pl-list" role="group" aria-label="Places">' + placeRows() + '</div>';
   }
   function placeRows() {
@@ -6892,7 +6942,7 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
       + l.slice(0, 80).map((p) => '<button type="button" class="rp-opt" data-pid="' + esc(p.id) + '"><span class="nm">' + esc(p.name) + '</span><small>' + esc(here && p.d < 1e9 ? fmtD(p.d) : p.layer) + '</small></button>').join('');
   }
   function usePick(pick) {
-    R.spot = null; R.mapOpen = false; R.coordOpen = false; R.whereOpen = false; R.wq = ''; R.sCat = '';
+    R.spot = null; R.mapOpen = false; R.coordOpen = false; R.whereOpen = false; R.wEdit = false; R.wq = ''; R.sCat = '';
     if (pick === '__none') { R.noPlace = true; R.place = null; R.stars = 0; R.parts = {}; }
     else if (pick) { R.noPlace = false; R.place = placeById(pick); const ex = rated(pick); R.existing = ex && ex.overall ? ex : null; if (R.existing) { R.stars = ex.overall; R.parts = { entrance: ex.entrance, restroom: ex.restroom, parking: ex.parking, inside: ex.inside }; R.banner = { kind: 'info', icon: 'check', text: 'You rated this place ' + ex.overall + ' of 5. You can change it.' }; } }
     R.errors = R.errors.filter((x) => x[0] !== 'place');
@@ -6903,7 +6953,7 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
   // source is what the database keeps (gps, tapped, typed); via 'coords' only changes the words under the street name
   function setSpot(lat, lon, source, acc, via) {
     const rg = currentRegion();
-    R.place = null; R.noPlace = false; R.stars = 0; R.parts = {}; R.existing = null; R.whereOpen = false; R.problem = '';
+    R.place = null; R.noPlace = false; R.stars = 0; R.parts = {}; R.existing = null; R.whereOpen = false; R.wEdit = false; R.problem = '';
     R.spot = { lat, lon, source, accuracy: acc == null ? null : acc, label: '', node: null, graphId: null, near: nearestPlace(lat, lon), region: rg, seq: ++spotSeq, via: via || null };
     if (R.coordOpen) { R.cq = fmtLL(lat, lon); R.cErr = ''; }   // the box always shows where the pin is
     R.errors = R.errors.filter((x) => x[0] !== 'place');
@@ -6913,8 +6963,8 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
     ST().spotAt(rg, lat, lon).then((r) => {
       if (!R || !R.spot || R.spot.seq !== my) return;
       Object.assign(R.spot, r);
-      const n = $('#rp-place .rp-dd .n', root); if (n) n.firstChild.textContent = r.label;
-      const dd = $('#rp-place .rp-dd', root); if (dd) dd.setAttribute('aria-label', 'Change where, now ' + r.label);
+      const n = $('#rp-place .n', root); if (n) n.textContent = r.label;
+      const dd = $('#rp-place [data-change]', root); if (dd) dd.setAttribute('aria-label', 'Change where, now ' + r.label);
     });
   }
   function locate() {
@@ -6996,7 +7046,7 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
     el.outerHTML = coordHtml();
     if (had) { const q = $('#rp-cq', root); q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length); }
   }
-  const openCoords = () => { R.whereOpen = false; R.mapOpen = true; R.coordOpen = true; R.typedOpen = false; R.cErr = ''; if (R.spot) R.cq = fmtLL(R.spot.lat, R.spot.lon); R.cNew = true; render('#rp-cq'); R.cNew = false; };
+  const openCoords = () => { R.whereOpen = false; R.wEdit = false; R.mapOpen = true; R.coordOpen = true; R.typedOpen = false; R.cErr = ''; if (R.spot) R.cq = fmtLL(R.spot.lat, R.spot.lon); R.cNew = true; render('#rp-cq'); R.cNew = false; };
   // on this city's map? the walking network's extent, or within 60 km of the centre when the network cannot be read
   async function inCity(rg, lat, lon) { const a = await ST().inArea(rg, lat, lon); return a == null ? distM([lat, lon], ST().viewOf(rg).c) <= 60000 : a; }
   async function runCoords() {
@@ -7016,29 +7066,59 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
     say('Pin placed.');
   }
   const paintTres = () => { const el = $('#rp-tres', root); if (el) el.innerHTML = tresHtml(); };
-  function spotFields() {
-    const A = ST(), s = R.spot;
-    const near = s && s.near ? '<p class="hint rp-near">' + esc(s.near.name) + ' is ' + fmtD(s.near.d) + ' away. <button type="button" class="link" data-pid="' + esc(s.near.id) + '">Rate it instead</button></p>' : '';
-    const hintNo = !s ? '<p class="hint">Tap the map to place the pin, or zoom in and tap a place to rate it.</p>' : '';
-    return near + hintNo + '<p class="lbl" id="rp-swl">What is wrong? <span class="tag req">required</span></p>'
-      + '<div class="rp-quick" role="group" aria-labelledby="rp-swl">' + A.QUICK.map((q) => '<button type="button" class="rp-q" data-sq="' + q[0] + '" aria-pressed="' + (R.sCat === q[0]) + '"' + (s ? '' : ' disabled') + '>' + A.svg(q[3]) + '<span>' + esc(q[1]) + '</span></button>').join('') + '</div>'
-      + '<div class="rp-sel"><select id="rp-sq-more" class="select" aria-label="Something else"' + (s ? '' : ' disabled') + '><option value="">Something else…</option>' + A.MORE.map((m) => '<option value="' + m[0] + '"' + (R.sCat === m[0] ? ' selected' : '') + '>' + esc(m[1]) + '</option>').join('') + '</select>' + icon('down') + '</div>'
-      + '<p class="lbl" id="rp-sevl">How severe is it?</p><div class="rp-seg" role="radiogroup" aria-labelledby="rp-sevl">'
-      + A.SEVERITY.map((v) => '<label><input type="radio" name="rp-sev" value="' + v[0] + '"' + (R.sSev === v[0] ? ' checked' : '') + '><span>' + esc(v[1]) + '</span></label>').join('') + '</div>'
-      + '<details class="disc" id="rp-sdet"' + (R.sOpen ? ' open' : '') + '><summary><span><b>Add a note</b></span>' + icon('down') + '</summary><div class="body">'
-      + '<div class="field"><label class="lbl" for="rp-snote">Note <span class="tag">optional</span></label><textarea class="textarea" id="rp-snote" rows="3" maxlength="1000" placeholder="Anything else we should know?">' + esc(R.sNote) + '</textarea></div></div></details>'
-      + '<p class="lbl">Photos <span class="tag">optional, up to 3</span></p>'
-      + (R.sPhotos.length ? '<div class="rp-thumbs">' + R.sPhotos.map((p, i) => '<div class="rp-slot"><img src="' + p.url + '" alt="Photo ' + (i + 1) + '"><button type="button" data-srm="' + i + '" aria-label="Remove photo ' + (i + 1) + '">' + icon('close') + '</button></div>').join('') + '</div>' : '')
-      + (R.sErr ? '<p class="err" role="alert">' + icon('alert') + '<span>' + esc(R.sErr) + '</span></p>' : '')
-      + '<button type="button" class="btn btn-secondary block rp-cam" data-spick' + (R.sPhotos.length >= 3 ? ' disabled' : '') + '>' + icon('camera') + '<span>' + (R.sPhotos.length ? 'Add another photo' : 'Take or add photos') + '</span></button><input type="file" id="rp-sfile" accept="image/*" multiple hidden>'
-      + '<p class="hint" id="rp-spublic">Your report, note and photos show on the map. No names or phone numbers.</p>';
+  // ---- the street form (D-156): three numbered steps. The one to answer next is tinted, a finished one shows its answer
+  // and Change, the ones after it wait (off). Where it is, then what is wrong, then how severe; a photo and a note are extra.
+  const stepState = () => { const a = !!R.spot, b = a && !!R.sCat; return [a ? 'done' : 'cur', !a ? 'wait' : b ? 'done' : 'cur', !b ? 'wait' : R.sTouched ? 'done' : 'cur']; };
+  const stepHtml = (n, st, body) => '<li class="rp-step s-' + st + '"><span class="rp-dot">' + (st === 'done' ? icon('check') + '<span class="vh">Step ' + n + ', done</span>' : '<span class="vh">Step </span>' + n) + '</span><div class="rp-sbody">' + body + '</div></li>';
+  function whereStep() {
+    const s = R.spot, pick = !s || R.wEdit;
+    const b = (w, ic, t) => '<button type="button" class="rp-b" data-w="' + w + '">' + icon(ic) + '<span>' + t + '</span></button>';
+    const ans = !s ? '' : '<div class="rp-ans" id="rp-place"><span class="n">' + esc(s.label || 'Finding the street…') + '</span><small>' + esc(spotSub(s)) + '</small>'
+      + '<button type="button" class="link" data-change aria-expanded="' + !!R.wEdit + '" aria-label="Change where, now ' + esc(s.label || 'a street spot') + '">Change</button></div>'
+      + (s.near ? '<p class="hint rp-near">' + esc(s.near.name) + ' is ' + fmtD(s.near.d) + ' away. <button type="button" class="link" data-pid="' + esc(s.near.id) + '">Rate it instead</button></p>' : '');
+    // the two common ways are buttons; a place and typed coordinates are one line under them
+    const chooser = !pick ? '' : '<div class="rp-pick"' + (s ? '' : ' id="rp-place"') + '><div class="rp-two">' + b('locate', 'near', 'My location') + b('map', 'map', 'On the map') + '</div>'
+      + '<p class="rp-alt">or <button type="button" class="link" data-places aria-expanded="' + !!R.whereOpen + '">pick a place</button> · <button type="button" class="link" data-w="coords">type coordinates</button></p>'
+      + (R.whereOpen ? '<div class="rp-menu rp-plist" id="rp-menu">' + menuHtml(true) + '</div>' : '') + '</div>';
+    const map = (R.coordOpen ? coordHtml() : '') + (R.mapOpen ? '<div id="rp-mapslot"></div><p class="hint">' + (s ? 'Tap the street to move the spot, or zoom in and tap a place to rate it.' : 'Tap the map to place the pin, or zoom in and tap a place to rate it.') + '</p>' + (R.coordOpen && !R.typedOpen ? '' : typedHtml()) : '');
+    return '<p class="lbl" id="rp-wl">Where is it?</p>' + ans + chooser + map;
+  }
+  // what is wrong: one dropdown with the sixteen City 311 types under four headings (D-155), each with a small picture
+  function whatStep(st) {
+    const A = ST(), head = '<p class="lbl" id="rp-swl">What is wrong?</p>';
+    if (R.sCat && !R.whatOpen) return head + '<div class="rp-ans" id="rp-what"><span class="n">' + esc(A.LABEL[R.sCat]) + '</span><button type="button" class="link" data-what aria-expanded="false" aria-label="Change what is wrong, now ' + esc(A.LABEL[R.sCat]) + '">Change</button></div>';
+    return head + '<div class="rp-what" id="rp-what"><button type="button" class="rp-wd' + (R.whatOpen ? ' open' : '') + '" data-what aria-labelledby="rp-swl rp-wdn" aria-expanded="' + !!R.whatOpen + '"' + (st === 'wait' ? ' disabled' : '') + '>' + icon('alert') + '<span class="n' + (R.sCat ? '' : ' ph') + '" id="rp-wdn">' + esc(R.sCat ? A.LABEL[R.sCat] : 'Choose a problem') + '</span>' + icon('down') + '</button>'
+      + (R.whatOpen ? '<div class="rp-menu rp-types" id="rp-wmenu">' + A.GROUPS.map((g, i) => '<div class="rp-sep" id="rp-gh' + i + '">' + esc(g[0]) + '</div><div role="group" aria-labelledby="rp-gh' + i + '">'
+        + g[1].map((c) => '<button type="button" class="rp-opt" data-sq="' + c + '" aria-pressed="' + (R.sCat === c) + '">' + A.typeIcon(c) + '<span class="nm">' + esc(A.LABEL[c]) + '</span>' + (R.sCat === c ? icon('check', 'tick') : '') + '</button>').join('') + '</div>').join('') + '</div>' : '') + '</div>';
+  }
+  function toggleWhat() {
+    R.whatOpen = !R.whatOpen; if (R.whatOpen) { R.whereOpen = false; R.wEdit = false; }
+    render(R.whatOpen ? null : '[data-what]');
+    const m = $('#rp-wmenu', root); if (!m) return;
+    (m.querySelector('[aria-pressed="true"]') || m.querySelector('.rp-opt')).focus();   // the chosen type, or the first one
+    m.scrollIntoView({ block: 'nearest' });
+  }
+  const sevStep = (st) => '<p class="lbl" id="rp-sevl">How severe is it?</p><div class="rp-seg" role="radiogroup" aria-labelledby="rp-sevl">'
+    + ST().SEVERITY.map((v) => '<label><input type="radio" name="rp-sev" value="' + v[0] + '"' + (R.sSev === v[0] ? ' checked' : '') + (st === 'wait' ? ' disabled' : '') + '><span>' + esc(v[1]) + '</span></label>').join('') + '</div>';
+  // a photo and a note are extra: one line, open from the start, never needed for Submit
+  function extrasHtml() {
+    return '<div class="rp-extra"><p class="lbl" id="rp-xl">Photo or note <span class="tag">optional</span></p><div class="rp-xrow">'
+      + R.sPhotos.map((p, i) => '<div class="rp-slot"><img src="' + p.url + '" alt="Photo ' + (i + 1) + '"><button type="button" data-srm="' + i + '" aria-label="Remove photo ' + (i + 1) + '">' + icon('close') + '</button></div>').join('')
+      + (R.sPhotos.length >= 3 ? '' : '<button type="button" class="rp-ph" data-spick>' + icon('camera') + '<span>' + (R.sPhotos.length ? 'Add another' : 'Add photo') + '</span></button>') + '<input type="file" id="rp-sfile" accept="image/*" multiple hidden>'
+      + '<textarea class="textarea rp-note" id="rp-snote" rows="2" maxlength="1000" aria-label="Note, optional" placeholder="Anything else we should know?">' + esc(R.sNote) + '</textarea></div>'
+      + (R.sErr ? '<p class="err" role="alert">' + icon('alert') + '<span>' + esc(R.sErr) + '</span></p>' : '') + '</div>';
+  }
+  function spotForm() {
+    const st = stepState();
+    return bannerHtml() + '<ol class="rp-steps">' + stepHtml(1, st[0], whereStep()) + stepHtml(2, st[1], whatStep(st[1])) + stepHtml(3, st[2], sevStep(st[2])) + '</ol>' + extrasHtml()
+      + (R.spot ? '' : '<p><button type="button" class="btn btn-ghost rp-mine" data-act="mine">' + icon('list') + '<span>My ratings and reports on this device</span></button></p>');   // Report opens here: the list stays one tap away
   }
   async function addSpotFiles(files) {
     R.sErr = '';
     for (const f of Array.from(files).slice(0, 3 - R.sPhotos.length)) {
       try { const blob = await ST().shrinkPhoto(f); R.sPhotos.push({ blob, url: URL.createObjectURL(blob) }); } catch (e) { R.sErr = e.message || 'The photo could not be used.'; }
     }
-    if (R) render('[data-spick]');
+    if (R) render(R.sPhotos.length >= 3 ? '#rp-snote' : '[data-spick]');
   }
   async function sendSpot() {
     if (R.sBusy || !R.spot || !R.sCat) return;
@@ -7051,7 +7131,7 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
     } catch (e) { R.sBusy = false; R.banner = { kind: 'error', icon: 'alert', text: ST().friendly(String(e.message || e), false) }; render('#rp-send'); }
   }
   const popHtml = () => !R.pop ? '' : '<div class="rp-scrim"><div class="rp-pop" role="alertdialog" aria-modal="true" aria-labelledby="rp-pop-h"><span class="bigcheck sm">' + icon('check') + '</span><h2 id="rp-pop-h" tabindex="-1">Report sent</h2><p class="muted">Thank you. Your code is <b>' + esc(R.pop.ref) + '</b>.' + (ST().DEMO ? ' (Demo: kept on this device only.)' : '') + '</p><button type="button" class="btn btn-primary block" data-act="done">Done</button></div></div>';
-  const spotSend = () => { const ok = !!(R.spot && R.sCat); return '<button type="submit" class="btn btn-primary block" id="rp-send"' + (R.sBusy ? ' aria-busy="true"' : '') + (R.sBusy || !ok ? ' disabled' : '') + '>' + icon(R.sBusy ? 'spinner' : 'send', R.sBusy ? 'spin' : '') + '<span>' + (R.sBusy ? 'Sending' : 'Submit') + '</span></button>' + (!ok && !R.sBusy ? '<p class="small muted rp-need" id="rp-need">Choose where and what is wrong to submit</p>' : ''); };
+  const spotSend = () => { const ok = !!(R.spot && R.sCat); return '<button type="submit" class="btn btn-primary block" id="rp-send"' + (R.sBusy ? ' aria-busy="true"' : '') + (R.sBusy || !ok ? ' disabled' : '') + '>' + icon(R.sBusy ? 'spinner' : 'send', R.sBusy ? 'spin' : '') + '<span>' + (R.sBusy ? 'Sending' : 'Submit') + '</span></button>' + (!ok && !R.sBusy ? '<p class="small muted rp-need" id="rp-need">' + (R.spot ? 'Now choose what is wrong' : 'Start with where it is') + '</p>' : ''); };
   function bannerHtml() {
     const parts = [];
     if (R.errors.length) {
@@ -7069,12 +7149,12 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
   }
   function formHtml() {
     const rateOk = rateable();
-    if (spotMode()) return whereHtml() + bannerHtml() + (R.coordOpen ? coordHtml() : '') + (R.mapOpen ? '<div id="rp-mapslot"></div>' + (R.spot ? '<p class="hint">Tap the street to move the spot, or zoom in and tap a place to rate it.</p>' : '') + (R.coordOpen && !R.typedOpen ? '' : typedHtml()) : '') + spotFields();
+    if (spotMode()) return spotForm();
     return whereHtml() + bannerHtml()
       + (R.noPlace ? '' : rateOk ? starsHtml() + moreHtml() : (R.place ? '<div class="banner info" role="note">' + icon('info') + '<span>Ratings are not open for ' + esc(CITY[R.place.region] || R.place.region) + ' yet. You can still report a problem.</span></div>' : starsHtml() + moreHtml()))
       + '<fieldset class="group" id="rp-problem"' + (R.limit.problem ? ' disabled' : '') + ' aria-describedby="rp-problem-err"><legend class="h2s">Something is wrong? <span class="tag">Optional</span></legend><div class="chip-grid">'
       + PROBLEMS.map(([k, l, c, ic]) => chip('data-problem="' + k + '"', ic, l, R.problem === k)).join('') + '</div>' + errFor('problem')
-      + (R.problem ? '<p class="lbl" id="rp-psevl">How severe is it? <span class="tag">Optional</span></p><div class="rp-seg" role="radiogroup" aria-labelledby="rp-psevl">' + LEVELS.map(([k, l]) => '<label><input type="radio" name="rp-psev" value="' + k + '"' + (R.sev === k ? ' checked' : '') + '><span>' + l + '</span></label>').join('') + '</div>' : '') + '</fieldset>'
+      + (R.problem ? '<div class="rp-sevrow"><p class="lbl" id="rp-psevl">How severe is it? <span class="tag">Optional</span></p><div class="rp-seg" role="radiogroup" aria-labelledby="rp-psevl">' + LEVELS.map(([k, l]) => '<label><input type="radio" name="rp-psev" value="' + k + '"' + (R.sev === k ? ' checked' : '') + '><span>' + l + '</span></label>').join('') + '</div></div>' : '') + '</fieldset>'
       + extraHtml()
       + '<p><button type="button" class="btn btn-ghost" data-act="mine">' + icon('list') + '<span>My ratings and reports on this device</span></button></p>';
   }
@@ -7105,14 +7185,14 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
   function render(focus, first) {
     if (!root) return;
     const scrollTop = (root.querySelector('.rp-scroll') || {}).scrollTop || 0;
-    const titles = { form: 'Rate or report', done: 'Sent', mine: 'My ratings and reports', deleted: 'Report deleted' };
+    const titles = { form: spotMode() ? 'Report a problem' : 'Rate or report', done: 'Sent', mine: 'My ratings and reports', deleted: 'Report deleted' };
     const view = R.view;
     const send = spotMode() ? spotSend() : '<button type="submit" class="btn btn-primary block" id="rp-send"' + (R.busy ? ' aria-busy="true" disabled' : '') + '>' + icon(R.busy ? 'spinner' : 'send', R.busy ? 'spin' : '') + '<span>' + sendLabel() + '</span></button>';
     root.innerHTML = '<header class="appbar"><button type="button" class="btn btn-icon btn-ghost" data-act="back" aria-label="' + (view === 'form' ? 'Back' : 'Back to the form') + '">' + icon('back') + '</button><h1 class="title" id="rp-title" tabindex="-1">' + titles[view] + '</h1><button type="button" class="btn btn-icon btn-ghost" data-act="close" aria-label="Close">' + icon('close') + '</button></header>'
       + '<form class="rp-form" novalidate><div class="rp-scroll">'
       + (view === 'form' ? formHtml() : view === 'mine' ? minesHtml() : view === 'done' ? doneHtml() : '<div class="done"><span class="bigcheck off">' + icon('trash') + '</span><h2 id="rp-done-h" tabindex="-1" class="h1">Report deleted</h2><p class="muted">The text and photo are gone.</p><button type="button" class="btn btn-primary block" data-act="again">' + icon('plus') + '<span>Report another</span></button><button type="button" class="btn btn-secondary block" data-act="done">Done</button></div>')
       + '</div>'
-      + (view === 'form' ? '<div class="rp-foot">' + (R.busy ? '<p class="small muted" role="status" aria-live="polite">' + icon('spinner', 'spin') + ' Sending your ' + (wantRating() && wantProblem() ? 'rating and report' : wantRating() ? 'rating' : 'report') + '</p>' : '') + '<p class="rp-priv">' + icon('yes') + '<span>No name needed. We keep your report, device type and page address. <button type="button" class="link" data-act="keep">What we keep</button></span></p>' + send + '</div>' : view === 'mine' ? '<div class="rp-foot"><button type="button" class="btn btn-primary block" data-act="form">' + icon('report') + '<span>Rate or report</span></button></div>' : '')
+      + (view === 'form' ? '<div class="rp-foot">' + (R.busy ? '<p class="small muted" role="status" aria-live="polite">' + icon('spinner', 'spin') + ' Sending your ' + (wantRating() && wantProblem() ? 'rating and report' : wantRating() ? 'rating' : 'report') + '</p>' : '') + (spotMode() ? send + '<p class="rp-priv short">' + icon('yes') + '<span>No name needed. <button type="button" class="link" data-act="keep">What we keep</button></span></p>' : '<p class="rp-priv">' + icon('yes') + '<span>No name needed. We keep your report, device type and page address. <button type="button" class="link" data-act="keep">What we keep</button></span></p>' + send) + '</div>' : view === 'mine' ? '<div class="rp-foot"><button type="button" class="btn btn-primary block" data-act="form">' + icon('report') + '<span>Rate or report</span></button></div>' : '')
       + '</form>' + popHtml();
     mountMap();
     const sc = root.querySelector('.rp-scroll'); sc.scrollTop = first ? 0 : scrollTop;
@@ -7245,7 +7325,9 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
   // ---- events
   document.addEventListener('click', (e) => {
     if (!root || !root.contains(e.target)) return;
-    const t = e.target.closest('[data-act],[data-w],[data-pid],[data-sq],[data-spick],[data-srm],[data-typed],[data-tfind],[data-tres],[data-cfind],[data-change],[data-part],[data-who],[data-problem],[data-cam],[data-pick],[data-rm],[data-fix],[data-del],[data-change-rating]');
+    // a tap on a severity, also on the one already chosen, answers the third step
+    if (e.target.name === 'rp-sev' && !R.sTouched) { R.sTouched = true; R.sSev = e.target.value; render('input[name=rp-sev]:checked'); return; }
+    const t = e.target.closest('[data-act],[data-w],[data-pid],[data-places],[data-what],[data-sq],[data-spick],[data-srm],[data-typed],[data-tfind],[data-tres],[data-cfind],[data-change],[data-part],[data-who],[data-problem],[data-cam],[data-pick],[data-rm],[data-fix],[data-del],[data-change-rating]');
     if (!t) return;
     const d = t.dataset;
     if (d.act === 'close' || d.act === 'done') { close(); return; }
@@ -7256,10 +7338,13 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
     if (d.act === 'again') { const keep = opener; close({ noFocus: true }); open(null, keep); return; }
     if (d.act === 'again-place') { const p = R.place, keep = opener; close({ noFocus: true }); open(p ? { placeId: p.id, name: p.name, region: p.region } : null, keep); const pr = $('[data-problem="blocked"]', root); if (pr) pr.focus(); return; }
     if (d.act === 'change') { const p = R.place, keep = opener; close({ noFocus: true }); open(p ? { placeId: p.id, name: p.name, region: p.region } : null, keep); return; }
-    if ('change' in d) { R.whereOpen = !R.whereOpen; render(R.whereOpen ? '#rp-pq' : '#rp-place [data-change]'); return; }
-    if ('w' in d) { if (d.w === 'locate') locate(); else if (d.w === 'coords') openCoords(); else { R.whereOpen = false; R.mapOpen = true; R.coordOpen = false; render(); } return; }
+    if ('what' in d) { toggleWhat(); return; }
+    if ('places' in d) { R.whereOpen = !R.whereOpen; R.whatOpen = false; render(R.whereOpen ? '#rp-pq' : '[data-places]'); return; }
+    if ('change' in d && R.spot) { R.wEdit = !R.wEdit; R.whereOpen = false; R.whatOpen = false; render(R.wEdit ? '[data-w="locate"]' : '#rp-place [data-change]'); return; }   // the street form: the ways to choose show again
+    if ('change' in d) { R.whereOpen = !R.whereOpen; R.whatOpen = false; render(R.whereOpen ? '#rp-pq' : '#rp-place [data-change]'); return; }
+    if ('w' in d) { if (d.w === 'locate') locate(); else if (d.w === 'coords') openCoords(); else { R.whereOpen = false; R.wEdit = false; R.mapOpen = true; R.coordOpen = false; render(); } return; }
     if ('pid' in d) { usePick(d.pid); return; }
-    if ('sq' in d) { R.sCat = R.sCat === d.sq ? '' : d.sq; render('[data-sq="' + d.sq + '"]'); return; }
+    if ('sq' in d) { R.sCat = d.sq; R.whatOpen = false; render('#rp-what [data-what]'); return; }
     if ('spick' in d) { $('#rp-sfile', root).click(); return; }
     if ('srm' in d) { const [x] = R.sPhotos.splice(+d.srm, 1); if (x) URL.revokeObjectURL(x.url); render('[data-spick]'); return; }
     if ('typed' in d) { R.typedOpen = true; render('#rp-tq'); return; }
@@ -7289,8 +7374,7 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
     const t = e.target;
     if (t.name === 'rp-star') { R.stars = +t.value; R.errors = R.errors.filter((x) => x[0] !== 'stars'); saveDraft(); render('input[name=rp-star]:checked'); }
     else if (t.id === 'rp-visit') { R.visit = t.value; saveDraft(); }
-    else if (t.id === 'rp-sq-more') { R.sCat = t.value || ''; render('#rp-sq-more'); }
-    else if (t.name === 'rp-sev') { R.sSev = t.value; }
+    else if (t.name === 'rp-sev') { R.sSev = t.value; if (!R.sTouched) { R.sTouched = true; render('input[name=rp-sev]:checked'); } }
     else if (t.name === 'rp-psev') { R.sev = t.value; saveDraft(); }
     else if (t.id === 'rp-sfile') { addSpotFiles(t.files); t.value = ''; }
     else if (t.id === 'rp-cam' || t.id === 'rp-file') { takePhoto(t.files[0]); t.value = ''; }
@@ -7307,7 +7391,7 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
   document.addEventListener('keydown', (e) => { if (!root || !R || e.key !== 'Enter') return; if (e.target.id === 'rp-tq') { e.preventDefault(); runTyped(); } else if (e.target.id === 'rp-cq') { e.preventDefault(); runCoords(); } else if (e.target.id === 'rp-pq') e.preventDefault(); });
   // a pasted pair needs no second tap: the pin goes there at once
   document.addEventListener('paste', (e) => { if (!root || !R || e.target.id !== 'rp-cq') return; setTimeout(() => { if (!R || !R.coordOpen) return; const q = $('#rp-cq', root); if (!q) return; R.cq = q.value; if (ST().parseCoords(R.cq)) runCoords(); }, 0); });
-  document.addEventListener('toggle', (e) => { if (!root || !R) return; if (e.target.id === 'rp-sdet') R.sOpen = e.target.open; if (e.target.id === 'rp-more') R.openMore = e.target.open; if (e.target.id === 'rp-extra') R.openExtra = e.target.open; }, true);
+  document.addEventListener('toggle', (e) => { if (!root || !R) return; if (e.target.id === 'rp-more') R.openMore = e.target.open; if (e.target.id === 'rp-extra') R.openExtra = e.target.open; }, true);
   ['atlas:open-saved', 'atlas:open-ask'].forEach((n) => document.addEventListener(n, () => { if (root) close({ noFocus: true }); }));
   if (CFG) atlas.on('atlas:open-report', (d) => open(d || {}));
   window.AtlasReport = { open, close, setPlaces, state: () => R, PLACES, validate: () => R && validate() };
@@ -7324,31 +7408,52 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
   const DEMO = /[?&]streetdemo=1/.test(location.search);
   const STREET_REGIONS = ['cincinnati', 'oxford'];   // supabase/street_reports.sql allows only these
 
-  // the four quick buttons, then the dropdown: the City of Cincinnati 311 categories (the code is what the database stores)
+  // the City of Cincinnati 311 categories (the code is what the database stores). QUICK are the four most reported ones:
+  // code, a short word, the words in the list. MORE: code, the City's name for it (kept for the team's lists), the words in the list.
   const QUICK = [
-    ['curb_ramps', 'Curb ramp', 'Curb ramp broken or missing', 'ramp'],
-    ['sidewalk_repair', 'Sidewalk', 'Sidewalk cracked or uneven', 'walk'],
-    ['sidewalk_obstructions', 'Blocked', 'Sidewalk blocked', 'block'],
-    ['audible_signal', 'Crossing', 'Crossing signal broken', 'sound'],
+    ['curb_ramps', 'Curb ramp', 'Curb ramp broken or missing'],
+    ['sidewalk_repair', 'Sidewalk', 'Sidewalk cracked or uneven'],
+    ['sidewalk_obstructions', 'Blocked', 'Sidewalk blocked'],
+    ['audible_signal', 'Crossing', 'Crossing signal broken'],
   ];
   const MORE = [
-    ['accessibility_complaint', 'Accessibility Complaint'], ['handrails', 'Handrails, repair'], ['public_wall', 'Wall, Public'],
-    ['water_ponding', 'Water ponding'], ['accessible_parking_sign', 'Sign, accessible parking'], ['street_sign', 'Street sign, New/Change'],
-    ['traffic_signal', 'Traffic Signal, New or Change'], ['signal_timing', 'Signal Timing Request'], ['streetcar', 'Streetcar, accessibility issue'],
-    ['reasonable_accommodation', 'Reasonable Accommodation Request'], ['trash_cart_exemption', 'Trash cart - Exemption'], ['trash_cart_pickup', 'Trash cart - Pickup Service'],
+    ['handrails', 'Handrails, repair', 'Handrail'], ['public_wall', 'Wall, Public', 'Public wall'], ['water_ponding', 'Water ponding', 'Water ponding'],
+    ['signal_timing', 'Signal Timing Request', 'Signal timing'], ['traffic_signal', 'Traffic Signal, New or Change', 'Traffic signal'],
+    ['accessible_parking_sign', 'Sign, accessible parking', 'Accessible parking sign'], ['street_sign', 'Street sign, New/Change', 'Street sign'], ['streetcar', 'Streetcar, accessibility issue', 'Streetcar'],
+    ['accessibility_complaint', 'Accessibility Complaint', 'Accessibility complaint'], ['reasonable_accommodation', 'Reasonable Accommodation Request', 'Accommodation request'],
+    ['trash_cart_exemption', 'Trash cart - Exemption', 'Trash cart exemption'], ['trash_cart_pickup', 'Trash cart - Pickup Service', 'Trash cart pickup'],
   ];
+  // the "What is wrong?" dropdown lists all sixteen under these headings (the City app's own groups; signs, parking and the streetcar share one)
+  const GROUPS = [
+    ['Ramps and sidewalks', ['curb_ramps', 'sidewalk_repair', 'sidewalk_obstructions', 'handrails', 'public_wall', 'water_ponding']],
+    ['Crossings and signals', ['audible_signal', 'signal_timing', 'traffic_signal']],
+    ['Signs, parking and transit', ['accessible_parking_sign', 'street_sign', 'streetcar']],
+    ['People and services', ['accessibility_complaint', 'reasonable_accommodation', 'trash_cart_exemption', 'trash_cart_pickup']],
+  ];
+  // a small line picture for each type, in the foundation's style; "@name" is one the foundation sprite already has
+  const ICON = {
+    curb_ramps: '<path d="M3 19h18M3 19l11-9h7"/><path d="M14 10V5"/>',
+    sidewalk_repair: '<circle cx="13" cy="4.5" r="1.8"/><path d="M12 8l-3 5 3 2v5M12 8l3 3 3 1M9 13l-2 4"/>',
+    sidewalk_obstructions: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+    handrails: '<path d="M4 19V9a3 3 0 013-3h2M4 13l13-6M17 19V7M10.5 19v-9"/>',
+    public_wall: '<rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 12h18M9 6v6M15 12v6"/>',
+    water_ponding: '<path d="M12 3s6 6.2 6 10.5a6 6 0 01-12 0C6 9.2 12 3 12 3z"/>',
+    audible_signal: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 010 6"/>',
+    signal_timing: '@clock',
+    traffic_signal: '<rect x="8" y="2.5" width="8" height="19" rx="3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="16.5" r="1.3"/>',
+    accessible_parking_sign: '@parking',
+    street_sign: '<path d="M12 3v18M5 6h11l3 2.5-3 2.5H5z"/>',
+    streetcar: '<rect x="5" y="5" width="14" height="12" rx="3"/><path d="M5 11h14M9 20l1.5-3M15 20l-1.5-3M10 2.5l2 2.5 2-2.5"/>',
+    accessibility_complaint: '<circle cx="15" cy="4.5" r="1.4"/><path d="M17.5 19l1-6.5-5.5.8M6 8.5l3-3 5 3-2.3 3.7M4.4 14.6a5 5 0 006.8 5.9M13.6 17.4a5 5 0 00-6.8-5.9"/>',
+    reasonable_accommodation: '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    trash_cart_exemption: '@trash', trash_cart_pickup: '@trash',
+  };
+  const typeIcon = (c) => { const d = ICON[c] || ''; return d[0] === '@' ? atlas.ui.icon(d.slice(1)) : '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg>'; };
   // how severe: the code the database and the routes keep, and the word the form shows (D-139). High is "can't get past".
   const SEVERITY = [['annoying', 'Low'], ['hard', 'Moderate'], ['blocked', 'High']];
-  const NAMEOF = {};
-  QUICK.forEach((q) => { NAMEOF[q[0]] = q[2]; });
-  MORE.forEach((q) => { NAMEOF[q[0]] = q[1]; });
-  const SVG = {   // small icons the foundation sprite does not have (same stroke style)
-    ramp: '<path d="M3 19h18M3 19l11-9h7"/><path d="M14 10V5"/>',
-    walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M12 8l-3 5 3 2v5M12 8l3 3 3 1M9 13l-2 4"/>',
-    block: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
-    sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 010 6"/>',
-  };
-  const svg = (n) => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + SVG[n] + '</svg>';
+  const NAMEOF = {}, LABEL = {};   // the name kept with a sent report, and the words in the dropdown
+  QUICK.forEach((q) => { NAMEOF[q[0]] = q[2]; LABEL[q[0]] = q[2]; });
+  MORE.forEach((q) => { NAMEOF[q[0]] = q[1]; LABEL[q[0]] = q[2]; });
   const ok = (region) => STREET_REGIONS.includes(region);
   const viewOf = (region) => { const v = ((window.__MAPCFG || {}).view || {})[region]; return v ? { c: v[0], z: v[1] } : { c: [39.103, -84.512], z: 14 }; };
 
@@ -7508,7 +7613,7 @@ window.atlasRegion=function(){var A=window.AtlasMap,c=window.__MAPCFG;if(!A)retu
     : /not open for this city/i.test(msg) ? 'Street reports are not open for this city yet.'
     : /photo/i.test(msg) ? msg : 'The report was not sent (' + msg + '). Your answers are still here: try again.';
 
-  window.AtlasStreet = { QUICK, MORE, SEVERITY, NAMEOF, STREET_REGIONS, DEMO, ok, svg, viewOf, spotAt, labelFor, findSpots, findSpotsIn, parseCoords, inArea, cleanName, shrinkPhoto, b64, submit, friendly };
+  window.AtlasStreet = { QUICK, MORE, GROUPS, LABEL, typeIcon, SEVERITY, NAMEOF, STREET_REGIONS, DEMO, ok, viewOf, spotAt, labelFor, findSpots, findSpotsIn, parseCoords, inArea, cleanName, shrinkPhoto, b64, submit, friendly };
 })();
 
 /* App feedback: a Feedback button on the map for partner testers, and a one-screen form about the app itself (what is not
