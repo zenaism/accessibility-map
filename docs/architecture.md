@@ -878,7 +878,7 @@ flowchart TD
 Green is built (locally), blue is not built, grey is stored data. Files: `boardable_stops` in `src/atlas/export_map.py`,
 the "Start from" choice in `src/atlas/web/map/nav.js`. Tests: `tests/test_bus_stop_start.py`.
 
-## 28. "Is this still a problem?" on street reports (D-144, 2026-12-08, published 2026-12-08, database script not yet run)
+## 28. "Is this still a problem?" on street reports (D-144, 2026-12-08, published 2026-12-08, database script run)
 
 Any visitor can say whether a reported street problem is still there. The question is on the problem card and, when the
 device is within 30 m of a report, on a small card over the map. Yes keeps the report; No takes it off the map and out of

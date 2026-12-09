@@ -3,7 +3,7 @@
 Status: **phase 1 built 2026-12-01, database script run the same day; published 2026-12-07.** Decision: D-134 in `docs/decisions.md`.
 **Phase 2 built and published 2026-12-07 (D-137, D-138): reports show on the map as signs and routes use them.** The database script with the new functions was run on the live project the same day (20 open Cincinnati reports answered from outside).
 
-**Phase 3 built and published 2026-12-08 (D-144): the map asks "Is this still a problem?". It shows on the live map once the database script is run again.**
+**Phase 3 built and published 2026-12-08 (D-144): the map asks "Is this still a problem?". The database script was run on the live project the same day; the question shows on the live map (checked on the Cincinnati page: 20 open reports, all still listed, the card asks).**
 
 ## What is built (phase 3: "Is this still a problem?")
 - **On the problem card:** the question with two buttons, Yes and No, under the note.
@@ -23,8 +23,7 @@ Status: **phase 1 built 2026-12-01, database script run the same day; published 
 - Files: `src/atlas/web/map/streets.js`, `src/atlas/web/map/nav.js`, `supabase/street_reports.sql`; tests in
   `tests/test_street_still_there.py`. Diagram: `docs/architecture.md` section 28.
 - Try it with sample reports and no database: add `?reportsdemo=1` to the map address and open a street problem.
-- **To turn it on:** run `supabase/street_reports.sql` again in the Supabase SQL editor (safe to re-run). The pages are
-  already published.
+- **Turned on 2026-12-08:** the owner ran `supabase/street_reports.sql` in the Supabase SQL editor (safe to re-run).
 - Checked before publishing: the script was run in a local Postgres (PGlite), also on top of the version that was live,
   and the whole flow was walked through against it in a browser (card, pop-up, Undo, route before and after Start).
 
