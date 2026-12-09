@@ -63,13 +63,20 @@ Status: **phase 1 built 2026-12-01, database script run the same day; published 
 
 ## What is built (phase 1)
 One form, one window (revised 2026-12-01, `docs/design/where_picker_mockup.html`):
-- The **Rate or report** form's place field is one dropdown, "Choose where" (required). Its first two entries are **Use my
-  location** and **Choose on map**, then a search and the places (nearest first once the location is known). Picking a place
-  is one tap; there is no sheet, no second page and no switch.
+- The **Rate or report** form's place field is one dropdown, "Choose where" (required). Its first three entries are **Use my
+  location**, **Choose on map** and **Enter coordinates** (D-147), then a search and the places (nearest first once the
+  location is known). Picking a place is one tap; there is no sheet, no second page and no switch.
 - **Use my location** fills the field with the street name ("6th St at Vine St · Street spot"). If a known place is within 30 m
   one line offers it ("Cafe Barista is 20 ft away. Rate it instead").
 - **Choose on map** opens a small map inside the form: tap the street for a street spot (a draggable pin), or zoom in and tap
   a place to rate it. "Type a street or corner instead" matches the street names of the walking network.
+- **Enter coordinates** (D-147) opens one short box above the same map: "Coordinates · latitude, longitude", with this
+  city's own centre as the example. Type or paste a pair and tap **Find** (or press Enter; a pasted pair needs no tap): the
+  pin goes there, the field shows the street name with "Street spot · from coordinates", and the pin can still be dragged.
+  The box always shows where the pin is. It reads `39.5070, -84.7452`, a pair without the comma, `39.5070 N, 84.7452 W`,
+  degrees with minutes and seconds, and a map link that holds a pair. A missing minus or longitude written first is put
+  right when only that reading lies in the city. Coordinates outside the city's walking network (plus about 500 m) get
+  "These coordinates are outside Oxford. Check the numbers." and no pin. The database keeps these spots as `typed`.
 - A street spot shows the four street buttons (Curb ramp, Sidewalk, Blocked, Crossing), a "Something else" list of the other
   12 City 311 types, **How severe is it?** (Low, Moderate or High, the words alone; Moderate until the
   visitor changes it; D-139), an optional note behind "Add a note" and up to 3 photos. **Submit** is always shown and stays off until
@@ -79,7 +86,7 @@ One form, one window (revised 2026-12-01, `docs/design/where_picker_mockup.html`
   away. Removed 2026-12-08 at the owner's request (D-145): **Report** opens the same form, and "Use my location" is the
   first choice in its dropdown.
 - A place keeps today's form (stars and place problems, its own Send button and rules).
-- Files: `src/atlas/web/report/report.js` (the form), `street.js` (helpers: street name, typed corner, photos, sending),
+- Files: `src/atlas/web/report/report.js` (the form), `street.js` (helpers: street name, typed corner, typed coordinates, photos, sending),
   `street.css`; `supabase/street_reports.sql` (**run on the live project 2026-12-01**); tests in `tests/test_street_report.py`.
 - Try it without sending anything: add `?streetdemo=1` to the map address.
 - **Database:** a separate table `street_reports` (not columns on `problem_reports`), the pin snapped to a walking-network
@@ -126,6 +133,8 @@ street names on its edges:
 3. **Nothing within 30 m (park path, parking lot):** the nearest named street or place, or "Unnamed path near ...".
 4. **Typed intersection:** matched against the same street names; if it matches, the pin is placed there (location
    source `typed`, flagged approximate).
+5. **Typed coordinates (D-147):** the pin is placed at the pair and the label is built as for a tapped pin (location
+   source `typed`).
 The person sees the label and can correct it by moving the pin; the label is then rebuilt. It is a label for people.
 Only the coordinates and `edge_id` are used by routing.
 

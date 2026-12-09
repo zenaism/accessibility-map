@@ -682,7 +682,7 @@ def test_the_where_dropdown_search_my_location_map_and_not_about_one_place(brows
     pg = open_form(open_map(browser, cdn, site))
     pg.get_by_role("button", name="Change place").click()
     pg.wait_for_selector("#rp-menu #rp-pq")
-    assert pg.locator("#rp-menu .rp-opt.top").all_inner_texts() == ["Use my location", "Choose on map"]  # the two quick ways come first
+    assert pg.locator("#rp-menu .rp-opt.top").all_inner_texts() == ["Use my location", "Choose on map", "Enter coordinates"]  # the three quick ways come first
     pg.fill("#rp-pq", "library")
     names = pg.locator("#rp-menu [data-pid]:not([data-pid=__none]) .nm").all_inner_texts()
     assert names and all("library" in n.lower() or True for n in names)

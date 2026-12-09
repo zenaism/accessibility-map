@@ -46,7 +46,7 @@
 
   // ---- state
   let R = null, root = null, opener = null, lastTab = null, held = [];
-  const fresh = () => ({ view: 'form', place: null, noPlace: false, stars: 0, parts: {}, visit: '', who: '', problem: '', sev: '', comment: '', contact: '', photo: null, photoUrl: null, photoMsg: '', photoErr: '', openMore: false, openExtra: false, spot: null, whereOpen: false, mapOpen: false, wq: '', here: null, sCat: '', sSev: 'hard', sNote: '', sPhotos: [], sOpen: false, sId: newId(), sBusy: false, typedOpen: false, tq: '', tres: null, pop: null, sErr: '', errors: [], banner: null, busy: false, sent: { rating: false, problem: false }, ids: { problem: newId() }, ref: null, limit: { rating: false, problem: false }, existing: null, outcome: null, prev: 'form', deleted: false });
+  const fresh = () => ({ view: 'form', place: null, noPlace: false, stars: 0, parts: {}, visit: '', who: '', problem: '', sev: '', comment: '', contact: '', photo: null, photoUrl: null, photoMsg: '', photoErr: '', openMore: false, openExtra: false, spot: null, whereOpen: false, mapOpen: false, wq: '', here: null, sCat: '', sSev: 'hard', sNote: '', sPhotos: [], sOpen: false, sId: newId(), sBusy: false, typedOpen: false, tq: '', tres: null, coordOpen: false, cq: '', cErr: '', cBusy: false, cNew: false, pop: null, sErr: '', errors: [], banner: null, busy: false, sent: { rating: false, problem: false }, ids: { problem: newId() }, ref: null, limit: { rating: false, problem: false }, existing: null, outcome: null, prev: 'form', deleted: false });
   const draftKey = () => 'atlas-report-draft-v2-' + (R.noPlace ? 'map' : R.place ? R.place.id : 'none');
   const saveDraft = () => store.set(draftKey(), JSON.stringify({ stars: R.stars, parts: R.parts, visit: R.visit, who: R.who, problem: R.problem, sev: R.sev, comment: R.comment, contact: R.contact, pid: R.ids.problem }));
   const rated = (id) => json('atlas-rated-' + id, null);
@@ -172,7 +172,7 @@
     PLACES.forEach((p) => { if (!p.pt) return; const d = distM([lat, lon], p.pt); if (d <= 30 && (!best || d < best.d)) best = { id: p.id, name: p.name, d }; });
     return best;
   }
-  function spotSub(sp) { return 'Street spot' + (sp.source === 'gps' ? ' · from your location' : sp.source === 'typed' ? ' · typed' : ' · from the map'); }
+  function spotSub(sp) { return 'Street spot' + (sp.source === 'gps' ? ' · from your location' : sp.via === 'coords' ? ' · from coordinates' : sp.source === 'typed' ? ' · typed' : ' · from the map'); }
   function whereHtml() {
     const sp = R.spot;
     const main = sp ? (sp.label || 'Finding the street…') : R.noPlace ? 'The map, not one place' : R.place ? R.place.name : R.mapOpen ? 'Tap the map' : 'Choose where';
@@ -184,7 +184,7 @@
   }
   function menuHtml() {
     const t = (n) => '<span class="rp-tile">' + icon(n) + '</span>';
-    const top = spotOk() ? '<button type="button" class="rp-opt top" data-w="locate">' + t('near') + '<span class="nm">Use my location</span></button><button type="button" class="rp-opt top" data-w="map">' + t('map') + '<span class="nm">Choose on map</span></button><div class="rp-sep">Or pick a place</div>' : '';
+    const top = spotOk() ? '<button type="button" class="rp-opt top" data-w="locate">' + t('near') + '<span class="nm">Use my location</span></button><button type="button" class="rp-opt top" data-w="map">' + t('map') + '<span class="nm">Choose on map</span></button><button type="button" class="rp-opt top" data-w="coords">' + t('pin') + '<span class="nm">Enter coordinates</span></button><div class="rp-sep">Or pick a place</div>' : '';
     return top + '<div class="search" role="search" aria-label="Search a place">' + icon('search') + '<input type="search" id="rp-pq" value="' + esc(R.wq) + '" placeholder="Search a place" aria-label="Search a place" autocomplete="off"></div><div class="pl-list" role="group" aria-label="Places">' + placeRows() + '</div>';
   }
   function placeRows() {
@@ -195,17 +195,20 @@
       + l.slice(0, 80).map((p) => '<button type="button" class="rp-opt" data-pid="' + esc(p.id) + '"><span class="nm">' + esc(p.name) + '</span><small>' + esc(here && p.d < 1e9 ? fmtD(p.d) : p.layer) + '</small></button>').join('');
   }
   function usePick(pick) {
-    R.spot = null; R.mapOpen = false; R.whereOpen = false; R.wq = ''; R.sCat = '';
+    R.spot = null; R.mapOpen = false; R.coordOpen = false; R.whereOpen = false; R.wq = ''; R.sCat = '';
     if (pick === '__none') { R.noPlace = true; R.place = null; R.stars = 0; R.parts = {}; }
     else if (pick) { R.noPlace = false; R.place = placeById(pick); const ex = rated(pick); R.existing = ex && ex.overall ? ex : null; if (R.existing) { R.stars = ex.overall; R.parts = { entrance: ex.entrance, restroom: ex.restroom, parking: ex.parking, inside: ex.inside }; R.banner = { kind: 'info', icon: 'check', text: 'You rated this place ' + ex.overall + ' of 5. You can change it.' }; } }
     R.errors = R.errors.filter((x) => x[0] !== 'place');
     render('#rp-place [data-change]');
   }
   let spotSeq = 0;
-  function setSpot(lat, lon, source, acc) {
+  const fmtLL = (lat, lon) => lat.toFixed(5) + ', ' + lon.toFixed(5);
+  // source is what the database keeps (gps, tapped, typed); via 'coords' only changes the words under the street name
+  function setSpot(lat, lon, source, acc, via) {
     const rg = currentRegion();
     R.place = null; R.noPlace = false; R.stars = 0; R.parts = {}; R.existing = null; R.whereOpen = false; R.problem = '';
-    R.spot = { lat, lon, source, accuracy: acc == null ? null : acc, label: '', node: null, graphId: null, near: nearestPlace(lat, lon), region: rg, seq: ++spotSeq };
+    R.spot = { lat, lon, source, accuracy: acc == null ? null : acc, label: '', node: null, graphId: null, near: nearestPlace(lat, lon), region: rg, seq: ++spotSeq, via: via || null };
+    if (R.coordOpen) { R.cq = fmtLL(lat, lon); R.cErr = ''; }   // the box always shows where the pin is
     R.errors = R.errors.filter((x) => x[0] !== 'place');
     render(source === 'tapped' ? null : '#rp-place [data-change]');
     if (leaf && source !== 'tapped') leaf.setView([lat, lon], Math.max(leaf.getZoom(), 17));
@@ -219,7 +222,7 @@
   }
   function locate() {
     if (!navigator.geolocation) { R.whereOpen = false; R.banner = { kind: '', icon: 'alert', text: 'This browser cannot share a location. Choose on the map instead.' }; render(); return; }
-    R.whereOpen = false; R.banner = { kind: 'info', icon: 'spinner', text: 'Finding your location…' }; render();
+    R.whereOpen = false; R.coordOpen = false; R.banner = { kind: 'info', icon: 'spinner', text: 'Finding your location…' }; render();
     navigator.geolocation.getCurrentPosition((p) => {
       if (!R) return;
       R.banner = null; R.here = [p.coords.latitude, p.coords.longitude];
@@ -282,6 +285,39 @@
     try { const c = leaf ? leaf.getCenter() : null, at = c ? [c.lat, c.lng] : ST().viewOf(currentRegion()).c; R.tres = await ST().findSpots(currentRegion(), R.tq, at); } catch (e) { R.tres = 'fail'; }
     if (R) paintTres();
   }
+  // ---- typed coordinates: one box that takes a typed or pasted pair and puts the pin there (D-147)
+  const coordExample = () => { const c = ST().viewOf(currentRegion()).c; return c[0].toFixed(4) + ', ' + c[1].toFixed(4); };
+  function coordHtml() {
+    return '<div class="rp-coord' + (R.cNew ? ' in' : '') + '" id="rp-coord"><label class="lbl" for="rp-cq">Coordinates <span class="tag">latitude, longitude</span></label>'
+      + '<div class="rp-qrow"><input type="text" id="rp-cq" class="input" value="' + esc(R.cq) + '" placeholder="Example: ' + coordExample() + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"' + (R.cErr ? ' aria-invalid="true" aria-describedby="rp-cq-err"' : '') + '>'
+      + '<button type="button" class="btn btn-secondary" data-cfind' + (R.cBusy ? ' aria-busy="true" disabled' : '') + '>' + (R.cBusy ? icon('spinner', 'spin') : '') + '<span>Find</span></button></div>'
+      + (R.cErr ? '<p class="err" id="rp-cq-err" role="alert">' + icon('alert') + '<span>' + esc(R.cErr) + '</span></p>' : '') + '</div>';
+  }
+  function paintCoord(focus) {
+    const el = $('#rp-coord', root); if (!el) return;
+    const had = focus || root.contains(document.activeElement) && ['rp-cq'].includes(document.activeElement.id);
+    el.outerHTML = coordHtml();
+    if (had) { const q = $('#rp-cq', root); q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length); }
+  }
+  const openCoords = () => { R.whereOpen = false; R.mapOpen = true; R.coordOpen = true; R.typedOpen = false; R.cErr = ''; if (R.spot) R.cq = fmtLL(R.spot.lat, R.spot.lon); R.cNew = true; render('#rp-cq'); R.cNew = false; };
+  // on this city's map? the walking network's extent, or within 60 km of the centre when the network cannot be read
+  async function inCity(rg, lat, lon) { const a = await ST().inArea(rg, lat, lon); return a == null ? distM([lat, lon], ST().viewOf(rg).c) <= 60000 : a; }
+  async function runCoords() {
+    if (R.cBusy) return;
+    const me = R, rg = currentRegion(), p = ST().parseCoords(R.cq);
+    if (!p) { R.cErr = (R.cq.trim() ? 'Write the latitude, then the longitude. For example: ' : 'Type the coordinates. For example: ') + coordExample(); paintCoord(true); return; }
+    R.cBusy = true; R.cErr = ''; paintCoord();
+    // as written first; then, unless the text named the hemispheres, with west for a missing minus and the other way round
+    const tries = [[p.lat, p.lon]];
+    if (!p.hemi) { tries.push([p.lat, -p.lon]); if (Math.abs(p.lon) <= 90) tries.push([p.lon, p.lat], [p.lon, -p.lat]); }
+    let hit = null;
+    for (const c of tries) { if (await inCity(rg, c[0], c[1])) { hit = c; break; } }
+    if (R !== me) return;
+    R.cBusy = false;
+    if (!hit) { R.cErr = 'These coordinates are outside ' + (CITY[rg] || 'this city') + '. Check the numbers.'; paintCoord(true); return; }
+    setSpot(hit[0], hit[1], 'typed', null, 'coords');
+    say('Pin placed.');
+  }
   const paintTres = () => { const el = $('#rp-tres', root); if (el) el.innerHTML = tresHtml(); };
   function spotFields() {
     const A = ST(), s = R.spot;
@@ -336,7 +372,7 @@
   }
   function formHtml() {
     const rateOk = rateable();
-    if (spotMode()) return whereHtml() + bannerHtml() + (R.mapOpen ? '<div id="rp-mapslot"></div>' + (R.spot ? '<p class="hint">Tap the street to move the spot, or zoom in and tap a place to rate it.</p>' : '') + typedHtml() : '') + spotFields();
+    if (spotMode()) return whereHtml() + bannerHtml() + (R.coordOpen ? coordHtml() : '') + (R.mapOpen ? '<div id="rp-mapslot"></div>' + (R.spot ? '<p class="hint">Tap the street to move the spot, or zoom in and tap a place to rate it.</p>' : '') + (R.coordOpen && !R.typedOpen ? '' : typedHtml()) : '') + spotFields();
     return whereHtml() + bannerHtml()
       + (R.noPlace ? '' : rateOk ? starsHtml() + moreHtml() : (R.place ? '<div class="banner info" role="note">' + icon('info') + '<span>Ratings are not open for ' + esc(CITY[R.place.region] || R.place.region) + ' yet. You can still report a problem.</span></div>' : starsHtml() + moreHtml()))
       + '<fieldset class="group" id="rp-problem"' + (R.limit.problem ? ' disabled' : '') + ' aria-describedby="rp-problem-err"><legend class="h2s">Something is wrong? <span class="tag">Optional</span></legend><div class="chip-grid">'
@@ -512,7 +548,7 @@
   // ---- events
   document.addEventListener('click', (e) => {
     if (!root || !root.contains(e.target)) return;
-    const t = e.target.closest('[data-act],[data-w],[data-pid],[data-sq],[data-spick],[data-srm],[data-typed],[data-tfind],[data-tres],[data-change],[data-part],[data-who],[data-problem],[data-cam],[data-pick],[data-rm],[data-fix],[data-del],[data-change-rating]');
+    const t = e.target.closest('[data-act],[data-w],[data-pid],[data-sq],[data-spick],[data-srm],[data-typed],[data-tfind],[data-tres],[data-cfind],[data-change],[data-part],[data-who],[data-problem],[data-cam],[data-pick],[data-rm],[data-fix],[data-del],[data-change-rating]');
     if (!t) return;
     const d = t.dataset;
     if (d.act === 'close' || d.act === 'done') { close(); return; }
@@ -524,13 +560,14 @@
     if (d.act === 'again-place') { const p = R.place, keep = opener; close({ noFocus: true }); open(p ? { placeId: p.id, name: p.name, region: p.region } : null, keep); const pr = $('[data-problem="blocked"]', root); if (pr) pr.focus(); return; }
     if (d.act === 'change') { const p = R.place, keep = opener; close({ noFocus: true }); open(p ? { placeId: p.id, name: p.name, region: p.region } : null, keep); return; }
     if ('change' in d) { R.whereOpen = !R.whereOpen; render(R.whereOpen ? '#rp-pq' : '#rp-place [data-change]'); return; }
-    if ('w' in d) { if (d.w === 'locate') locate(); else { R.whereOpen = false; R.mapOpen = true; render(); } return; }
+    if ('w' in d) { if (d.w === 'locate') locate(); else if (d.w === 'coords') openCoords(); else { R.whereOpen = false; R.mapOpen = true; R.coordOpen = false; render(); } return; }
     if ('pid' in d) { usePick(d.pid); return; }
     if ('sq' in d) { R.sCat = R.sCat === d.sq ? '' : d.sq; render('[data-sq="' + d.sq + '"]'); return; }
     if ('spick' in d) { $('#rp-sfile', root).click(); return; }
     if ('srm' in d) { const [x] = R.sPhotos.splice(+d.srm, 1); if (x) URL.revokeObjectURL(x.url); render('[data-spick]'); return; }
     if ('typed' in d) { R.typedOpen = true; render('#rp-tq'); return; }
     if ('tfind' in d) { runTyped(); return; }
+    if ('cfind' in d) { runCoords(); return; }
     if ('tres' in d) { const x = (R.tres || [])[+d.tres]; if (x) { R.typedOpen = false; R.tres = null; setSpot(x.lat, x.lon, 'typed', null); } return; }
     if ('changeRating' in d) { const keep = opener; close({ noFocus: true }); open({ placeId: d.changeRating }, keep); return; }
     if ('del' in d) { deleteSheet(d.del); return; }
@@ -567,9 +604,12 @@
     else if (e.target.id === 'rp-contact') { R.contact = e.target.value; saveDraft(); }
     else if (e.target.id === 'rp-pq') { R.wq = e.target.value; const l = $('#rp-menu .pl-list', root); if (l) l.innerHTML = placeRows(); }
     else if (e.target.id === 'rp-tq') { R.tq = e.target.value; }
+    else if (e.target.id === 'rp-cq') { R.cq = e.target.value; if (R.cErr) { R.cErr = ''; paintCoord(true); } }
     else if (e.target.id === 'rp-snote') { R.sNote = e.target.value; }
   });
-  document.addEventListener('keydown', (e) => { if (!root || !R || e.key !== 'Enter') return; if (e.target.id === 'rp-tq') { e.preventDefault(); runTyped(); } else if (e.target.id === 'rp-pq') e.preventDefault(); });
+  document.addEventListener('keydown', (e) => { if (!root || !R || e.key !== 'Enter') return; if (e.target.id === 'rp-tq') { e.preventDefault(); runTyped(); } else if (e.target.id === 'rp-cq') { e.preventDefault(); runCoords(); } else if (e.target.id === 'rp-pq') e.preventDefault(); });
+  // a pasted pair needs no second tap: the pin goes there at once
+  document.addEventListener('paste', (e) => { if (!root || !R || e.target.id !== 'rp-cq') return; setTimeout(() => { if (!R || !R.coordOpen) return; const q = $('#rp-cq', root); if (!q) return; R.cq = q.value; if (ST().parseCoords(R.cq)) runCoords(); }, 0); });
   document.addEventListener('toggle', (e) => { if (!root || !R) return; if (e.target.id === 'rp-sdet') R.sOpen = e.target.open; if (e.target.id === 'rp-more') R.openMore = e.target.open; if (e.target.id === 'rp-extra') R.openExtra = e.target.open; }, true);
   ['atlas:open-saved', 'atlas:open-ask'].forEach((n) => document.addEventListener(n, () => { if (root) close({ noFocus: true }); }));
   if (CFG) atlas.on('atlas:open-report', (d) => open(d || {}));

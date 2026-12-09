@@ -163,7 +163,7 @@ def test_the_dropdown_lists_my_location_and_the_map_first(browser, site):
     assert pg.locator(".rp-dd").inner_text().startswith("Choose where")
     assert pg.is_visible("#rp-send") and pg.is_disabled("#rp-send") is False  # a place form keeps its own rules
     pg.click(".rp-dd")
-    assert pg.locator("#rp-menu .rp-opt.top").all_inner_texts() == ["Use my location", "Choose on map"]
+    assert pg.locator("#rp-menu .rp-opt.top").all_inner_texts() == ["Use my location", "Choose on map", "Enter coordinates"]
     ctx.close()
 
 
@@ -294,6 +294,114 @@ def test_a_typed_corner_places_the_spot(browser, site):
     pg.wait_for_selector(".rp-pop", timeout=9000)
     sent = api.of("submit_street_report")[0]
     assert sent["p_location_source"] == "typed" and sent["p_node_id"] is not None
+    ctx.close()
+
+
+def open_coords(browser, site, api):
+    ctx, pg = open_form(browser, site, api, geo=False, start="event")
+    pg.click(".rp-dd")
+    pg.click("#rp-menu [data-w=coords]")
+    pg.wait_for_selector("#rp-cq")
+    return ctx, pg
+
+
+def test_typed_coordinates_place_the_spot(browser, site):
+    """D-147: "Enter coordinates" in the Where dropdown: one box, the pin goes on the map, the report is sent as typed."""
+    api = Api()
+    ctx, pg = open_coords(browser, site, api)
+    assert pg.evaluate("document.activeElement.id") == "rp-cq"  # ready to type
+    assert pg.get_attribute("#rp-cq", "placeholder").startswith("Example: 39.5")  # the example is this city's own
+    assert pg.is_visible(".rp-map") and pg.locator("[data-typed]").count() == 0  # one way to type at a time
+    pg.fill("#rp-cq", "39.5070, -84.7452")
+    pg.keyboard.press("Enter")
+    labelled(pg)
+    assert "from coordinates" in pg.inner_text(".rp-dd")
+    assert pg.input_value("#rp-cq") == "39.50700, -84.74520" and pg.locator(".rp-pin").count() == 1
+    pg.click(".rp-q[data-sq=sidewalk_repair]")
+    pg.click("#rp-send")
+    pg.wait_for_selector(".rp-pop", timeout=9000)
+    sent = api.of("submit_street_report")[0]
+    assert sent["p_location_source"] == "typed" and sent["p_region"] == "oxford"  # no new value for the database
+    assert abs(sent["p_lat"] - 39.5070) < 1e-6 and abs(sent["p_lon"] + 84.7452) < 1e-6
+    assert sent["p_node_id"] is not None and sent["p_street_label"] not in (None, "", "Pinned spot")
+    ctx.close()
+
+
+@pytest.mark.parametrize("text", ["39.5070 84.7452", "84.7452, 39.5070", "39.5070 N, 84.7452 W", "39\u00b030'25.2\"N 84\u00b044'42.7\"W"])
+def test_coordinates_are_read_the_way_people_write_them(browser, site, text):
+    """A missing minus, longitude first, letters for north and west, degrees minutes seconds: all the same spot."""
+    ctx, pg = open_coords(browser, site, Api())
+    pg.fill("#rp-cq", text)
+    pg.click("[data-cfind]")
+    labelled(pg)
+    lat, lon = (float(x) for x in pg.input_value("#rp-cq").split(","))
+    assert abs(lat - 39.5070) < 2e-4 and abs(lon + 84.7452) < 2e-4
+    ctx.close()
+
+
+def test_coordinates_that_are_wrong_say_so_and_keep_the_text(browser, site):
+    ctx, pg = open_coords(browser, site, Api())
+    pg.click("[data-cfind]")  # nothing typed
+    assert "Type the coordinates" in pg.inner_text("#rp-cq-err")
+    pg.fill("#rp-cq", "main and high")
+    assert pg.locator("#rp-cq-err").count() == 0  # typing again clears the message
+    pg.keyboard.press("Enter")
+    assert "latitude, then the longitude" in pg.inner_text("#rp-cq-err")
+    assert pg.get_attribute("#rp-cq", "aria-invalid") == "true" and pg.get_attribute("#rp-cq", "aria-describedby") == "rp-cq-err"
+    pg.fill("#rp-cq", "40.7128, -74.0060")  # New York
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector("#rp-cq-err:has-text('outside Oxford')", timeout=30000)
+    assert pg.input_value("#rp-cq") == "40.7128, -74.0060" and pg.locator(".rp-pin").count() == 0
+    assert pg.is_disabled("#rp-send") and pg.evaluate("document.activeElement.id") == "rp-cq"
+    ctx.close()
+
+
+def test_the_coordinates_box_follows_the_pin_and_leaves_with_another_choice(browser, site):
+    ctx, pg = open_coords(browser, site, Api())
+    pg.fill("#rp-cq", "39.5070, -84.7452")
+    pg.keyboard.press("Enter")
+    labelled(pg)
+    box = pg.locator(".rp-map").bounding_box()
+    pg.mouse.click(box["x"] + 60, box["y"] + 60)  # move the spot by tapping the map
+    pg.wait_for_function("()=>document.querySelector('#rp-cq').value!=='39.50700, -84.74520'")
+    assert "from the map" in pg.inner_text(".rp-dd")
+    pg.click(".rp-dd")
+    pg.click("#rp-menu [data-w=map]")
+    assert pg.locator("#rp-cq").count() == 0 and pg.locator("[data-typed]").count() == 1
+    pg.click(".rp-dd")
+    pg.click("#rp-menu [data-w=coords]")  # back again: the box shows where the pin is
+    assert pg.input_value("#rp-cq").startswith("39.50")
+    ctx.close()
+
+
+def test_the_coordinates_box_is_small_grey_and_reachable(browser, site):
+    """Owner, 2026-12-08: grey words, smooth and compact. The label is small, grey and regular weight; the box is one short row."""
+    ctx, pg = open_coords(browser, site, Api())
+    look = pg.evaluate("()=>{const l=getComputedStyle(document.querySelector('#rp-coord .lbl')),h=getComputedStyle(document.querySelector('.ax.rp .hint')),i=getComputedStyle(document.querySelector('#rp-cq'));return {same:l.color===h.color,lw:+l.fontWeight,iw:+i.fontWeight,size:parseFloat(l.fontSize),isz:parseFloat(i.fontSize)}}")
+    assert look["same"] and look["lw"] <= 400 and look["iw"] <= 400 and look["size"] < 16 and look["isz"] >= 16
+    assert pg.evaluate("document.querySelector('#rp-coord').getBoundingClientRect().height") < 100
+    for sel in ("#rp-cq", "[data-cfind]"):
+        assert pg.evaluate("s=>document.querySelector(s).getBoundingClientRect().height", sel) >= 44
+    ctx.close()
+
+
+def test_axe_finds_nothing_in_the_coordinates_box(browser, site):
+    """Empty, with an error, and with the pin placed: no WCAG 2.2 AA finding in the form."""
+    ui_checks = pytest.importorskip("atlas.ui_checks")
+    if ui_checks.find_axe() is None:
+        pytest.skip("axe-core not installed")
+    ctx, pg = open_coords(browser, site, Api())
+    pg.add_script_tag(path=str(ui_checks.find_axe()))
+    run = "async () => (await axe.run(document.querySelector('.rp'), {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}})).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | '))"
+    assert pg.evaluate(run) == []
+    pg.fill("#rp-cq", "40.7128, -74.0060")
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector("#rp-cq-err", timeout=30000)
+    assert pg.evaluate(run) == []
+    pg.fill("#rp-cq", "39.5070, -84.7452")
+    pg.keyboard.press("Enter")
+    labelled(pg)
+    assert pg.evaluate(run) == []
     ctx.close()
 
 

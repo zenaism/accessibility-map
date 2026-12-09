@@ -26,6 +26,15 @@
 .rp-pin span { display: block; width: 28px; height: 28px; margin: 8px; border-radius: 50%; background: var(--pin-no); border: 3px solid var(--pin-edge); box-shadow: 0 0 0 5px rgba(184,74,0,.25), 0 2px 6px rgba(0,0,0,.35); position: relative; }
 .rp-pin span::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #fff; }
 .ax.rp .rp-typed { display: grid; gap: var(--s2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--s3); }
+/* typed coordinates (D-147): one soft, short card; the label and the example are small and grey, the numbers regular weight */
+.ax.rp .rp-coord { display: grid; gap: var(--s1); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: var(--s2) var(--s3) var(--s3); }
+.ax.rp .rp-coord .lbl, .ax.rp .rp-coord .lbl .tag { margin: 0; font-size: var(--fs-small); font-weight: var(--fw-reg); color: var(--muted); }
+.ax.rp .rp-coord .lbl .tag::before { content: "· "; }
+.ax.rp .rp-coord .input { font-weight: var(--fw-reg); font-variant-numeric: tabular-nums; }
+.ax.rp .rp-coord .err { margin: 0; }
+.ax.rp .rp-coord .btn .ic { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: no-preference) { .ax.rp .rp-coord.in { animation: rp-coord-in .18s ease-out; } }
+@keyframes rp-coord-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .ax.rp .rp-qrow { display: flex; gap: var(--s2); } .ax.rp .rp-qrow .input { flex: 1; min-width: 0; }
 .ax.rp .rp-tlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
 .ax.rp .rp-tlist .rp-opt { border: var(--bw) solid var(--line); border-radius: var(--r-btn); background: var(--bg); }

@@ -106,6 +106,41 @@
   }
   async function findSpots(region, query, near) { const { G } = await graph(region); return findSpotsIn(G, query, near); }
 
+  // ---- typed coordinates: "39.1031, -84.5120", "39.1031 N 84.5120 W", degrees and minutes, degrees minutes seconds, or a
+  // map link that holds a pair. Returns { lat, lon, hemi } or null; `hemi` says the text named north/south and east/west.
+  function parseCoords(text) {
+    let t = String(text || '').replace(/[−–—]/g, '-').trim();
+    if (!t) return null;
+    if (/^https?:/i.test(t)) { const m = t.match(/(-?\d{1,2}\.\d+)\s*(?:,|%2C)\s*(-?\d{1,3}\.\d+)/i); if (!m) return null; t = m[1] + ', ' + m[2]; }
+    t = t.replace(/\b(latitude|longitude|lat|lon|lng|long|deg)\b\.?:?/gi, ' ');
+    const hemi = (t.match(/[NSEW]/gi) || []).map((h) => h.toUpperCase());
+    if (/[a-z]/i.test(t.replace(/[NSEW]/gi, ''))) return null;   // other words: a street name, not numbers
+    const nums = (t.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+    if (![2, 4, 6].includes(nums.length) || hemi.length === 1 || hemi.length > 2) return null;
+    const half = nums.length / 2;
+    // degrees, then minutes and seconds if given; minutes and seconds must be 0 to 59 and carry no sign of their own
+    const deg = (a) => { if (a.slice(1).some((x) => x < 0 || x >= 60)) return NaN; const v = Math.abs(a[0]) + (a[1] || 0) / 60 + (a[2] || 0) / 3600; return a[0] < 0 ? -v : v; };
+    let lat = deg(nums.slice(0, half)), lon = deg(nums.slice(half));
+    const swap = () => { const x = lat; lat = lon; lon = x; };
+    if (hemi.length === 2) {
+      const ns = (h) => h === 'N' || h === 'S';
+      if (ns(hemi[0]) === ns(hemi[1])) return null;
+      if (!ns(hemi[0])) { swap(); hemi.reverse(); }   // "84.51 W, 39.10 N"
+      lat = Math.abs(lat) * (hemi[0] === 'S' ? -1 : 1); lon = Math.abs(lon) * (hemi[1] === 'W' ? -1 : 1);
+    } else if (Math.abs(lat) > 90 && Math.abs(lon) <= 90) swap();   // longitude first
+    if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    return { lat, lon, hemi: hemi.length === 2 };
+  }
+  // is the point on this city's map? The walking network's own extent plus about 500 m; null when the network cannot be read
+  async function inArea(region, lat, lon) {
+    try {
+      const { G } = await graph(region);
+      if (!G._box) { let s = 90, n = -90, w = 180, e = -180; for (let k = 0; k < G.latDeg.length; k++) { const y = G.latDeg[k], x = G.lonDeg[k]; if (y < s) s = y; if (y > n) n = y; if (x < w) w = x; if (x > e) e = x; } G._box = [s - 0.005, n + 0.005, w - 0.006, e + 0.006]; }
+      const b = G._box;
+      return lat >= b[0] && lat <= b[1] && lon >= b[2] && lon <= b[3];
+    } catch (e) { return null; }
+  }
+
   // ---- photos (same shrinking as the place report: JPEG, no metadata, at most 200 KB)
   async function shrinkPhoto(file) {
     if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|gif|heic|heif)$/i.test(file.name)) throw new Error('That file is not a photo.');
@@ -158,5 +193,5 @@
     : /not open for this city/i.test(msg) ? 'Street reports are not open for this city yet.'
     : /photo/i.test(msg) ? msg : 'The report was not sent (' + msg + '). Your answers are still here: try again.';
 
-  window.AtlasStreet = { QUICK, MORE, SEVERITY, NAMEOF, STREET_REGIONS, DEMO, ok, svg, viewOf, spotAt, labelFor, findSpots, findSpotsIn, cleanName, shrinkPhoto, b64, submit, friendly };
+  window.AtlasStreet = { QUICK, MORE, SEVERITY, NAMEOF, STREET_REGIONS, DEMO, ok, svg, viewOf, spotAt, labelFor, findSpots, findSpotsIn, parseCoords, inArea, cleanName, shrinkPhoto, b64, submit, friendly };
 })();
