@@ -14,7 +14,7 @@ import threading
 
 import pytest
 
-from atlas import leaflet, map_app, ui_checks
+from atlas import leaflet, map_app, maplibre, ui_checks
 from atlas.core import ROOT
 
 from .mapdata import page_data
@@ -58,11 +58,12 @@ def test_no_third_party_requests_except_the_basemap_and_the_database():
     html = map_app.render(
         {"oxford": {"generated": "x", "features": []}}, "Oxford"
     )  # the data (source links) is not a request
-    html = html.replace(leaflet.head(), "")  # the vendored library has links in its comments: not requests
+    for head in (leaflet.head(), maplibre.head(inline=True)):  # a vendored library has links in its comments: not requests
+        html = html.replace(head, "")
     urls = set(re.findall(r"https?://[^\s'\")<>]+", html))
     hosts = {re.sub(r"^https?://([^/]+).*", r"\1", u) for u in urls}
     allowed = {
-        "basemap.nationalmap.gov",
+        "basemap.nationalmap.gov",  # the map before the switch (D-154); its line is still in map.js
         "www.google.com",
         "github.com",
         "www.w3.org",
@@ -72,6 +73,10 @@ def test_no_third_party_requests_except_the_basemap_and_the_database():
         h for h in hosts if h.endswith(".supabase.co")
     }  # the rating and report form talks to the project database
     assert hosts <= allowed, hosts - allowed
+    # the vector map asks one host for its tiles, fonts and icons (D-151)
+    style = set(re.findall(r"https?://([^/\s'\")<>\\]+)", maplibre.basemap_js()))
+    assert style <= {"tiles.openfreemap.org", "openfreemap.org", "openmaptiles.org", "www.openstreetmap.org"}, style
+    assert "tiles.openfreemap.org" in style
 
 
 # ---------------------------------------------------------------- browser
@@ -171,6 +176,7 @@ def off_site(pg):
         for r in pg.requests
         if "127.0.0.1" not in r
         and "nationalmap" not in r
+        and "tiles.openfreemap.org" not in r
         and "/rpc/place_reports" not in r
         and "/rpc/street_reports_open" not in r
     ]
@@ -344,7 +350,7 @@ def test_report_and_ask_fire_events_and_fall_back_to_links(browser, cdn, site):
     assert pg.url.endswith("oxford.html")  # the listener took over: no navigation
 
 
-def test_the_sun_moon_switch_changes_the_theme_and_keeps_the_map_light(browser, cdn, site):
+def test_the_sun_moon_switch_changes_the_theme_and_the_map_follows(browser, cdn, site):
     pg = open_map(browser, cdn, site)
     assert pg.get_by_role("button", name="Settings").count() == 0
     sw = pg.get_by_role("switch", name="Dark theme").locator("visible=true")
@@ -354,10 +360,13 @@ def test_the_sun_moon_switch_changes_the_theme_and_keeps_the_map_light(browser, 
     assert sw.get_attribute("aria-checked") == "true"
     assert pg.evaluate("atlasTheme.get()") == "dark"
     assert pg.evaluate("document.documentElement.getAttribute('data-theme')") == "dark"
-    assert (
-        pg.evaluate("getComputedStyle(document.querySelector('#map')).backgroundColor")
-        == "rgb(228, 231, 233)"
-    )
+    ground = "getComputedStyle(document.querySelector('#map')).backgroundColor"
+    if pg.evaluate("!!L.atlasEngine"):  # the vector map has a dark style of its own (D-151)
+        pg.wait_for_function(f"{ground} !== 'rgb(228, 231, 233)'")
+        r, g, b = (int(x) for x in re.findall(r"\d+", pg.evaluate(ground))[:3])
+        assert r + g + b < 3 * 90, (r, g, b)
+    else:  # picture tiles cannot be turned dark: the map before the switch stays light
+        assert pg.evaluate(ground) == "rgb(228, 231, 233)"
     sw.focus()
     pg.keyboard.press("Space")
     assert sw.get_attribute("aria-checked") == "false" and pg.evaluate("atlasTheme.get()") == "light"

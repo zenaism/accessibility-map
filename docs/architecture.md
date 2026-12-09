@@ -736,13 +736,13 @@ flowchart TD
   classDef grey fill:#f5f5f5,stroke:#999,color:#555
 ```
 
-## 24. A map that shows more as you zoom in, and details that say who said what (D-135, D-151, D-152, D-153; trial page published 2026-12-09, unlinked; the live pages keep Leaflet and have the new details)
+## 24. A map that shows more as you zoom in, and details that say who said what (D-135, D-151 to D-154; the live pages switched on 2026-12-09)
 
-The live pages still use Leaflet with USGS picture tiles. The same app also builds on a vector map: `map_app.render(engine="maplibre")`, trial page `data/map/next.html`. The app's own files are not edited; an adapter answers their Leaflet calls. Research and choices: [map_redesign_proposal.md](map_redesign_proposal.md); the earlier handout: [basemap_handout.md](basemap_handout.md).
+Since 2026-12-09 (D-154) the six map pages run on the vector map: `map_app.render()` builds on MapLibre by default, and `engine="leaflet"` builds the map as it was (USGS picture tiles), kept as the way back. The app's own files are not edited; an adapter answers their Leaflet calls. Research and choices: [map_redesign_proposal.md](map_redesign_proposal.md); the earlier handout: [basemap_handout.md](basemap_handout.md).
 
 ```mermaid
 flowchart LR
-  B[map_app.render<br/>engine maplibre]:::done --> PG[next.html trial page]:::done
+  B[map_app.render<br/>engine maplibre, the default]:::done --> PG[index and five city pages]:::done
   APP[map.js, nav.js, streets.js, report.js<br/>unchanged]:::done --> AD[engine-gl.js adapter<br/>answers the Leaflet calls]:::done
   PG --> APP
   AD --> ML[MapLibre GL JS 5.24.1<br/>file in data/map/vendor]:::done
@@ -752,7 +752,8 @@ flowchart LR
   PM --> PL[places-gl.js<br/>more names with each zoom step]:::done --> ML
   LK[link_places.py<br/>twins and wheelchair tags]:::done --> PL
   AD -. no WebGL .-> LS[List, search and cards only]:::done
-  PG -. after checks on real devices .-> LIVE[Six live pages switch engine]:::plan
+  B -. way back: engine leaflet .-> OLD[Leaflet with USGS tiles]:::done
+  PG -. still to do .-> CHK[Checks on a real phone, Firefox,<br/>keyboard only, screen reader]:::plan
   FACTS[facts in the page<br/>p.facts and p.keys]:::done --> SRC[sources.js<br/>answer rows, then one box per source]:::done --> APP
   CR[crawler facts<br/>places_*.facts.parquet]:::done --> WF[web_facts.py<br/>keeps physical access only]:::done --> LKF[links file, key f]:::done --> FACTS
   classDef done fill:#d4edda,stroke:#2e7d32

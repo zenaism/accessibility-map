@@ -26,7 +26,7 @@ atlasTheme.get();        // "light" | "dark"
 atlasTheme.set("dark");  // stores, applies, fires atlas:theme-changed; returns the theme now in use
 ```
 
-Anything other than `"dark"` means Light. If storage is blocked the choice lasts until the page closes. `ui.appearance_group()` is the Settings row (Light / Dark, native radios `name="atlas-theme"`); foundation.js keeps it in step with `atlasTheme`. The USGS basemap stays light in dark mode: `--map-*`, `--pin-*`, `--user-dot` and `--route` are the same in both themes, pins have a dark outline and a white halo.
+Anything other than `"dark"` means Light. If storage is blocked the choice lasts until the page closes. `ui.appearance_group()` is the Settings row (Light / Dark, native radios `name="atlas-theme"`); foundation.js keeps it in step with `atlasTheme`. The map pages' vector basemap has its own dark style (D-151); the USGS basemap of the other maps stays light in dark mode: `--map-*`, `--pin-*`, `--user-dot` and `--route` are the same in both themes, pins have a dark outline and a white halo.
 
 ## Events
 

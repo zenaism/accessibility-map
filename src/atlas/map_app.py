@@ -72,9 +72,10 @@ def _core() -> str:
 
 
 def _engine(engine: str | None) -> str:
-    """leaflet (the live pages), maplibre (the vector map, library beside the page) or maplibre-inline (library inside the
-    page, for tests). ATLAS_MAP_ENGINE sets it for callers that do not pass one, so the whole test suite can run on either."""
-    return engine or os.environ.get("ATLAS_MAP_ENGINE") or "leaflet"
+    """maplibre (the live pages since D-154: the vector map, library beside the page), maplibre-inline (library inside the
+    page, for tests) or leaflet (the map before the switch, kept as the way back). ATLAS_MAP_ENGINE sets it for callers
+    that do not pass one, so the whole test suite can run on either."""
+    return engine or os.environ.get("ATLAS_MAP_ENGINE") or "maplibre"
 
 
 def _map_js(engine: str = "leaflet") -> str:

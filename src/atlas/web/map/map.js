@@ -578,7 +578,7 @@
       + '<div class="legend-more" id="legend-more"><div class="legend-more-in">'
       + '<ul class="legend-kinds" aria-label="Kinds of place">' + [['building', 'Building'], ['toilet', 'Restroom'], ['utensils', 'Food'], ['bed', 'Lodging'], ['map', 'Park'], ['route', 'Trail']].map(([ic, l]) => '<li>' + icon(ic) + '<span>' + l + '</span></li>').join('') + '</ul>'
       + '<p class="legend-group"><span class="legend-c" aria-hidden="true">5</span><span>Group of places. Zoom in to separate.</span></p>'
-      + '<p class="legend-src">Map: USGS. Data: OpenStreetMap, Overture Maps, venue and agency websites. Updated ' + esc(asOf) + '.</p></div></div>';
+      + '<p class="legend-src">Map: ' + (L.atlasEngine ? 'OpenFreeMap, from OpenStreetMap' : 'USGS') + '. Data: OpenStreetMap, Overture Maps, venue and agency websites. Updated ' + esc(asOf) + '.</p></div></div>';
     $('.mapwrap').appendChild(legendEl);
     const b = $('#legend-open'); if (b) b.setAttribute('aria-expanded', 'true');
     $('#legend-x', legendEl).onclick = closeLegend;

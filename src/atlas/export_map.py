@@ -29,6 +29,7 @@ import yaml
 from shapely.geometry import mapping
 from shapely.ops import unary_union
 
+from . import maplibre
 from .core import METRIC, PROCESSED, ROOT, WGS84, area, config, fetch, log
 from .regions import curated_regions, map_regions
 
@@ -704,6 +705,7 @@ def write() -> list[Path]:
             _and([_short(r) for r in map_data]),
         )
     )
+    maplibre.install(MAP)  # the map engine and the basemap styles the pages load from the folder beside them (D-154)
     old = MAP / "atlas_viewer.html"
     if old.exists():
         old.unlink()  # replaced by index.html

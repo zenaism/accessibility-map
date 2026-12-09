@@ -1,13 +1,13 @@
-"""Run the browser tests on the vector map engine instead of Leaflet (D-151):
+"""The browser tests run on the vector map engine, as the live pages do (D-151, D-154). Every page the tests render
+carries MapLibre inside it (atlas.map_app reads ATLAS_MAP_ENGINE, set here to maplibre-inline), Chromium starts with a
+software renderer, and the basemap host is answered locally (tests/gl.py). To run them on the map before the switch:
 
-    ATLAS_MAP_ENGINE=maplibre-inline pytest tests/test_map_app.py
-
-Without that setting this file does nothing. With it, every page the tests render uses MapLibre (atlas.map_app reads the
-setting), Chromium starts with a software renderer, and the basemap host is answered locally (tests/gl.py)."""
+    ATLAS_MAP_ENGINE=leaflet pytest tests/test_map_app.py
+"""
 
 import os
 
-if os.environ.get("ATLAS_MAP_ENGINE", "").startswith("maplibre"):
+if os.environ.setdefault("ATLAS_MAP_ENGINE", "maplibre-inline").startswith("maplibre"):
     try:
         from playwright.sync_api import Browser, BrowserType
     except ImportError:  # no browser tests on this machine

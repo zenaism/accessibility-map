@@ -16,7 +16,7 @@ Four screens, all plain JavaScript (ES2019, no build step, no framework), each a
 
 Live address: `https://zenaism.github.io/accessibility-map/data/map/<file>`. GitHub Pages serves `data/map/` straight from `main`; push, then wait about a minute.
 
-The look is style **A Harbor** (teal, soft shapes, Figtree font, Lucide icons), Light by default with an optional Dark. The basemap is USGS The National Map only, and the map stays light in Dark mode.
+The look is style **A Harbor** (teal, soft shapes, Figtree font, Lucide icons), Light by default with an optional Dark. Since 2026-12-09 the map pages use a vector map (MapLibre with OpenFreeMap tiles, D-151 and D-154) that follows Dark mode; the report page, the dashboard and the legacy viewer still use Leaflet with USGS The National Map, which stays light.
 
 ## 2. Where everything lives
 
@@ -57,7 +57,7 @@ python -m atlas.assistant.page           # ask.html and ask-standalone.html
 
 `make map` rebuilds all data too and can change hundreds of files: use it only when the data changed. Then commit, push, wait a minute.
 
-Network: the pages contact only their own host, the USGS basemap and (only when someone sends or deletes a report) Supabase. A test fails if anything else is requested.
+Network: the pages contact only their own host, the basemap host (`tiles.openfreemap.org` on the map pages, USGS on the other maps) and Supabase (the city's reports, and when someone sends or deletes a report). A test fails if anything else is requested.
 
 ## 4. Rules a change must keep
 

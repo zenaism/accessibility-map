@@ -336,4 +336,21 @@
     polyline: (p, o) => new Polyline(p, o), geoJSON: (d, o) => new GeoJSON(d, o), circle: (c, o) => new Circle(c, o),
     popup: (o) => new Popup(o),
   };
+
+  // The map credit has to stay readable (OpenStreetMap asks for it). On a phone the bottom sheet lies over the foot of
+  // the map, so the credit moves up to sit just above the sheet. When the sheet leaves almost no map, it stays put.
+  document.addEventListener('DOMContentLoaded', () => {
+    const c = document.querySelector('.credit'), p = document.getElementById('panel');
+    if (!c || !p || !window.ResizeObserver) return;
+    const phone = window.matchMedia('(max-width: 899px)');
+    const place = () => {
+      const m = c.offsetParent; c.style.bottom = '';
+      if (!m || !phone.matches) return;
+      const mr = m.getBoundingClientRect(), pr = p.getBoundingClientRect(), over = pr.height ? mr.bottom - pr.top : 0;
+      if (over > 0 && mr.height - over > 160) c.style.bottom = Math.round(over + 6) + 'px';
+    };
+    new ResizeObserver(place).observe(p);
+    new MutationObserver(place).observe(p, { attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+    window.addEventListener('resize', place); place();
+  });
 })();

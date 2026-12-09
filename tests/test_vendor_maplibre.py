@@ -62,7 +62,7 @@ def test_the_place_tiers_follow_the_kind_of_place():
     assert mod.tier("lawn_service", "services_and_business>home_service") == 3 and mod.tier(None, None) == 3
 
 
-def test_the_vector_page_names_no_other_host_for_code_and_the_default_page_is_unchanged():
+def test_the_vector_page_names_no_other_host_for_code_and_the_map_before_the_switch_still_builds():
     html = map_app.render(EMPTY, engine="maplibre")
     assert 'src="vendor/maplibre-gl.js' in html and "atlasEngine" in html and "Leaflet 1.9.4" not in html
     assert "Data from OpenStreetMap" in html and "OpenFreeMap" in html
@@ -73,7 +73,8 @@ def test_the_vector_page_names_no_other_host_for_code_and_the_default_page_is_un
         "vendor/maplibre-gl.js" not in inline and "MapLibre GL JS" in inline and "window.__BASEMAP=" in inline
     )
     old = map_app.render(EMPTY, engine="leaflet")
-    assert "Leaflet 1.9.4" in old and "atlasEngine" not in old and "USGS The National Map" in old
+    assert "Leaflet 1.9.4" in old and "MapLibre GL JS" not in old and "USGS The National Map" in old
+    assert "MapLibre GL JS" in map_app.render(EMPTY, engine="maplibre-inline") and map_app._engine(None).startswith("maplibre")
 
 
 def test_install_copies_the_engine_beside_the_pages(tmp_path):

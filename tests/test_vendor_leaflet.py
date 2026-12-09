@@ -37,7 +37,7 @@ def test_the_map_loads_and_shows_markers_with_no_request_to_the_library_host(tmp
 
     from .test_map_app import PNG, _data
 
-    (tmp_path / "oxford.html").write_text(map_app.render(_data(), "Oxford"))
+    (tmp_path / "oxford.html").write_text(map_app.render(_data(), "Oxford", engine="leaflet"))
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
     handler.log_message = lambda *a, **k: None
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
