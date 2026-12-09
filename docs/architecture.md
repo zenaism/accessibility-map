@@ -736,24 +736,37 @@ flowchart TD
   classDef grey fill:#f5f5f5,stroke:#999,color:#555
 ```
 
-## 24. A basemap that shows more as you zoom in (D-135, 2026-12-07, planned)
+## 24. A map that shows more as you zoom in (D-135, D-150; built as a trial page 2026-12-09, live pages unchanged)
 
-Not built. Today the page uses Leaflet with USGS picture tiles, which stop at zoom 16. The plan and the open points are in [basemap_handout.md](basemap_handout.md).
+The live pages still use Leaflet with USGS picture tiles. The same app also builds on a vector map: `map_app.render(engine="maplibre")`, trial page `data/map/next.html`. The app's own files are not edited; an adapter answers their Leaflet calls. Research and choices: [map_redesign_proposal.md](map_redesign_proposal.md); the earlier handout: [basemap_handout.md](basemap_handout.md).
 
 ```mermaid
 flowchart LR
-  PG[Map page]:::done --> BR[maplibre-gl-leaflet bridge]:::plan
-  BR --> ML[MapLibre draws streets, buildings, house numbers]:::plan
-  ML --> OF[OpenFreeMap vector tiles]:::ext
-  ML --> ST[Style file in the repo<br/>Harbor colours, light and dark]:::plan
-  PG --> LF[Leaflet: rated pins, clusters, routes, report form]:::done
-  PM[cincinnati_places.pmtiles]:::done --> PL[Places as a MapLibre label layer<br/>names never overlap]:::plan
-  PL --> ML
-  PG -. no WebGL or load error .-> US[USGS picture tiles]:::ext
+  B[map_app.render<br/>engine maplibre]:::done --> PG[next.html trial page]:::done
+  APP[map.js, nav.js, streets.js, report.js<br/>unchanged]:::done --> AD[engine-gl.js adapter<br/>answers the Leaflet calls]:::done
+  PG --> APP
+  AD --> ML[MapLibre GL JS 5.24.1<br/>file in data/map/vendor]:::done
+  LB[OpenFreeMap Liberty style]:::ext --> MS[make_map_style.py<br/>no place names, house numbers, dark copy]:::done --> ST[basemap light and dark]:::done --> ML
+  ML --> OF[OpenFreeMap tiles, fonts, icons]:::ext
+  OV[Overture places file]:::ext --> MK[make_place_tiles.py --v2<br/>tier by kind of place]:::done --> PM[region_places_v2.pmtiles]:::done
+  PM --> PL[places-gl.js<br/>more names with each zoom step]:::done --> ML
+  LK[link_places.py<br/>twins and wheelchair tags]:::done --> PL
+  AD -. no WebGL .-> LS[List, search and cards only]:::done
+  PG -. after checks on real devices .-> LIVE[Six live pages switch engine]:::plan
+  PL -. later .-> CARD[Place card with one box per source]:::plan
   classDef done fill:#d4edda,stroke:#2e7d32
   classDef plan fill:#d6e6f8,stroke:#1565c0
   classDef ext fill:#e6e6e6,stroke:#666
 ```
+
+What shows at each zoom (the app's zoom numbers; MapLibre's are one less):
+
+| Zoom | On the map |
+|---|---|
+| up to 13 | streets and town names; atlas places as counted groups |
+| 14 and 15 | landmarks by name (tier 1); atlas pins begin to stand alone |
+| 16 and 17 | places people visit by name (tier 2); every atlas pin alone and named |
+| 18 and closer | every place (tier 3), a dot for each even where names would overlap; house numbers |
 
 ## 25. Reported problems on the place card, shown like reviews (D-136, 2026-12-07, published 2026-12-07, database script run)
 

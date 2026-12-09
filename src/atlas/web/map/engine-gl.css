@@ -1,0 +1,15 @@
+/* The MapLibre map (D-150): what the adapter (engine-gl.js) needs on top of map.css. Loaded after maplibre-gl.css. */
+.ax .atlas-gl .maplibregl-canvas:focus-visible { outline: 3px solid var(--focus, #0B6E75); outline-offset: -3px; }
+.ax .axgl-marker { position: absolute; left: 0; top: 0; cursor: pointer; }
+.ax .axgl-marker > .leaflet-marker-icon { position: relative; display: block; }
+.ax .axgl-marker:focus-visible { outline: 3px solid var(--focus, #0B6E75); outline-offset: 2px; border-radius: 50%; }
+/* the list of several places at one spot */
+.ax .plpopwrap .maplibregl-popup-content { background: var(--surface); color: var(--text); border-radius: var(--r-md, 12px); padding: 6px; box-shadow: 0 4px 18px rgba(0, 0, 0, .22); font-family: var(--font); }
+.ax .plpopwrap.maplibregl-popup-anchor-bottom .maplibregl-popup-tip { border-top-color: var(--surface); }
+.ax .plpopwrap.maplibregl-popup-anchor-top .maplibregl-popup-tip { border-bottom-color: var(--surface); }
+.ax .plpopwrap.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--surface); }
+.ax .plpopwrap.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--surface); }
+.ax .plpopwrap .maplibregl-popup-close-button { width: 32px; height: 32px; font-size: 20px; color: var(--text); }
+/* a device that cannot draw the map: one line where the map would be; the list, search and directions carry on */
+.ax #map.atlas-nomap { display: flex; align-items: center; justify-content: center; padding: 24px; }
+.ax #map .nomap { max-width: 32ch; margin: 0; text-align: center; color: var(--text-2, #4a5961); font: 400 1rem/1.5 var(--font); }

@@ -2,6 +2,8 @@
 """The map app (session B1): the search-first map, place card, details, route steps and Saved places, built on the
 B0 foundation (src/atlas/ui_foundation.py). One self-contained HTML page: foundation CSS and JS, map.css and map.js,
 and the data inside. Leaflet and its cluster plugin are vendored (atlas.leaflet, no request to another host); the basemap is USGS.
+engine="maplibre" builds the same app on the vector map instead (atlas.maplibre, D-150): MapLibre behind an adapter that answers
+the Leaflet calls of map.js, an OpenFreeMap basemap, and the all-places layer drawn by the map (places-gl.js).
 
     from atlas.map_app import render
     html = render(data, title="Accessibility Map", nav="")
@@ -13,9 +15,10 @@ the embedded chat (atlas.assistant.page.embed). ask.html is only the fallback wh
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
-from . import leaflet, regions, report_form, routing_ui
+from . import leaflet, maplibre, regions, report_form, routing_ui
 from . import ui_foundation as ui
 from .assistant import page as chat_page
 
@@ -71,7 +74,13 @@ def _core() -> str:
     )
 
 
-def _map_js() -> str:
+def _engine(engine: str | None) -> str:
+    """leaflet (the live pages), maplibre (the vector map, library beside the page) or maplibre-inline (library inside the
+    page, for tests). ATLAS_MAP_ENGINE sets it for callers that do not pass one, so the whole test suite can run on either."""
+    return engine or os.environ.get("ATLAS_MAP_ENGINE") or "leaflet"
+
+
+def _map_js(engine: str = "leaflet") -> str:
     body = (
         (WEB / "map.js")
         .read_text()
@@ -81,7 +90,7 @@ def _map_js() -> str:
         .replace("/*__REGION__*/", (WEB / "regionui.js").read_text())
     )
     return (
-        (WEB / "places.js").read_text()
+        (WEB / ("places-gl.js" if engine.startswith("maplibre") else "places.js")).read_text()
         + "\n"
         + (WEB / "region.js").read_text()
         + "\n"
@@ -91,10 +100,12 @@ def _map_js() -> str:
     )
 
 
-def _tiles() -> dict[str, str]:
-    """Regions that have an all-places tile file (scripts/make_place_tiles.py), as paths relative to the page."""
+def _tiles(engine: str = "leaflet") -> dict[str, str]:
+    """Regions that have an all-places tile file (scripts/make_place_tiles.py), as paths relative to the page.
+    The vector map reads the files with a tier in them (<region>_places_v2.pmtiles), the Leaflet map the first kind."""
     d = Path(__file__).resolve().parents[2] / "data" / "map" / "tiles"
-    return {f.name.removesuffix("_places.pmtiles"): "tiles/" + f.name for f in sorted(d.glob("*_places.pmtiles"))}
+    end = "_places_v2.pmtiles" if engine.startswith("maplibre") else "_places.pmtiles"
+    return {f.name.removesuffix(end): "tiles/" + f.name for f in sorted(d.glob("*" + end))}
 
 
 def _regions() -> list[dict]:
@@ -124,12 +135,14 @@ CITY_BTN = (
 )
 
 
-def page_html(data: dict, title: str = "Accessibility Map", nav: str = "") -> str:
+def page_html(data: dict, title: str = "Accessibility Map", nav: str = "", engine: str | None = None) -> str:
+    engine = _engine(engine)
+    gl = engine.startswith("maplibre")
     cfg = {
         "view": {r["id"]: [r["center"], r["zoom"]] for r in regions.catalog()},
         "routing": routing_ui.config(),
         "title": title,
-        "tiles": _tiles(),
+        "tiles": _tiles(engine),
     }
     chat = chat_page.embed()
     top = ui.topbar("map", _hrefs(), settings=False)
@@ -167,7 +180,8 @@ def page_html(data: dict, title: str = "Accessibility Map", nav: str = "") -> st
         + ui.button("Show my location", "secondary", "near", icon_only=True, id="locate")
         + (ui.button("Show all places", "secondary", "pin", icon_only=True, id="places-toggle", hidden=True) if cfg["tiles"] else "")
         + "</div>"
-        '<span class="credit">USGS The National Map'
+        '<span class="credit">'
+        + (maplibre.CREDIT if gl else "USGS The National Map")
         + (" \u00b7 Places: Overture Maps" if cfg["tiles"] else "")
         + "</span></div>" + chat["html"] + "</main>"
         f'<div class="only-phone">{ui.tabbar("map", _hrefs())}</div>'
@@ -181,7 +195,7 @@ def page_html(data: dict, title: str = "Accessibility Map", nav: str = "") -> st
         '<meta name="description" content="Wheelchair accessibility of places, restrooms, trails and events, with sources.">\n'
         + ui.head_snippet()
         + "\n"
-        + leaflet.head()
+        + (maplibre.head(inline=engine == "maplibre-inline") if gl else leaflet.head())
         + ("<script>\n" + (VENDOR_TILES / "atlas-tiles.js").read_text() + "\n</script>\n" if cfg["tiles"] else "")
         + f"<style>\n{ui.css()}\n{(WEB / 'map.css').read_text()}\n{chat['css']}\n{report_form.css()}\n</style></head>"
         f'<body class="ax mapapp">{ui.body_snippet()}\n{body}\n'
@@ -189,7 +203,7 @@ def page_html(data: dict, title: str = "Accessibility Map", nav: str = "") -> st
         f"<script>window.__MAPCFG={_json(cfg)};window.__MAPDATA={_json(data)};window.__REGIONS={_json(_regions())};</script>\n"
         f"<script>window.__ROUTECORE={_json(_core())};</script>\n"
         f"<script>{chat['js']}</script>\n"
-        f"<script>{_map_js()}\n"
+        f"<script>{_map_js(engine)}\n"
         "</script>\n"
         # B2 hook: the Rate or report form (settings, the region the map shows, the form itself)
         f"<script>{report_form.config_js(_ratecfg())}\n{_region_js()}\n{report_form.js()}\n</script>\n<script>"
@@ -198,6 +212,7 @@ def page_html(data: dict, title: str = "Accessibility Map", nav: str = "") -> st
     )
 
 
-def render(data: dict, title: str = "Accessibility Map", nav: str = "", switch: str = "") -> str:
-    """Same arguments as the old map_viewer.render (nav and switch are not used: the city switcher is B4)."""
-    return page_html(data, title, nav)
+def render(data: dict, title: str = "Accessibility Map", nav: str = "", switch: str = "", engine: str | None = None) -> str:
+    """Same arguments as the old map_viewer.render (nav and switch are not used: the city switcher is B4).
+    engine="maplibre" gives the vector map; its page needs the files of atlas.maplibre.install() beside it."""
+    return page_html(data, title, nav, engine)
