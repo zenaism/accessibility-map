@@ -836,11 +836,11 @@ flowchart TD
   K -->|new report while a route is open| RE[Route found again<br/>while following only if it is ahead]
   RE --> R
   N --> ON
-  T[Still there and fixed taps]:::planned -.-> DB
+  T[Is this still a problem?<br/>Yes or No, section 28] --> DB
   classDef built fill:#d9f2e0,stroke:#2e7d4f,color:#10212b
   classDef planned fill:#dbeafe,stroke:#1d4ed8,color:#10212b
   classDef ext fill:#e5e7eb,stroke:#59646c,color:#10212b
-  class F,L,K,S,ST,C,PH,B,P,R,N,A,AR,NW,RE,ON built
+  class F,L,K,S,ST,C,PH,B,P,R,N,A,AR,NW,RE,ON,T built
   class DB,G ext
 ```
 
@@ -877,3 +877,38 @@ flowchart TD
 
 Green is built (locally), blue is not built, grey is stored data. Files: `boardable_stops` in `src/atlas/export_map.py`,
 the "Start from" choice in `src/atlas/web/map/nav.js`. Tests: `tests/test_bus_stop_start.py`.
+
+## 28. "Is this still a problem?" on street reports (D-144, 2026-12-08, published 2026-12-08, database script not yet run)
+
+Any visitor can say whether a reported street problem is still there. The question is on the problem card and, when the
+device is within 30 m of a report, on a small card over the map. Yes keeps the report; No takes it off the map and out of
+the routes at once, and an open route is found again. Only the report's code and the browser's random id are sent.
+
+```mermaid
+flowchart TD
+  C[Problem card<br/>question at the bottom] --> Q{Is this still a problem?}
+  POS[Device position<br/>following a route, Show my location, Near me] --> NEAR{Within 30 m of a report<br/>not asked today}
+  NEAR -->|yes| POP[Card over the map<br/>does not take the focus<br/>closes 80 m past the spot]
+  NEAR -->|no| NONE[Nothing shown]
+  POP --> Q
+  Q -->|Yes| A1[answer_street_report<br/>still_there]
+  Q -->|No| A2[answer_street_report<br/>gone]
+  Q -->|Not now| LATER[Asked again another day]
+  A1 --> DB[(street_reports and<br/>street_report_answers<br/>locked tables)]
+  A2 --> DB
+  DB -->|Yes| KEEP[Report stays<br/>still there today on the card<br/>kept 60 more days]
+  DB -->|No| CLOSE[Status fixed, row kept for the team<br/>older reports of the kind within 10 m close too]
+  CLOSE --> OFF[Sign leaves the map<br/>list count goes down]
+  CLOSE --> RT[Open route found again<br/>Route updated, a reported problem is gone]
+  CLOSE --> UNDO[Removed from the map, with Undo<br/>30 minutes]
+  UNDO -->|undo| DB
+  OTHER[Other open pages] -->|list asked again every 5 min| OFF
+  classDef built fill:#d9f2e0,stroke:#2e7d4f,color:#10212b
+  classDef ext fill:#e5e7eb,stroke:#59646c,color:#10212b
+  class C,Q,POS,NEAR,POP,NONE,A1,A2,LATER,KEEP,CLOSE,OFF,RT,UNDO,OTHER built
+  class DB ext
+```
+
+Green is built, grey is stored data. Files: `src/atlas/web/map/streets.js` (the question, the card over the map, Undo),
+`src/atlas/web/map/nav.js` (`navReportsChanged`: the route when a report is gone), `supabase/street_reports.sql`
+(`answer_street_report`, table `street_report_answers`). Tests: `tests/test_street_still_there.py`.

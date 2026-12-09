@@ -81,24 +81,30 @@
     return it.p.getting_there && it.p.getting_there.route && it.p.getting_there.route.line ? modelFromSaved(it) : null;
   }
   // The city's street reports changed while a route is open (D-138). Before Start the route is simply found again. While you
-  // follow it, it changes only when a new report that closes or prices a spot lies on the part still ahead of you.
-  async function navReportsChanged(fresh) {
+  // follow it, it changes only when a new report that closes or prices a spot lies on the part still ahead of you, or when
+  // a report this route passes or goes around is gone (D-144: a visitor answered that the problem is no longer there).
+  async function navReportsChanged(fresh, gone) {
     const it = N.it, old = N.model;
     if (!it || !old || old.source !== 'graph') return;
     const active = (N.status === 'ok' || N.status === 'rough') && N.fix;
     if (!active && N.status !== 'idle') return;
-    if (active && !fresh.some((r) => { if (r.severity === 'annoying') return false; const pr = project([r.lat, r.lon], old); return pr.off <= 15 && pr.along >= N.lastAlong; })) return;
+    const ahead = fresh.some((r) => { if (r.severity === 'annoying') return false; const pr = project([r.lat, r.lon], old); return pr.off <= 15 && pr.along >= N.lastAlong; });
+    const goneRefs = new Set((gone || []).map((r) => r.ref));
+    const freed = [].concat(old.problems || [], old.stuck || [], old.avoided ? old.avoided.rows : [], old.avoidable ? old.avoidable.rows : []).some((r) => goneRefs.has(r.ref));
+    if (active && !ahead && !freed) return;
     const m = await computeRoute(active ? N.fix : N.from, it);
     if (!m || m.source !== 'graph' || !m.steps.length || S.view !== 'route' || N.it !== it || N.model !== old) return;
     if (!active) {
       const changed = JSON.stringify(m.line) !== JSON.stringify(old.line);
       N.model = m; N.step = 0; drawRoute(changed); navRender();
-      if (changed) say('The route changed for a newly reported problem.');
+      if (changed) say(freed && !ahead ? 'The route changed: a reported problem is gone.' : 'The route changed for a newly reported problem.');
       return;
     }
     N.past.push(walkedLL(old, N.walkedTo || 0));   // what you walked stays grey
     N.detour = []; N.off = false; N.offCount = 0; N.model = m; N.walkedTo = 0; N.lastAlong = 0; N.backCount = 0; N.auto = -1; N.aheadFor = -1; N.step = 0; N.lastRoute = Date.now();
-    setMsg('New route: a problem was just reported on your way.', 'alert', 8000); drawRoute(false); navRender(); hear('New route. A problem was just reported on your way.');
+    if (ahead) { setMsg('New route: a problem was just reported on your way.', 'alert', 8000); hear('New route. A problem was just reported on your way.'); }
+    else { setMsg('Route updated: a reported problem is gone.', 'ok', 8000); hear('Route updated. A reported problem is gone.'); }
+    drawRoute(false); navRender();
   }
   // where on the route is this position? -> {idx (segment), along (m), off (m)}
   function project(pos, model) {
@@ -412,6 +418,7 @@
     N.fix = here; S.here = here; N.course = c.heading != null && !isNaN(c.heading) ? c.heading : N.course;
     N.status = c.accuracy > ROUGH ? 'rough' : 'ok';
     drawYou(here, c.accuracy, N.status === 'rough' ? null : (N.compass === 'on' ? N.heading : N.course));
+    strAskNear(here, c.accuracy);   // at a reported problem: "Is this still a problem?" (streets.js)
     const dest = N.it.pts[0];
     if (metres(here, dest) < ARRIVE) { arrive(); return; }
     if (first) {

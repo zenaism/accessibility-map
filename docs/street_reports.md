@@ -3,6 +3,31 @@
 Status: **phase 1 built 2026-12-01, database script run the same day; published 2026-12-07.** Decision: D-134 in `docs/decisions.md`.
 **Phase 2 built and published 2026-12-07 (D-137, D-138): reports show on the map as signs and routes use them.** The database script with the new functions was run on the live project the same day (20 open Cincinnati reports answered from outside).
 
+**Phase 3 built and published 2026-12-08 (D-144): the map asks "Is this still a problem?". It shows on the live map once the database script is run again.**
+
+## What is built (phase 3: "Is this still a problem?")
+- **On the problem card:** the question with two buttons, Yes and No, under the note.
+- **At the spot:** when the device's position is within 30 m of a report (while following a route, after Show my location or
+  Near me), a small card over the map names the problem and asks the same question. It does not take the keyboard focus or
+  cover the next step, has a "Not now" button, and closes by itself 80 m past the spot. The same report is asked about at
+  most once a day per browser, and at most one card a minute. A report this browser sent in the last day is not asked about.
+- **Yes:** the report stays, the card says "Reported 6 days ago · still there today", and it is kept 60 more days.
+- **No:** the report leaves the map and the routes at once (one answer is enough), with "Removed from the map. Thank you." and
+  **Undo** (30 minutes). Older reports of the same kind within 10 m close with it (the map showed only the latest of them).
+  An open route is found again: before Start it simply changes; while following it says "Route updated: a reported problem
+  is gone."
+- **In the database:** No sets the report's `status` to `fixed` with `closed_at`; the row and its photos stay for the team
+  and are deleted by the 24-month purge. Answers are in `street_report_answers` (report, browser id, answer, time): no
+  position. `street_reports_open` gained `confirmed_at`; the page shows the question only when the list has that column,
+  so nothing changes on the live map until the script is run.
+- Files: `src/atlas/web/map/streets.js`, `src/atlas/web/map/nav.js`, `supabase/street_reports.sql`; tests in
+  `tests/test_street_still_there.py`. Diagram: `docs/architecture.md` section 28.
+- Try it with sample reports and no database: add `?reportsdemo=1` to the map address and open a street problem.
+- **To turn it on:** run `supabase/street_reports.sql` again in the Supabase SQL editor (safe to re-run). The pages are
+  already published.
+- Checked before publishing: the script was run in a local Postgres (PGlite), also on top of the version that was live,
+  and the whole flow was walked through against it in a browser (card, pop-up, Undo, route before and after Start).
+
 ## What is built (phase 2, local only: signs on the map and reports in routes)
 - **Signs:** one per open report, a shape for each level: red disc with a bar (high severity: can't get past), amber triangle (moderate: hard to get
   past), small yellow diamond (annoying). Zoomed out they merge into a counted group that shows the worst level.
@@ -56,7 +81,7 @@ One form, one window (revised 2026-12-01, `docs/design/where_picker_mockup.html`
 - **Database:** a separate table `street_reports` (not columns on `problem_reports`), the pin snapped to a walking-network
   *node* (`node_id` plus `graph_id`), photos in `street_report_photos` (up to 3, JPEG up to 250 KB). `add_street_details` and
   `delete_street_report` exist in the database but the form does not use them yet (details are sent with Submit).
-- **Not built:** "Still broken / Fixed" confirmations; the trust score is dropped as a gate (every open report counts, D-137);
+- **Not built:** the trust score is dropped as a gate (every open report counts, D-137); ("Still broken / Fixed" confirmations: built 2026-12-08, see phase 3 above);
   "my street reports" with Delete, and the same dropdown on the chat page's form for cities without street reports.
 
 ## The problem

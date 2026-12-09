@@ -236,6 +236,7 @@
       S.here = pos; drawYou(pos, p.coords.accuracy);
       map.setView(pos, Math.max(map.getZoom(), 16), { animate: !REDUCED.matches });
       say('Your location is on the map.');
+      strAskNear(pos, p.coords.accuracy);
     }, () => toast('Location not shared. Allow location in the browser to use this.'), { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 });
   };
   $('#zout').onclick = () => map.zoomOut();
@@ -685,7 +686,7 @@
     // Near me asks before the map jumps to another city (the check is on this device)
     const check = (p) => {
       const c = AtlasRegion.closest(CATALOG, p.coords.latitude, p.coords.longitude);
-      if (c && c.id === S.region) return done([p.coords.latitude, p.coords.longitude], p.coords.accuracy, 'Measured from your location. Distances are straight lines.');
+      if (c && c.id === S.region) { done([p.coords.latitude, p.coords.longitude], p.coords.accuracy, 'Measured from your location. Distances are straight lines.'); strAskNear([p.coords.latitude, p.coords.longitude], p.coords.accuracy); return; }
       S.nearCity = c ? c.id : null; S.prevView = S.view; S.view = 'nearfar'; render();
     };
     if (!navigator.geolocation) return centre();

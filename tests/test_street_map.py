@@ -84,7 +84,7 @@ def _fn(name):
 def test_the_public_list_gives_the_spot_and_keeps_the_sender_out():
     f = _fn("street_reports_open")
     cols = re.search(r"returns table \((.*?)\)\nlanguage", f, re.S).group(1)
-    assert [c.split()[0] for c in cols.replace("\n", " ").split(",")] == ["ref", "category", "severity", "lat", "lon", "street_label", "observed_at", "note", "photo_count"]
+    assert [c.split()[0] for c in cols.replace("\n", " ").split(",")] == ["ref", "category", "severity", "lat", "lon", "street_label", "observed_at", "note", "photo_count", "confirmed_at"]
     for private in ("device_id", "page_url", "user_agent", "team_notes", "accuracy_m", "location_source"):
         assert private not in f
     assert "r.region = p_region" in f and "r.expires_at > now()" in f

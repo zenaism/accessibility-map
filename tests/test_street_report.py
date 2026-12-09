@@ -28,7 +28,7 @@ def test_script_parses_as_postgres():
 
 
 def test_browsers_cannot_touch_the_tables_or_the_view():
-    for t in ("street_reports", "street_report_photos"):
+    for t in ("street_reports", "street_report_photos", "street_report_answers"):
         assert f"alter table public.{t} enable row level security" in SQL
         assert f"revoke all on public.{t} from anon, authenticated" in SQL
     assert "revoke all on public.street_reports_review from anon, authenticated" in SQL
@@ -39,6 +39,7 @@ def test_the_only_public_doors_are_these_functions():
     grants = re.findall(r"grant execute on function public\.(\w+) to anon", SQL)
     assert sorted(grants) == [
         "add_street_details",
+        "answer_street_report",  # D-144: "Is this still a problem?"
         "delete_street_report",
         "street_ping",
         "street_report_photo",  # D-137: this and the next let the map show a report

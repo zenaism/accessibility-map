@@ -50,6 +50,29 @@ create table if not exists public.street_report_photos (
 alter table public.street_reports add column if not exists is_public boolean not null default true;
 alter table public.street_reports alter column is_public set default true;
 
+-- "Is this still a problem?" (D-144): what visitors answered about a report.
+--   confirmed_at   the last "Yes"; it also keeps the report 60 more days
+--   closed_at      when a "No" took it off the map (status becomes 'fixed'); null when the team closed it, or nobody did
+--   status_before  the status it had then, so an Undo puts it back
+--   closed_with    the report the "No" was about: older reports of the same kind at the same spot close with it
+alter table public.street_reports add column if not exists confirmed_at timestamptz;
+alter table public.street_reports add column if not exists closed_at timestamptz;
+alter table public.street_reports add column if not exists status_before text;
+alter table public.street_reports add column if not exists closed_with uuid;
+
+-- One answer per browser per report; a new answer replaces the old one. No name, account, position or IP address.
+create table if not exists public.street_report_answers (
+  report_id  uuid not null references public.street_reports (id) on delete cascade,
+  device_id  uuid not null,                                            -- the same random browser id reports use
+  answer     text not null check (answer in ('still_there', 'gone')),
+  created_at timestamptz not null default now(),
+  primary key (report_id, device_id)
+);
+create index if not exists street_report_answers_device_idx on public.street_report_answers (device_id, created_at);
+create index if not exists street_report_answers_created_idx on public.street_report_answers (created_at);
+alter table public.street_report_answers enable row level security;
+revoke all on public.street_report_answers from anon, authenticated;
+
 alter table public.street_reports enable row level security;
 alter table public.street_report_photos enable row level security;
 revoke all on public.street_reports from anon, authenticated;
@@ -163,15 +186,21 @@ grant execute on function public.delete_street_report to anon, authenticated;
 -- setting its status to fixed, wont_fix or duplicate.
 -- Requests for a personal service (an accommodation, trash cart help) are not street conditions and are never listed.
 -- The page asks once for the whole city, so the database is not told where a visitor looks or walks.
+-- confirmed_at is the last time a visitor answered "Yes" to "Is this still a problem?" (D-144, further down); null until then.
+-- The list gained that column on 2026-12-08, and a function's result cannot be changed in place: it is dropped and made
+-- again in one transaction, so the page never finds it missing.
+begin;
+drop function if exists public.street_reports_open(text);
 create or replace function public.street_reports_open(p_region text)
 returns table (ref text, category text, severity text, lat double precision, lon double precision, street_label text,
-               observed_at timestamptz, note text, photo_count smallint)
+               observed_at timestamptz, note text, photo_count smallint, confirmed_at timestamptz)
 language sql stable security definer set search_path = public as $$
   select upper(substr(r.id::text, 1, 8)), r.category, r.severity, r.lat, r.lon, r.street_label, r.observed_at,
          case when r.is_public
                and r.note !~* '(https?://|www\.|[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}|[0-9][0-9 ().-]{7,}[0-9])'
               then left(r.note, 600) end,
-         case when r.is_public then r.photo_count else 0::smallint end
+         case when r.is_public then r.photo_count else 0::smallint end,
+         r.confirmed_at
     from street_reports r
    where r.region = p_region
      and r.status not in ('fixed', 'wont_fix', 'duplicate')
@@ -182,6 +211,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.street_reports_open from public;
 grant execute on function public.street_reports_open to anon, authenticated;
+commit;
 
 -- One public photo of a street report, as base64 JPEG (null when there is none or the report is not public).
 create or replace function public.street_report_photo(p_ref text, p_position int) returns text
@@ -198,6 +228,89 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function public.street_report_photo from public;
 grant execute on function public.street_report_photo to anon, authenticated;
+
+-- "Is this still a problem?" (D-144). The map asks it on the problem card and when a visitor is at the spot.
+--   'still_there'  the report stays, shows "still there <when>" and is kept 60 more days
+--   'gone'         the report leaves the map and the routes at once: its status becomes 'fixed'. The row and its photos stay
+--                  in the table (hidden from everyone but the team), so a wrong tap can be undone and the record of how
+--                  long the problem lasted is kept; purge_old_street_reports deletes it after 24 months like every report.
+--   'undo'         takes back this browser's "gone" of the last 30 minutes; the report returns if that answer closed it
+-- Returns 'open' (the report is on the map), 'closed' (it is not) or 'missing' (no such report in this city).
+-- How many "gone" answers close a report is the one number below (v_need). It is 1: the owner wants a removed barrier off
+-- the map at once, as reports show at once (D-137). Only answers given after the last "Yes" count.
+-- The map shows only the latest report of a kind at a spot (D-138), so "gone" is about the spot: earlier open reports of
+-- the same kind within 10 m close with it, or the older one would come back in its place. Undo reopens them together.
+-- The answer carries the report's code and the browser's random id, never a position.
+create or replace function public.answer_street_report(p_ref text, p_region text, p_device_id uuid, p_answer text)
+returns text
+language plpgsql security definer set search_path = public as $$
+declare
+  v_need constant int := 1;
+  r street_reports%rowtype;
+  v_open boolean;
+  v_gone int;
+  n int;
+begin
+  if p_answer is null or p_answer not in ('still_there', 'gone', 'undo') then
+    raise exception 'Unknown answer.';
+  end if;
+  if p_device_id is null then raise exception 'Unknown answer.'; end if;
+  perform pg_advisory_xact_lock(7003);                                 -- one writer at a time, so the limits and the count cannot race
+  select * into r from street_reports
+   where upper(substr(id::text, 1, 8)) = upper(p_ref) and region = p_region
+   order by created_at desc limit 1;
+  if not found then return 'missing'; end if;
+  v_open := r.status not in ('fixed', 'wont_fix', 'duplicate') and r.expires_at > now();
+
+  if p_answer = 'undo' then
+    delete from street_report_answers
+     where report_id = r.id and device_id = p_device_id and answer = 'gone' and created_at > now() - interval '30 minutes';
+    get diagnostics n = row_count;
+    if n > 0 and r.closed_at is not null and r.status = 'fixed' then   -- closed by visitors, not by the team
+      select count(*) into v_gone from street_report_answers
+       where report_id = r.id and answer = 'gone' and created_at > coalesce(r.confirmed_at, '-infinity');
+      if v_gone < v_need then
+        update street_reports
+           set status = coalesce(status_before, 'new'), closed_at = null, status_before = null, closed_with = null, updated_at = now()
+         where (id = r.id or closed_with = r.id) and status = 'fixed' and closed_at is not null;
+        return 'open';
+      end if;
+    end if;
+    return case when v_open then 'open' else 'closed' end;
+  end if;
+
+  if not v_open then return 'closed'; end if;                          -- already off the map: nothing to add
+  if (select count(*) from street_report_answers where created_at > now() - interval '1 hour') >= 1000 then
+    raise exception 'Very busy right now; please try again in an hour.';
+  end if;
+  if (select count(*) from street_report_answers
+       where device_id = p_device_id and created_at > now() - interval '1 day') >= 40 then
+    raise exception 'Too many answers from this device today; please try again tomorrow.';
+  end if;
+  insert into street_report_answers (report_id, device_id, answer) values (r.id, p_device_id, p_answer)
+  on conflict (report_id, device_id) do update set answer = excluded.answer, created_at = now();
+
+  if p_answer = 'still_there' then
+    update street_reports
+       set confirmed_at = now(), expires_at = greatest(expires_at, now() + interval '60 days'), updated_at = now()
+     where id = r.id;
+    return 'open';
+  end if;
+  select count(*) into v_gone from street_report_answers
+   where report_id = r.id and answer = 'gone' and created_at > coalesce(r.confirmed_at, '-infinity');
+  if v_gone >= v_need then
+    update street_reports s
+       set status_before = s.status, status = 'fixed', closed_at = now(), closed_with = r.id, updated_at = now()
+     where s.id = r.id
+        or (s.region = r.region and s.category = r.category and s.observed_at <= r.observed_at
+            and s.status not in ('fixed', 'wont_fix', 'duplicate')
+            and sqrt(power((s.lat - r.lat) * 111320, 2) + power((s.lon - r.lon) * 111320 * cos(radians(r.lat)), 2)) <= 10);
+    return 'closed';
+  end if;
+  return 'open';
+end $$;
+revoke all on function public.answer_street_report from public;
+grant execute on function public.answer_street_report to anon, authenticated;
 
 -- The page asks this before showing the button, so nobody sees a form that cannot save.
 create or replace function public.street_ping() returns text
@@ -221,7 +334,10 @@ create or replace view public.street_reports_review as
 select
   upper(substr(id::text, 1, 8)) as ref,
   created_at, status, category, severity, street_label, region, lat, lon, note, photo_count,
-  location_source, accuracy_m, expires_at, team_notes, id, is_public
+  location_source, accuracy_m, expires_at, team_notes, id, is_public,
+  confirmed_at, closed_at,                                             -- visitors' "still there" and "gone" (D-144)
+  (select count(*) from public.street_report_answers a where a.report_id = street_reports.id and a.answer = 'still_there') as said_still_there,
+  (select count(*) from public.street_report_answers a where a.report_id = street_reports.id and a.answer = 'gone') as said_gone
 from public.street_reports
 order by created_at desc;
 revoke all on public.street_reports_review from anon, authenticated;

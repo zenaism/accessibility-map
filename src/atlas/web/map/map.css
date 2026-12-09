@@ -295,6 +295,24 @@ html:not([data-theme="dark"]) .ax dialog.fbdlg h2, html:not([data-theme="dark"])
 .ax .badge.strsev.hard { background: var(--partial-bg); color: var(--partial-fg); border-color: var(--partial-bd); }
 .ax .strcard .conf { margin: 0; }
 .ax .strnote { margin: 0; padding: var(--s3) var(--s4); border-left: 3px solid var(--line); background: var(--surface); border-radius: 0 var(--r-card) var(--r-card) 0; overflow-wrap: anywhere; }
+/* "Is this still a problem?" (D-144): on the problem card, and in the small card over the map when you are at the spot */
+.ax .strask { display: grid; gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--line); }
+.ax .strask .q { margin: 0; font-weight: var(--fw-bold); }
+.ax .strask .rowbtns { display: grid; grid-template-columns: 1fr 1fr; }
+.ax .strask .btn { min-height: max(48px, var(--btn-h)); }
+.ax .strask .btn[aria-disabled=true] { opacity: .6; pointer-events: none; }
+.ax .strask p[role=status] { margin: 0; }
+.ax .strask.done { display: flex; align-items: center; gap: var(--s2); margin: 0; font-weight: var(--fw-med); }
+.ax .strask.done:focus { outline: none; }
+.ax .strpop { position: absolute; left: var(--s2); right: var(--s2); bottom: calc(var(--strpop-b, 0px) + var(--s2)); z-index: 660; display: grid; gap: var(--s2); padding: var(--s3) var(--s4); background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); }
+.ax .strpop .head { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s3); align-items: center; }
+.ax .strpop .head .sgn { width: 30px; height: 30px; }
+.ax .strpop .head .btn { min-width: var(--target); min-height: var(--target); }
+.ax .strpop .t { margin: 0; font-size: var(--fs-body); font-weight: var(--fw-bold); }
+.ax .strpop .txt { min-width: 0; }
+.ax .strpop .txt p { margin: 0; overflow-wrap: anywhere; }
+.ax .strpop .strask { border-top: 0; padding-top: 0; }
+@media (min-width: 900px) { .ax .strpop { left: 50%; right: auto; transform: translateX(-50%); width: min(380px, calc(100% - 32px)); bottom: calc(var(--s5) + 28px); } }
 .ax .strlink { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s3); min-height: max(48px, var(--btn-h)); padding: 0 var(--s4); border: var(--bw) solid var(--control); border-radius: var(--r-btn); background: var(--surface); color: var(--text); font-weight: var(--fw-bold); }
 .ax .strlink .cnt { margin-left: auto; color: var(--muted); font-weight: var(--fw-reg); }
 .ax .strlink:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
