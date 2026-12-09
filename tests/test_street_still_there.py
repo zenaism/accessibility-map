@@ -184,7 +184,7 @@ def test_at_the_spot_a_slim_bar_over_the_search_field_asks_without_taking_the_fo
     assert abs(box["y"] - search["y"]) <= 1 and abs(box["x"] - search["x"]) <= 1  # phone: it lies over the search field
     assert box["height"] >= search["height"] - 1 and abs(box["width"] - search["width"]) <= 1  # and hides all of it
     assert box["y"] + box["height"] <= sheet["y"] + 1  # never under the sheet
-    for q in (".topstack .rowbtns", ".zoom", ".legend-btn"):  # nothing else is covered: what is under it moves down
+    for q in (".zoom", ".legend-btn"):  # nothing else is covered: what it would overlap moves down
         assert pg.locator(q).first.bounding_box()["y"] >= box["y"] + box["height"] - 1, q
     pg.focus("#q")  # someone uses the search: the bar steps aside, under the search and the buttons
     top = pg.locator(".topstack").bounding_box()

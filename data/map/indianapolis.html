@@ -1119,7 +1119,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .ax .credit { position: absolute; left: var(--s2); bottom: var(--s2); z-index: 500; font-size: var(--fs-small); background: var(--surface); color: var(--text); padding: 2px 8px; border-radius: var(--r-sm); max-width: 70%; }
 .ax .leftcol { display: contents; }
 .ax .topstack { position: absolute; left: var(--s3); right: var(--s3); top: var(--s3); display: grid; gap: var(--s2); z-index: 600; }
-.ax .zoom { position: absolute; right: var(--s3); top: calc(190px*var(--k)); display: grid; gap: var(--s2); z-index: 500; }
+.ax .zoom { position: absolute; right: var(--s3); top: calc(120px*var(--k)); display: grid; gap: var(--s2); z-index: 500; }
 .ax .zoom .btn { box-shadow: var(--shadow); font-size: 22px; font-weight: var(--fw-bold); }
 .ax .panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 62%; z-index: 700; background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; }
 .ax .panel .grab { margin: var(--s2) auto var(--s1); flex: none; }
@@ -1177,7 +1177,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   .ax .tabbar { display: none; }
   .ax .phone-bar { display: none; }
   .ax .dim { display: none; }
-  .ax .topstack .listbox { position: absolute; left: var(--s4); right: var(--s4); top: 76px; }
+  .ax .topstack .listbox { position: absolute; left: var(--s4); right: var(--s4); top: 76px; z-index: 5; }
 }
 .ax [hidden] { display: none !important; }
 /* pieces of the chosen frames that the foundation does not carry (reported to B0 in docs/ui_components.md) */
@@ -1198,7 +1198,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .ax .city-btn .ic { width: calc(20px*var(--k)); height: calc(20px*var(--k)); }
 .ax .appbar.phone-bar .title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 359px) { .ax .appbar.phone-bar .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .ax .appbar.phone-bar .city-btn { margin-right: auto; } }
-.ax .regionpill { position: absolute; left: 50%; transform: translateX(-50%); top: calc(150px*var(--k)); z-index: 650; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-chip); box-shadow: var(--shadow); padding: var(--s1) var(--s3); display: flex; align-items: center; gap: var(--s3); font-weight: var(--fw-med); max-width: calc(100% - 24px); }
+.ax .regionpill { position: absolute; left: 50%; transform: translateX(-50%); top: calc(80px*var(--k)); z-index: 650; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-chip); box-shadow: var(--shadow); padding: var(--s1) var(--s3); display: flex; align-items: center; gap: var(--s3); font-weight: var(--fw-med); max-width: calc(100% - 24px); }
 .ax .regionpill .pilltxt { display: inline-flex; align-items: center; gap: var(--s2); }
 .ax .regionpill.failed { border-color: var(--danger-bd); background: var(--danger-bg); color: var(--danger-fg); }
 @media (min-width: 900px) { .ax .regionpill { top: var(--s3); } }
@@ -1237,7 +1237,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .ax .zlab .pinlabel { display: block; }
 
 /* Legend button: always on the map. Desktop bottom-left; phone left, under the search buttons. */
-.ax .legend-btn { position: absolute; left: var(--s3); z-index: 500; box-shadow: var(--shadow); top: calc(190px*var(--k)); bottom: auto; }
+.ax .legend-btn { position: absolute; left: var(--s3); z-index: 500; box-shadow: var(--shadow); top: calc(120px*var(--k)); bottom: auto; }
 @media (min-width: 900px) { .ax .legend-btn { top: auto; bottom: 36px; } }
 
 /* chips that wrap, the filter count, stars on the place card */
@@ -1260,7 +1260,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .ax .panel.mini .keep { cursor: pointer; }
 .ax .rateblock .lbl { margin: 0; }
 .ax .legend-pop { position: absolute; left: var(--s3); bottom: 84px; z-index: 600; width: min(320px, calc(100% - 24px)); max-height: calc(100% - 120px); overflow: auto; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); padding: var(--s2) var(--s3) var(--s3); display: grid; gap: var(--s2); outline: none; }
-@media (max-width: 899px) { .ax .legend-pop { z-index: 800; bottom: auto; top: calc(190px*var(--k) + 52px); } }
+@media (max-width: 899px) { .ax .legend-pop { z-index: 800; bottom: auto; top: calc(120px*var(--k) + 52px); } }
 .ax .legend-head { display: flex; align-items: center; justify-content: space-between; }
 .ax .legend-head h2 { font-size: var(--fs-lead); font-weight: var(--fw-bold); }
 .ax .legend-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
@@ -1287,7 +1287,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .ax .legend-src { margin: 0; font-size: var(--fs-small); color: var(--muted); line-height: 1.35; }
 @media (prefers-reduced-motion: reduce) { .ax .legend-more, .ax .legend-toggle::after { transition: none; } }
 
-/* desktop: the Saved places button sits beside Near me, so the start list does not repeat it */
+/* desktop: the Saved places button sits under the search, so the start list does not repeat it */
 .ax .panel .grab { position: relative; } .ax .panel .grab::after { content: ""; position: absolute; inset: -12px -40px; }
 .ax .rateblock .lbl { font-weight: var(--fw-reg); color: var(--muted); font-size: var(--fs-body); }
 .ax .rateblock .wrong-line { border-top: 1px solid var(--line); min-height: 44px; }
@@ -1420,8 +1420,6 @@ html:not([data-theme="dark"]) .ax dialog.fbdlg h2, html:not([data-theme="dark"])
 @media (min-width: 900px) { .ax .strpop { left: 50%; right: auto; translate: -50% 0; width: min(400px, calc(100% - 140px)); } }
 /* while the bar shows, what sits under it at the top of the map moves down by its height */
 @media (max-width: 899px) { .ax.strasking .zoom, .ax.strasking .legend-btn, .ax.strasking .regionpill { translate: 0 var(--strpop-h, 0px); } }
-.ax.strcover .topstack > .rowbtns { translate: 0 var(--strpop-h, 0px); }
-@media (min-width: 900px) { .ax .topstack #near { flex: 1 1 auto; } }
 /* phone: a short home sheet, so the map keeps most of the screen: the place types are one line each, icon beside the word */
 @media (max-width: 899px) {
   .ax .tile-grid.three .tile.sm { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--target); padding: 0 var(--s1); font-weight: var(--fw-med); }
@@ -1970,7 +1968,7 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
   <path d="M16 9a5 5 0 0 1 0 6" />
   <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></symbol><symbol id="lucide-yes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" />
   <path d="m9 12 2 2 4-4" /></symbol></defs></svg>
-<a class="skip" href="#panel-body">Skip to the places</a><header class="appbar phone-bar"><button class="btn btn-ghost btn-icon" aria-label="Back" id="back" hidden type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-back"/></svg></button><h1 class="title" id="appbar-title">Accessibility Map</h1><button type="button" class="btn btn-ghost city-btn" id="city-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose a city"><span class="cn">Choose city</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-down"/></svg></button><button type="button" class="theme-toggle" role="switch" aria-checked="false" aria-label="Dark theme" data-theme-toggle="" id="theme-toggle"><span class="ts-track"><svg class="ic ts-sun" aria-hidden="true" focusable="false"><use href="#lucide-sun"/></svg><svg class="ic ts-moon" aria-hidden="true" focusable="false"><use href="#lucide-moon"/></svg><span class="ts-knob"></span></span></button></header><div class="only-desktop"><header class="appbar top"><span class="brand"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-map"/></svg>Accessibility Map</span><button type="button" class="btn btn-ghost city-btn" id="city-btn-d" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose a city"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-pin"/></svg><span class="cn">Choose city</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-down"/></svg></button><nav class="nav-links" aria-label="Main"><a class="btn btn-ghost" href="#" aria-current="page" data-tab="map"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-map"/></svg><span>Map</span></a><a class="btn btn-ghost" href="#saved" data-tab="saved" data-atlas-emit="atlas:open-saved"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-save"/></svg><span>Saved</span></a><button type="button" class="theme-toggle" role="switch" aria-checked="false" aria-label="Dark theme" data-theme-toggle=""><span class="ts-track"><svg class="ic ts-sun" aria-hidden="true" focusable="false"><use href="#lucide-sun"/></svg><svg class="ic ts-moon" aria-hidden="true" focusable="false"><use href="#lucide-moon"/></svg><span class="ts-knob"></span></span></button><a class="btn btn-secondary" href="#report" data-tab="report" data-atlas-emit="atlas:open-report"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-report"/></svg><span>Report a problem</span></a><a class="btn btn-primary" href="ask.html" data-tab="ask" data-atlas-emit="atlas:open-ask"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-ask"/></svg><span>Ask</span></a></nav></header><div class="city-pop" id="city-pop" role="region" aria-label="Cities" hidden></div></div><main class="main"><h1 class="vh only-desktop">Accessibility Map</h1><div class="leftcol"><div class="topstack"><div class="search" role="search" aria-label="Search places"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-search"/></svg><input type="search" id="q" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug" placeholder="Search places" aria-label="Search places" autocomplete="off" enterkeyhint="search"><button class="btn btn-ghost btn-icon" aria-label="Clear search" id="qclear" hidden type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-close"/></svg></button><button class="btn btn-ghost btn-icon" aria-label="Filter by type" id="filter" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-filter"/></svg></button></div><div class="listbox" role="listbox" id="sug" aria-label="Suggestions" hidden></div><div class="rowbtns" style="flex-wrap:nowrap"><button class="btn btn-secondary" id="near" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-near"/></svg><span>Near me</span></button><span class="only-desktop" style="display:contents"><a class="btn btn-secondary" id="saved-open" href="#saved" data-go="saved" style="flex:1 1 auto"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-save"/></svg><span>Saved places<span id="saved-count"></span></span></a></span></div></div><section class="panel" id="panel" aria-label="Places"><div class="grab"></div><div class="panel-body" id="panel-body" tabindex="-1"></div></section></div><div class="mapwrap" role="region" aria-label="Map. A visual companion: every place on the map is also in the list."><div id="map"></div><button type="button" class="btn btn-secondary only-desktop lc-toggle" id="lc-toggle" aria-expanded="true" aria-controls="panel" aria-label="Hide places" data-label="Hide places"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-back"/></svg></button><button type="button" class="btn btn-secondary legend-btn" id="legend-open"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-info"/></svg><span>Legend</span></button><div class="regionpill" id="region-pill" role="status" aria-live="polite" hidden></div><div class="zoom"><button type="button" class="btn btn-icon btn-secondary" id="zin" aria-label="Zoom in">+</button><button type="button" class="btn btn-icon btn-secondary" id="zout" aria-label="Zoom out">−</button><button class="btn btn-secondary btn-icon" aria-label="Show my location" id="locate" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-near"/></svg></button><button class="btn btn-secondary btn-icon" aria-label="Show all places" id="places-toggle" hidden type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-pin"/></svg></button></div><span class="credit">USGS The National Map · Places: Overture Maps</span></div><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="lucide-volume" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol></defs></svg><section class="ch-app ch-embed" id="chat-dock" aria-label="Assistant" hidden><div class="ch-col"><div class="chat-head"><div class="titles"><h2>Assistant</h2><p class="sub"><span class="vh" id="ch-mode">Guided mode</span><span id="ch-city-line">Answering for Cincinnati and Oxford</span></p></div><button type="button" class="theme-toggle" role="switch" aria-checked="false" aria-label="Dark theme" data-theme-toggle="" id="ch-theme-toggle"><span class="ts-track"><svg class="ic ts-sun" aria-hidden="true" focusable="false"><use href="#lucide-sun"/></svg><svg class="ic ts-moon" aria-hidden="true" focusable="false"><use href="#lucide-moon"/></svg><span class="ts-knob"></span></span></button><button type="button" class="btn btn-secondary btn-icon withlabel" id="ch-settings-btn" aria-expanded="false" aria-controls="settings"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-settings"/></svg><span class="vh lbl">Settings</span></button><button class="btn btn-ghost btn-icon" aria-label="Close" id="ch-close" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-close"/></svg></button></div><section class="settings" id="settings" aria-label="Settings" hidden></section><div class="mw"><div id="ch-banner"></div><div class="log" id="ch-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation" tabindex="0"></div></div><form class="compose cv-a" id="ch-form" aria-label="Ask a question" novalidate><div id="ch-voice"></div><div id="ch-attach" hidden></div><div class="composer"><textarea id="ch-q" rows="1" aria-label="Your question" placeholder="Ask about a place" enterkeyhint="send" autocomplete="off"></textarea><button class="btn btn-ghost btn-icon mic" aria-label="Speak" id="ch-mic" aria-pressed="false" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-mic"/></svg></button><button class="btn btn-ghost btn-icon" aria-label="Add photo" id="ch-photo" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-camera"/></svg></button><button class="btn btn-icon btn-send" aria-label="Send" id="ch-send" type="submit"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-send"/></svg></button></div><p class="hint small" id="ch-hint" role="status" hidden></p><input type="file" accept="image/*" id="ch-file" class="vh" tabindex="-1" aria-hidden="true"></form></div><div class="vh" id="ch-live" role="status" aria-live="polite" aria-atomic="true"></div></section></main><div class="only-phone"><nav class="tabbar four" aria-label="Main"><a class="tab" href="#" aria-label="Map" aria-current="page" data-tab="map"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-map"/></svg><span>Map</span></a><a class="tab" href="#saved" aria-label="Saved" data-tab="saved" data-atlas-emit="atlas:open-saved"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-save"/></svg><span>Saved</span></a><a class="tab" href="ask.html" aria-label="Ask" data-tab="ask" data-atlas-emit="atlas:open-ask"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-ask"/></svg><span>Ask</span></a><a class="tab" href="#report" aria-label="Report a problem" data-tab="report" data-atlas-emit="atlas:open-report"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-report"/></svg><span>Report</span></a></nav></div><p class="vh" id="live" role="status" aria-live="polite"></p><span id="asof" hidden></span>
+<a class="skip" href="#panel-body">Skip to the places</a><header class="appbar phone-bar"><button class="btn btn-ghost btn-icon" aria-label="Back" id="back" hidden type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-back"/></svg></button><h1 class="title" id="appbar-title">Accessibility Map</h1><button type="button" class="btn btn-ghost city-btn" id="city-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose a city"><span class="cn">Choose city</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-down"/></svg></button><button type="button" class="theme-toggle" role="switch" aria-checked="false" aria-label="Dark theme" data-theme-toggle="" id="theme-toggle"><span class="ts-track"><svg class="ic ts-sun" aria-hidden="true" focusable="false"><use href="#lucide-sun"/></svg><svg class="ic ts-moon" aria-hidden="true" focusable="false"><use href="#lucide-moon"/></svg><span class="ts-knob"></span></span></button></header><div class="only-desktop"><header class="appbar top"><span class="brand"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-map"/></svg>Accessibility Map</span><button type="button" class="btn btn-ghost city-btn" id="city-btn-d" aria-haspopup="dialog" aria-expanded="false" aria-label="Choose a city"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-pin"/></svg><span class="cn">Choose city</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-down"/></svg></button><nav class="nav-links" aria-label="Main"><a class="btn btn-ghost" href="#" aria-current="page" data-tab="map"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-map"/></svg><span>Map</span></a><a class="btn btn-ghost" href="#saved" data-tab="saved" data-atlas-emit="atlas:open-saved"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-save"/></svg><span>Saved</span></a><button type="button" class="theme-toggle" role="switch" aria-checked="false" aria-label="Dark theme" data-theme-toggle=""><span class="ts-track"><svg class="ic ts-sun" aria-hidden="true" focusable="false"><use href="#lucide-sun"/></svg><svg class="ic ts-moon" aria-hidden="true" focusable="false"><use href="#lucide-moon"/></svg><span class="ts-knob"></span></span></button><a class="btn btn-secondary" href="#report" data-tab="report" data-atlas-emit="atlas:open-report"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-report"/></svg><span>Report a problem</span></a><a class="btn btn-primary" href="ask.html" data-tab="ask" data-atlas-emit="atlas:open-ask"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-ask"/></svg><span>Ask</span></a></nav></header><div class="city-pop" id="city-pop" role="region" aria-label="Cities" hidden></div></div><main class="main"><h1 class="vh only-desktop">Accessibility Map</h1><div class="leftcol"><div class="topstack"><div class="search" role="search" aria-label="Search places"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-search"/></svg><input type="search" id="q" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sug" placeholder="Search places" aria-label="Search places" autocomplete="off" enterkeyhint="search"><button class="btn btn-ghost btn-icon" aria-label="Clear search" id="qclear" hidden type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-close"/></svg></button><button class="btn btn-ghost btn-icon" aria-label="Filter by type" id="filter" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-filter"/></svg></button></div><div class="listbox" role="listbox" id="sug" aria-label="Suggestions" hidden></div><div class="rowbtns only-desktop"><a class="btn btn-secondary" id="saved-open" href="#saved" data-go="saved" style="flex:1 1 auto"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-save"/></svg><span>Saved places<span id="saved-count"></span></span></a></div></div><section class="panel" id="panel" aria-label="Places"><div class="grab"></div><div class="panel-body" id="panel-body" tabindex="-1"></div></section></div><div class="mapwrap" role="region" aria-label="Map. A visual companion: every place on the map is also in the list."><div id="map"></div><button type="button" class="btn btn-secondary only-desktop lc-toggle" id="lc-toggle" aria-expanded="true" aria-controls="panel" aria-label="Hide places" data-label="Hide places"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-back"/></svg></button><button type="button" class="btn btn-secondary legend-btn" id="legend-open"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-info"/></svg><span>Legend</span></button><div class="regionpill" id="region-pill" role="status" aria-live="polite" hidden></div><div class="zoom"><button type="button" class="btn btn-icon btn-secondary" id="zin" aria-label="Zoom in">+</button><button type="button" class="btn btn-icon btn-secondary" id="zout" aria-label="Zoom out">−</button><button class="btn btn-secondary btn-icon" aria-label="Show my location" id="locate" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-near"/></svg></button><button class="btn btn-secondary btn-icon" aria-label="Show all places" id="places-toggle" hidden type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-pin"/></svg></button></div><span class="credit">USGS The National Map · Places: Overture Maps</span></div><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><symbol id="lucide-volume" viewBox="0 0 24 24"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/></symbol></defs></svg><section class="ch-app ch-embed" id="chat-dock" aria-label="Assistant" hidden><div class="ch-col"><div class="chat-head"><div class="titles"><h2>Assistant</h2><p class="sub"><span class="vh" id="ch-mode">Guided mode</span><span id="ch-city-line">Answering for Cincinnati and Oxford</span></p></div><button type="button" class="theme-toggle" role="switch" aria-checked="false" aria-label="Dark theme" data-theme-toggle="" id="ch-theme-toggle"><span class="ts-track"><svg class="ic ts-sun" aria-hidden="true" focusable="false"><use href="#lucide-sun"/></svg><svg class="ic ts-moon" aria-hidden="true" focusable="false"><use href="#lucide-moon"/></svg><span class="ts-knob"></span></span></button><button type="button" class="btn btn-secondary btn-icon withlabel" id="ch-settings-btn" aria-expanded="false" aria-controls="settings"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-settings"/></svg><span class="vh lbl">Settings</span></button><button class="btn btn-ghost btn-icon" aria-label="Close" id="ch-close" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-close"/></svg></button></div><section class="settings" id="settings" aria-label="Settings" hidden></section><div class="mw"><div id="ch-banner"></div><div class="log" id="ch-log" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation" tabindex="0"></div></div><form class="compose cv-a" id="ch-form" aria-label="Ask a question" novalidate><div id="ch-voice"></div><div id="ch-attach" hidden></div><div class="composer"><textarea id="ch-q" rows="1" aria-label="Your question" placeholder="Ask about a place" enterkeyhint="send" autocomplete="off"></textarea><button class="btn btn-ghost btn-icon mic" aria-label="Speak" id="ch-mic" aria-pressed="false" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-mic"/></svg></button><button class="btn btn-ghost btn-icon" aria-label="Add photo" id="ch-photo" type="button"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-camera"/></svg></button><button class="btn btn-icon btn-send" aria-label="Send" id="ch-send" type="submit"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-send"/></svg></button></div><p class="hint small" id="ch-hint" role="status" hidden></p><input type="file" accept="image/*" id="ch-file" class="vh" tabindex="-1" aria-hidden="true"></form></div><div class="vh" id="ch-live" role="status" aria-live="polite" aria-atomic="true"></div></section></main><div class="only-phone"><nav class="tabbar four" aria-label="Main"><a class="tab" href="#" aria-label="Map" aria-current="page" data-tab="map"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-map"/></svg><span>Map</span></a><a class="tab" href="#saved" aria-label="Saved" data-tab="saved" data-atlas-emit="atlas:open-saved"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-save"/></svg><span>Saved</span></a><a class="tab" href="ask.html" aria-label="Ask" data-tab="ask" data-atlas-emit="atlas:open-ask"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-ask"/></svg><span>Ask</span></a><a class="tab" href="#report" aria-label="Report a problem" data-tab="report" data-atlas-emit="atlas:open-report"><svg class="ic" aria-hidden="true" focusable="false"><use href="#lucide-report"/></svg><span>Report</span></a></nav></div><p class="vh" id="live" role="status" aria-live="polite"></p><span id="asof" hidden></span>
 <script>/* Atlas UI foundation (session B0): events, behaviours and small helpers shared by every screen.
    Depends on theme-boot.js (window.atlasTheme). No network requests. Plain ES5 so it runs in every browser we support.
 
@@ -4360,8 +4358,10 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
           if (!lyr) { done(null, cv); return; }
           const g = cv.getContext('2d'), k = (size.x / lyr.extent) * s, scale = Math.pow(2, c.z), list = [], boxes = [];
           const ox = (c.x - (ax << d)) * size.x, oy = (c.y - (ay << d)) * size.y;
-          const fill = css('--pin-unknown', '#59646C'), edge = css('--pin-edge', '#10212B'), label = c.z >= FEAT_ZOOM.label, rad = c.z < 13 ? 2.2 : c.z < 15 ? 3 : 3.6;
-          g.font = '600 11px system-ui, sans-serif'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+          // SOFT: places with nothing known about access are quiet grey (3.6:1 on white, enough to see the shape), so the
+          // places with facts stand out (owner, 2026-12-08: "more grey, smoother")
+          const SOFT = '#7B8891', fill = css('--pin-unknown', '#59646C'), edge = css('--pin-edge', '#10212B'), label = c.z >= FEAT_ZOOM.label, rad = c.z < 13 ? 2.2 : c.z < 15 ? 3 : 3.6;
+          g.font = '500 11px system-ui, sans-serif'; g.textBaseline = 'middle'; g.lineJoin = 'round';
           const seen = new Set(), pending = [];
           for (let i = 0; i < lyr.length; i++) {
             const f = lyr.feature(i), p = f.properties, pt = f.loadGeometry()[0][0], px = pt.x * k - ox, py = pt.y * k - oy;
@@ -4371,14 +4371,19 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
             const spot = Math.round(px) + ',' + Math.round(py);     // many places share one building: draw one dot
             if (!seen.has(spot)) {
               seen.add(spot);
-              if (c.z >= 15) {                                      // the same look as a rated pin: white disc, dark edge, and a badge for what is known
+              if (c.z >= 15) {
                 const lk = links[String(p.i).replace(/-/g, '').slice(0, 12)], k = lk && lk.k !== 'unknown' ? lk.k : 'unknown';
-                g.beginPath(); g.arc(px, py, 8, 0, 6.2832); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = edge; g.stroke();
-                g.beginPath(); g.arc(px, py, 2.6, 0, 6.2832); g.fillStyle = edge; g.fill();
-                badge(g, px + 7, py - 7, k, fill);
+                if (k === 'unknown') {                              // nothing known: a small white disc with a thin grey edge
+                  g.beginPath(); g.arc(px, py, 5.5, 0, 6.2832); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = SOFT; g.stroke();
+                  g.beginPath(); g.arc(px, py, 1.8, 0, 6.2832); g.fillStyle = SOFT; g.fill();
+                } else {                                            // something known: the look of a rated pin, with its badge
+                  g.beginPath(); g.arc(px, py, 8, 0, 6.2832); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = edge; g.stroke();
+                  g.beginPath(); g.arc(px, py, 2.6, 0, 6.2832); g.fillStyle = edge; g.fill();
+                  badge(g, px + 7, py - 7, k, fill);
+                }
               } else {
                 g.beginPath(); g.arc(px, py, rad, 0, 6.2832);
-                g.fillStyle = fill; g.fill(); g.lineWidth = rad < 3 ? 1 : 1.5; g.strokeStyle = '#fff'; g.stroke();
+                g.fillStyle = SOFT; g.fill(); g.lineWidth = rad < 3 ? 1 : 1.5; g.strokeStyle = '#fff'; g.stroke();
               }
               if (label && p.n) pending.push({ px, py, n: p.n });
             }
@@ -4388,7 +4393,7 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
             if (boxes.some((b) => x0 < b[0] + b[2] && x0 + w > b[0] && y0 < b[1] + b[3] && y0 + 14 > b[1])) return;
             boxes.push([x0, y0, w, 14]);
             g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.92)'; g.strokeText(t, o.px + 7, o.py);
-            g.fillStyle = '#10212B'; g.fillText(t, o.px + 7, o.py);
+            g.fillStyle = '#33424C'; g.fillText(t, o.px + 7, o.py);
           });
           loaded.set(key, list); done(null, cv);
         }).catch(() => done(null, cv));
@@ -4919,7 +4924,7 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
     if (acc) youRing = L.circle(pos, { radius: acc, color: '#B3167B', weight: 1.5, fillColor: '#B3167B', fillOpacity: 0.12, pane: 'you', interactive: false }).addTo(map);
   }
   $('#zin').onclick = () => map.zoomIn();
-  // Show my location: one tap puts your dot on the map and centres it. It does not change the list; Near me does that.
+  // Show my location: one tap puts your dot on the map and centres it. It does not change the list; "Places near me" in the search does that.
   $('#locate').onclick = () => {
     if (!navigator.geolocation) return toast('This browser cannot share a location.');
     say('Finding your location.');
@@ -5720,15 +5725,15 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
     const place = () => {
       const base = wrap.getBoundingClientRect(), search = $('.topstack .search'), sb = PHONE.matches && box(search);
       const cover = !!sb && !search.contains(document.activeElement);
-      let top = 12, push = 0;
+      let top = 12;
       el.style.left = el.style.right = el.style.minHeight = '';
       if (cover) {   // the same place and at least the same size as the search field
-        top = sb.top - base.top; el.style.left = (sb.left - base.left) + 'px'; el.style.right = Math.max(base.right - sb.right, sb.left - base.left) + 'px';   // on a 320 px phone the field runs past the edge: the bar does not el.style.minHeight = sb.height + 'px';
-        push = Math.max(0, el.offsetHeight - sb.height);   // a name on two lines is taller than the field
-      } else {
-        if (PHONE.matches) ['.topstack', '#navtop', '.navback'].forEach((q) => { const b = box($(q)); if (b) top = Math.max(top, b.bottom - base.top + 8); });
-        push = el.offsetHeight + 8;
-      }
+        top = sb.top - base.top; el.style.left = (sb.left - base.left) + 'px'; el.style.minHeight = sb.height + 'px';
+        el.style.right = Math.max(base.right - sb.right, sb.left - base.left) + 'px';   // on a 320 px phone the field runs past the edge: the bar does not
+      } else if (PHONE.matches) ['.topstack', '#navtop', '.navback'].forEach((q) => { const b = box($(q)); if (b) top = Math.max(top, b.bottom - base.top + 8); });
+      // the map's own buttons move down by as much as the bar would reach over them (offsetTop: where they are without that move)
+      const under = ['.zoom', '.legend-btn', '.regionpill'].map((q) => $(q)).filter((n) => n && box(n)).map((n) => n.offsetTop);
+      const push = under.length ? Math.max(0, top + el.offsetHeight + 8 - Math.min(...under)) : 0;
       el.style.top = Math.round(top) + 'px';
       document.body.classList.toggle('strcover', cover);
       document.body.style.setProperty('--strpop-h', Math.round(push) + 'px');
@@ -6603,9 +6608,12 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
   // ------------------------------------------------------------------ suggestions (combobox)
   const q = $('#q'), sug = $('#sug');
   let sugIdx = -1, sugRows = [];
+  // "Places near me" is the first suggestion: when the field is empty (it opens on focus) and when the words typed fit it
+  const NEAR_ROW = { kind: 'near', label: 'Places near me', sub: 'Nearest first, from your location', icon: 'near' };
+  const nearFits = (t) => !t || ['places near me', 'near me', 'nearby', 'me', 'close to me', 'around me'].some((w) => w.startsWith(t));
   function suggest() {
     const t = q.value.trim().toLowerCase();
-    if (!t) return closeSug();
+    if (!t) { sugRows = [NEAR_ROW]; return drawSug(); }
     const types = TYPES.filter((x) => x.label.toLowerCase().includes(t)).map((x) => ({ kind: 'type', id: x.id, label: x.label, sub: ITEMS.filter((it) => it.p.region === S.region && x.test(it)).length + ' places', icon: x.icon }));
     const layers = [...new Set(ITEMS.filter((it) => it.p.region === S.region).map((it) => it.p.layer))].filter((l) => LAYER[l].toLowerCase().includes(t)).map((l) => ({ kind: 'layer', id: l, label: LAYER[l], sub: ITEMS.filter((it) => it.p.region === S.region && it.p.layer === l).length + ' places', icon: 'search' }));
     const places_ = results().slice(0, 4).map((it) => ({ kind: 'place', it, label: it.p.name, sub: it.dist != null ? fmtDist(it.dist) : layerLabel(it), icon: 'pin' }));
@@ -6615,18 +6623,23 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
       if (!places.ready()) places.load().then(() => { if (q.value.trim().toLowerCase() === t) suggest(); });
       else { const have = new Set(ITEMS.map((it) => it.p.name.toLowerCase())); const c = map.getCenter(); dots = places.search(t, c, 12, have).filter((d) => !(d.link && d.link.a)).slice(0, 4).map((d) => ({ kind: 'dot', d, label: d.n, sub: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), icon: 'pin' })); }
     }
-    sugRows = [...types, ...layers, ...places_, ...dots];
+    sugRows = [...(nearFits(t) ? [NEAR_ROW] : []), ...types, ...layers, ...places_, ...dots];
+    drawSug();
+  }
+  function drawSug() {
     if (!sugRows.length) return closeSug();
     sugIdx = 0;
+    const nr = sugRows.filter((r) => r.kind === 'near');
     const tp = sugRows.filter((r) => r.kind === 'type' || r.kind === 'layer'), pl = sugRows.filter((r) => r.kind === 'place'), od = sugRows.filter((r) => r.kind === 'dot');
     const row = (r) => '<div class="opt-row" role="option" id="o' + sugRows.indexOf(r) + '" aria-selected="' + (sugRows.indexOf(r) === sugIdx) + '" data-sug="' + sugRows.indexOf(r) + '">' + icon(r.icon) + '<span><b>' + esc(r.label) + '</b><small>' + esc(r.sub) + '</small></span>' + (r.kind === 'place' ? badge(rating(r.it)) : r.kind === 'dot' && r.d.k && r.d.k !== 'unknown' ? badge(r.d.k) : '<span></span>') + '</div>';
-    sug.innerHTML = (tp.length ? '<div class="gh" role="presentation">Types</div>' + tp.map(row).join('') : '') + (pl.length ? '<div class="gh" role="presentation">Places</div>' + pl.map(row).join('') : '') + (od.length ? '<div class="gh" role="presentation">Other places in the city</div>' + od.map(row).join('') : '');
+    sug.innerHTML = nr.map(row).join('') + (tp.length ? '<div class="gh" role="presentation">Types</div>' + tp.map(row).join('') : '') + (pl.length ? '<div class="gh" role="presentation">Places</div>' + pl.map(row).join('') : '') + (od.length ? '<div class="gh" role="presentation">Other places in the city</div>' + od.map(row).join('') : '');
     sug.hidden = false; q.setAttribute('aria-expanded', 'true'); q.setAttribute('aria-activedescendant', 'o' + sugIdx);
   }
   function closeSug() { sug.hidden = true; sug.innerHTML = ''; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); sugRows = []; sugIdx = -1; }
   function chooseSug(i) {
     const r = sugRows[i]; if (!r) return;
     closeSug();
+    if (r.kind === 'near') { q.value = ''; $('#qclear').hidden = true; $('#filter').hidden = false; q.blur(); nearMe(); return; }
     if (r.kind === 'dot') { q.value = r.label; S.q = ''; S.type = null; openDot(r.d); return; }
     if (r.kind === 'place') { q.value = r.label; S.q = r.label; S.type = null; openPlace(r.it); return; }
     if (r.kind === 'type') { S.type = r.id; S.q = ''; q.value = ''; } else { S.q = r.label.split(' ')[0]; q.value = S.q; }
@@ -6637,6 +6650,8 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
     if (!S.q.trim()) { S.prev = []; go('start', { push: false }); return; }
     go('results', { push: false }); fit(results());
   }
+  q.addEventListener('focus', () => { if (!q.value.trim() && sug.hidden) suggest(); });
+  q.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== q) closeSug(); }, 0));
   q.addEventListener('input', () => { $('#qclear').hidden = !q.value; $('#filter').hidden = !!q.value; suggest(); });
   q.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -6698,11 +6713,10 @@ body.ax.chatapp { background: var(--bg); color: var(--text); font-family: var(--
     (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(ok), () => toast('Copy this: ' + text));
   }
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-back],[data-go],[data-type],[data-az],[data-open],[data-open-saved],[data-saved-filter],[data-more],[data-clear],[data-save],[data-details],[data-route],[data-more-details],[data-report],[data-rate],[data-prob],[data-unf],[data-copy],[data-unsave],[data-edit],[data-sketch],[data-copy-restore],[data-restore-paste],[data-restore-do],[data-restore-cancel],#back,#settings,#near');
+    const t = e.target.closest('[data-back],[data-go],[data-type],[data-az],[data-open],[data-open-saved],[data-saved-filter],[data-more],[data-clear],[data-save],[data-details],[data-route],[data-more-details],[data-report],[data-rate],[data-prob],[data-unf],[data-copy],[data-unsave],[data-edit],[data-sketch],[data-copy-restore],[data-restore-paste],[data-restore-do],[data-restore-cancel],#back,#settings');
     if (!t) return;
     const d = t.dataset;
     if (t.id === 'back' || 'back' in d) { back(); return; }
-    if (t.id === 'near') { nearMe(); return; }
     if ('go' in d) { e.preventDefault(); if (d.go === 'legend') { openLegend(); return; } if (d.go === 'saved') S.edit = false; go(d.go); return; }
     if ('type' in d) { S.type = S.type === d.type && S.view === 'results' ? null : d.type; S.shown = 10; S.az = false; S.near = false; S.q = ''; q.value = ''; clearSel(); go('results', { push: S.view !== 'results' }); fit(results()); return; }
     if ('az' in d) { S.az = true; S.type = null; S.q = ''; S.shown = 10; go('results'); return; }

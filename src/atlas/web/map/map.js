@@ -227,7 +227,7 @@
     if (acc) youRing = L.circle(pos, { radius: acc, color: '#B3167B', weight: 1.5, fillColor: '#B3167B', fillOpacity: 0.12, pane: 'you', interactive: false }).addTo(map);
   }
   $('#zin').onclick = () => map.zoomIn();
-  // Show my location: one tap puts your dot on the map and centres it. It does not change the list; Near me does that.
+  // Show my location: one tap puts your dot on the map and centres it. It does not change the list; "Places near me" in the search does that.
   $('#locate').onclick = () => {
     if (!navigator.geolocation) return toast('This browser cannot share a location.');
     say('Finding your location.');
@@ -624,9 +624,12 @@
   // ------------------------------------------------------------------ suggestions (combobox)
   const q = $('#q'), sug = $('#sug');
   let sugIdx = -1, sugRows = [];
+  // "Places near me" is the first suggestion: when the field is empty (it opens on focus) and when the words typed fit it
+  const NEAR_ROW = { kind: 'near', label: 'Places near me', sub: 'Nearest first, from your location', icon: 'near' };
+  const nearFits = (t) => !t || ['places near me', 'near me', 'nearby', 'me', 'close to me', 'around me'].some((w) => w.startsWith(t));
   function suggest() {
     const t = q.value.trim().toLowerCase();
-    if (!t) return closeSug();
+    if (!t) { sugRows = [NEAR_ROW]; return drawSug(); }
     const types = TYPES.filter((x) => x.label.toLowerCase().includes(t)).map((x) => ({ kind: 'type', id: x.id, label: x.label, sub: ITEMS.filter((it) => it.p.region === S.region && x.test(it)).length + ' places', icon: x.icon }));
     const layers = [...new Set(ITEMS.filter((it) => it.p.region === S.region).map((it) => it.p.layer))].filter((l) => LAYER[l].toLowerCase().includes(t)).map((l) => ({ kind: 'layer', id: l, label: LAYER[l], sub: ITEMS.filter((it) => it.p.region === S.region && it.p.layer === l).length + ' places', icon: 'search' }));
     const places_ = results().slice(0, 4).map((it) => ({ kind: 'place', it, label: it.p.name, sub: it.dist != null ? fmtDist(it.dist) : layerLabel(it), icon: 'pin' }));
@@ -636,18 +639,23 @@
       if (!places.ready()) places.load().then(() => { if (q.value.trim().toLowerCase() === t) suggest(); });
       else { const have = new Set(ITEMS.map((it) => it.p.name.toLowerCase())); const c = map.getCenter(); dots = places.search(t, c, 12, have).filter((d) => !(d.link && d.link.a)).slice(0, 4).map((d) => ({ kind: 'dot', d, label: d.n, sub: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), icon: 'pin' })); }
     }
-    sugRows = [...types, ...layers, ...places_, ...dots];
+    sugRows = [...(nearFits(t) ? [NEAR_ROW] : []), ...types, ...layers, ...places_, ...dots];
+    drawSug();
+  }
+  function drawSug() {
     if (!sugRows.length) return closeSug();
     sugIdx = 0;
+    const nr = sugRows.filter((r) => r.kind === 'near');
     const tp = sugRows.filter((r) => r.kind === 'type' || r.kind === 'layer'), pl = sugRows.filter((r) => r.kind === 'place'), od = sugRows.filter((r) => r.kind === 'dot');
     const row = (r) => '<div class="opt-row" role="option" id="o' + sugRows.indexOf(r) + '" aria-selected="' + (sugRows.indexOf(r) === sugIdx) + '" data-sug="' + sugRows.indexOf(r) + '">' + icon(r.icon) + '<span><b>' + esc(r.label) + '</b><small>' + esc(r.sub) + '</small></span>' + (r.kind === 'place' ? badge(rating(r.it)) : r.kind === 'dot' && r.d.k && r.d.k !== 'unknown' ? badge(r.d.k) : '<span></span>') + '</div>';
-    sug.innerHTML = (tp.length ? '<div class="gh" role="presentation">Types</div>' + tp.map(row).join('') : '') + (pl.length ? '<div class="gh" role="presentation">Places</div>' + pl.map(row).join('') : '') + (od.length ? '<div class="gh" role="presentation">Other places in the city</div>' + od.map(row).join('') : '');
+    sug.innerHTML = nr.map(row).join('') + (tp.length ? '<div class="gh" role="presentation">Types</div>' + tp.map(row).join('') : '') + (pl.length ? '<div class="gh" role="presentation">Places</div>' + pl.map(row).join('') : '') + (od.length ? '<div class="gh" role="presentation">Other places in the city</div>' + od.map(row).join('') : '');
     sug.hidden = false; q.setAttribute('aria-expanded', 'true'); q.setAttribute('aria-activedescendant', 'o' + sugIdx);
   }
   function closeSug() { sug.hidden = true; sug.innerHTML = ''; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); sugRows = []; sugIdx = -1; }
   function chooseSug(i) {
     const r = sugRows[i]; if (!r) return;
     closeSug();
+    if (r.kind === 'near') { q.value = ''; $('#qclear').hidden = true; $('#filter').hidden = false; q.blur(); nearMe(); return; }
     if (r.kind === 'dot') { q.value = r.label; S.q = ''; S.type = null; openDot(r.d); return; }
     if (r.kind === 'place') { q.value = r.label; S.q = r.label; S.type = null; openPlace(r.it); return; }
     if (r.kind === 'type') { S.type = r.id; S.q = ''; q.value = ''; } else { S.q = r.label.split(' ')[0]; q.value = S.q; }
@@ -658,6 +666,8 @@
     if (!S.q.trim()) { S.prev = []; go('start', { push: false }); return; }
     go('results', { push: false }); fit(results());
   }
+  q.addEventListener('focus', () => { if (!q.value.trim() && sug.hidden) suggest(); });
+  q.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== q) closeSug(); }, 0));
   q.addEventListener('input', () => { $('#qclear').hidden = !q.value; $('#filter').hidden = !!q.value; suggest(); });
   q.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -719,11 +729,10 @@
     (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(ok), () => toast('Copy this: ' + text));
   }
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-back],[data-go],[data-type],[data-az],[data-open],[data-open-saved],[data-saved-filter],[data-more],[data-clear],[data-save],[data-details],[data-route],[data-more-details],[data-report],[data-rate],[data-prob],[data-unf],[data-copy],[data-unsave],[data-edit],[data-sketch],[data-copy-restore],[data-restore-paste],[data-restore-do],[data-restore-cancel],#back,#settings,#near');
+    const t = e.target.closest('[data-back],[data-go],[data-type],[data-az],[data-open],[data-open-saved],[data-saved-filter],[data-more],[data-clear],[data-save],[data-details],[data-route],[data-more-details],[data-report],[data-rate],[data-prob],[data-unf],[data-copy],[data-unsave],[data-edit],[data-sketch],[data-copy-restore],[data-restore-paste],[data-restore-do],[data-restore-cancel],#back,#settings');
     if (!t) return;
     const d = t.dataset;
     if (t.id === 'back' || 'back' in d) { back(); return; }
-    if (t.id === 'near') { nearMe(); return; }
     if ('go' in d) { e.preventDefault(); if (d.go === 'legend') { openLegend(); return; } if (d.go === 'saved') S.edit = false; go(d.go); return; }
     if ('type' in d) { S.type = S.type === d.type && S.view === 'results' ? null : d.type; S.shown = 10; S.az = false; S.near = false; S.q = ''; q.value = ''; clearSel(); go('results', { push: S.view !== 'results' }); fit(results()); return; }
     if ('az' in d) { S.az = true; S.type = null; S.q = ''; S.shown = 10; go('results'); return; }

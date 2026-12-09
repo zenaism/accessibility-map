@@ -322,15 +322,15 @@
     const place = () => {
       const base = wrap.getBoundingClientRect(), search = $('.topstack .search'), sb = PHONE.matches && box(search);
       const cover = !!sb && !search.contains(document.activeElement);
-      let top = 12, push = 0;
+      let top = 12;
       el.style.left = el.style.right = el.style.minHeight = '';
       if (cover) {   // the same place and at least the same size as the search field
-        top = sb.top - base.top; el.style.left = (sb.left - base.left) + 'px'; el.style.right = Math.max(base.right - sb.right, sb.left - base.left) + 'px';   // on a 320 px phone the field runs past the edge: the bar does not el.style.minHeight = sb.height + 'px';
-        push = Math.max(0, el.offsetHeight - sb.height);   // a name on two lines is taller than the field
-      } else {
-        if (PHONE.matches) ['.topstack', '#navtop', '.navback'].forEach((q) => { const b = box($(q)); if (b) top = Math.max(top, b.bottom - base.top + 8); });
-        push = el.offsetHeight + 8;
-      }
+        top = sb.top - base.top; el.style.left = (sb.left - base.left) + 'px'; el.style.minHeight = sb.height + 'px';
+        el.style.right = Math.max(base.right - sb.right, sb.left - base.left) + 'px';   // on a 320 px phone the field runs past the edge: the bar does not
+      } else if (PHONE.matches) ['.topstack', '#navtop', '.navback'].forEach((q) => { const b = box($(q)); if (b) top = Math.max(top, b.bottom - base.top + 8); });
+      // the map's own buttons move down by as much as the bar would reach over them (offsetTop: where they are without that move)
+      const under = ['.zoom', '.legend-btn', '.regionpill'].map((q) => $(q)).filter((n) => n && box(n)).map((n) => n.offsetTop);
+      const push = under.length ? Math.max(0, top + el.offsetHeight + 8 - Math.min(...under)) : 0;
       el.style.top = Math.round(top) + 'px';
       document.body.classList.toggle('strcover', cover);
       document.body.style.setProperty('--strpop-h', Math.round(push) + 'px');

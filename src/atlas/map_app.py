@@ -49,14 +49,12 @@ def _search() -> str:
         + ui.button("Filter by type", "ghost", "filter", icon_only=True, id="filter")
         + "</div>"
         '<div class="listbox" role="listbox" id="sug" aria-label="Suggestions" hidden></div>'
-        '<div class="rowbtns" style="flex-wrap:nowrap">'
-        # phone: Near me alone, as wide as its words (owner, 2026-12-08: no Street problem and Ask here, the bar at the
-        # bottom has Ask and Report). Desktop: Near me and Saved places side by side; Ask and Report a problem are in the top bar
-        + ui.button("Near me", "secondary", "near", id="near")
-        + '<span class="only-desktop" style="display:contents">'
+        # phone: nothing under the search (owner, 2026-12-08). Near me is the first suggestion of the search ("Places near
+        # me"); Ask, Report and Saved are in the bar at the bottom. Desktop: Saved places; Ask and Report a problem are in the top bar
+        '<div class="rowbtns only-desktop">'
         '<a class="btn btn-secondary" id="saved-open" href="#saved" data-go="saved" style="flex:1 1 auto">'
         + ui.icon("save")
-        + '<span>Saved places<span id="saved-count"></span></span></a></span>'
+        + '<span>Saved places<span id="saved-count"></span></span></a>'
         "</div></div>"
     )
 

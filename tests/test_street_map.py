@@ -148,7 +148,7 @@ def test_phone_home_sheet_is_short_and_the_map_keeps_most_of_the_screen(browser,
     pg.wait_for_selector(".strlink", state="attached")
     assert pg.locator(".savedrow").count() == 0 and pg.locator("#panel-body").get_by_text("Saved places").count() == 0
     assert pg.get_by_role("link", name="Saved").count() >= 1  # saved places are one tap away, in the bar at the bottom
-    assert [b.inner_text() for b in pg.locator(".topstack .rowbtns .btn:visible").all()] == ["Near me"]  # one button under the search
+    assert pg.locator(".topstack .rowbtns").is_hidden()  # nothing under the search
     assert pg.locator(".tabbar").get_by_text("Ask").is_visible() and pg.locator(".tabbar").get_by_text("Report").is_visible()  # the rest is in the bar at the bottom
     tiles = pg.locator(".tile-grid.three .tile").all()
     assert len(tiles) == 6 and all(44 <= t.bounding_box()["height"] <= 48 for t in tiles)  # one line each, easy to tap

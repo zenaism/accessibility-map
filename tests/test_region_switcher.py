@@ -411,14 +411,20 @@ def test_a_copied_link_carries_the_city_and_opening_it_in_another_city_shows_a_w
     other.wait_for_function("AtlasMap.S.region === 'oxford'")
 
 
+def near_me(pg):
+    """Near me as a visitor finds it: tap the search, "Places near me" is the first suggestion."""
+    pg.focus("#q")
+    pg.get_by_role("option", name="Places near me").click()
+
+
 def test_near_me_far_from_the_city_asks_before_switching(browser, cdn, site):
     pg = open_page(browser, cdn, site, region="oxford", geo=CINCINNATI)
-    pg.get_by_role("button", name="Near me").click()
+    near_me(pg)
     pg.wait_for_selector("#panel-body >> text=You are far from Oxford. Switch to Cincinnati?")
     assert region(pg) == "oxford"
     pg.get_by_role("button", name="Stay in Oxford").click()
     assert region(pg) == "oxford" and pg.locator("#panel-body").get_by_text("far from").count() == 0
-    pg.get_by_role("button", name="Near me").click()
+    near_me(pg)
     pg.get_by_role("button", name="Switch to Cincinnati").click()
     pg.wait_for_function("AtlasMap.S.region === 'cincinnati'")
     pg.wait_for_selector("#rows")
@@ -426,7 +432,7 @@ def test_near_me_far_from_the_city_asks_before_switching(browser, cdn, site):
 
 def test_near_me_outside_every_city_offers_choose_a_city(browser, cdn, site):
     pg = open_page(browser, cdn, site, region="oxford", geo=ATLANTIC)
-    pg.get_by_role("button", name="Near me").click()
+    near_me(pg)
     pg.wait_for_selector("#panel-body >> text=You are outside our cities.")
     assert "Near me works inside a covered city." in pg.locator("#panel-body").inner_text()
     pg.get_by_role("button", name="Choose a city").click()
@@ -488,7 +494,7 @@ def test_measured_accessibility_of_the_city_states(browser, cdn, site, width, he
     pg2 = open_page(
         browser, cdn, site, region="oxford", geo=CINCINNATI, width=width, height=height, theme=theme
     )
-    pg2.get_by_role("button", name="Near me").click()
+    near_me(pg2)
     pg2.wait_for_selector("#panel-body >> text=You are far from Oxford.")
     measure(pg2, "near me far")
     assert failures == [], "\n".join(failures)

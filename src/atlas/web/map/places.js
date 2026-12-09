@@ -55,8 +55,10 @@
           if (!lyr) { done(null, cv); return; }
           const g = cv.getContext('2d'), k = (size.x / lyr.extent) * s, scale = Math.pow(2, c.z), list = [], boxes = [];
           const ox = (c.x - (ax << d)) * size.x, oy = (c.y - (ay << d)) * size.y;
-          const fill = css('--pin-unknown', '#59646C'), edge = css('--pin-edge', '#10212B'), label = c.z >= FEAT_ZOOM.label, rad = c.z < 13 ? 2.2 : c.z < 15 ? 3 : 3.6;
-          g.font = '600 11px system-ui, sans-serif'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+          // SOFT: places with nothing known about access are quiet grey (3.6:1 on white, enough to see the shape), so the
+          // places with facts stand out (owner, 2026-12-08: "more grey, smoother")
+          const SOFT = '#7B8891', fill = css('--pin-unknown', '#59646C'), edge = css('--pin-edge', '#10212B'), label = c.z >= FEAT_ZOOM.label, rad = c.z < 13 ? 2.2 : c.z < 15 ? 3 : 3.6;
+          g.font = '500 11px system-ui, sans-serif'; g.textBaseline = 'middle'; g.lineJoin = 'round';
           const seen = new Set(), pending = [];
           for (let i = 0; i < lyr.length; i++) {
             const f = lyr.feature(i), p = f.properties, pt = f.loadGeometry()[0][0], px = pt.x * k - ox, py = pt.y * k - oy;
@@ -66,14 +68,19 @@
             const spot = Math.round(px) + ',' + Math.round(py);     // many places share one building: draw one dot
             if (!seen.has(spot)) {
               seen.add(spot);
-              if (c.z >= 15) {                                      // the same look as a rated pin: white disc, dark edge, and a badge for what is known
+              if (c.z >= 15) {
                 const lk = links[String(p.i).replace(/-/g, '').slice(0, 12)], k = lk && lk.k !== 'unknown' ? lk.k : 'unknown';
-                g.beginPath(); g.arc(px, py, 8, 0, 6.2832); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = edge; g.stroke();
-                g.beginPath(); g.arc(px, py, 2.6, 0, 6.2832); g.fillStyle = edge; g.fill();
-                badge(g, px + 7, py - 7, k, fill);
+                if (k === 'unknown') {                              // nothing known: a small white disc with a thin grey edge
+                  g.beginPath(); g.arc(px, py, 5.5, 0, 6.2832); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = SOFT; g.stroke();
+                  g.beginPath(); g.arc(px, py, 1.8, 0, 6.2832); g.fillStyle = SOFT; g.fill();
+                } else {                                            // something known: the look of a rated pin, with its badge
+                  g.beginPath(); g.arc(px, py, 8, 0, 6.2832); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = edge; g.stroke();
+                  g.beginPath(); g.arc(px, py, 2.6, 0, 6.2832); g.fillStyle = edge; g.fill();
+                  badge(g, px + 7, py - 7, k, fill);
+                }
               } else {
                 g.beginPath(); g.arc(px, py, rad, 0, 6.2832);
-                g.fillStyle = fill; g.fill(); g.lineWidth = rad < 3 ? 1 : 1.5; g.strokeStyle = '#fff'; g.stroke();
+                g.fillStyle = SOFT; g.fill(); g.lineWidth = rad < 3 ? 1 : 1.5; g.strokeStyle = '#fff'; g.stroke();
               }
               if (label && p.n) pending.push({ px, py, n: p.n });
             }
@@ -83,7 +90,7 @@
             if (boxes.some((b) => x0 < b[0] + b[2] && x0 + w > b[0] && y0 < b[1] + b[3] && y0 + 14 > b[1])) return;
             boxes.push([x0, y0, w, 14]);
             g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.92)'; g.strokeText(t, o.px + 7, o.py);
-            g.fillStyle = '#10212B'; g.fillText(t, o.px + 7, o.py);
+            g.fillStyle = '#33424C'; g.fillText(t, o.px + 7, o.py);
           });
           loaded.set(key, list); done(null, cv);
         }).catch(() => done(null, cv));

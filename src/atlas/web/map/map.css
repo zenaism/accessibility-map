@@ -14,7 +14,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .ax .credit { position: absolute; left: var(--s2); bottom: var(--s2); z-index: 500; font-size: var(--fs-small); background: var(--surface); color: var(--text); padding: 2px 8px; border-radius: var(--r-sm); max-width: 70%; }
 .ax .leftcol { display: contents; }
 .ax .topstack { position: absolute; left: var(--s3); right: var(--s3); top: var(--s3); display: grid; gap: var(--s2); z-index: 600; }
-.ax .zoom { position: absolute; right: var(--s3); top: calc(190px*var(--k)); display: grid; gap: var(--s2); z-index: 500; }
+.ax .zoom { position: absolute; right: var(--s3); top: calc(120px*var(--k)); display: grid; gap: var(--s2); z-index: 500; }
 .ax .zoom .btn { box-shadow: var(--shadow); font-size: 22px; font-weight: var(--fw-bold); }
 .ax .panel { position: absolute; left: 0; right: 0; bottom: 0; max-height: 62%; z-index: 700; background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-sheet) var(--r-sheet) 0 0; box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; }
 .ax .panel .grab { margin: var(--s2) auto var(--s1); flex: none; }
@@ -72,7 +72,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
   .ax .tabbar { display: none; }
   .ax .phone-bar { display: none; }
   .ax .dim { display: none; }
-  .ax .topstack .listbox { position: absolute; left: var(--s4); right: var(--s4); top: 76px; }
+  .ax .topstack .listbox { position: absolute; left: var(--s4); right: var(--s4); top: 76px; z-index: 5; }
 }
 .ax [hidden] { display: none !important; }
 /* pieces of the chosen frames that the foundation does not carry (reported to B0 in docs/ui_components.md) */
@@ -93,7 +93,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .ax .city-btn .ic { width: calc(20px*var(--k)); height: calc(20px*var(--k)); }
 .ax .appbar.phone-bar .title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 359px) { .ax .appbar.phone-bar .title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .ax .appbar.phone-bar .city-btn { margin-right: auto; } }
-.ax .regionpill { position: absolute; left: 50%; transform: translateX(-50%); top: calc(150px*var(--k)); z-index: 650; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-chip); box-shadow: var(--shadow); padding: var(--s1) var(--s3); display: flex; align-items: center; gap: var(--s3); font-weight: var(--fw-med); max-width: calc(100% - 24px); }
+.ax .regionpill { position: absolute; left: 50%; transform: translateX(-50%); top: calc(80px*var(--k)); z-index: 650; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-chip); box-shadow: var(--shadow); padding: var(--s1) var(--s3); display: flex; align-items: center; gap: var(--s3); font-weight: var(--fw-med); max-width: calc(100% - 24px); }
 .ax .regionpill .pilltxt { display: inline-flex; align-items: center; gap: var(--s2); }
 .ax .regionpill.failed { border-color: var(--danger-bd); background: var(--danger-bg); color: var(--danger-fg); }
 @media (min-width: 900px) { .ax .regionpill { top: var(--s3); } }
@@ -132,7 +132,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .ax .zlab .pinlabel { display: block; }
 
 /* Legend button: always on the map. Desktop bottom-left; phone left, under the search buttons. */
-.ax .legend-btn { position: absolute; left: var(--s3); z-index: 500; box-shadow: var(--shadow); top: calc(190px*var(--k)); bottom: auto; }
+.ax .legend-btn { position: absolute; left: var(--s3); z-index: 500; box-shadow: var(--shadow); top: calc(120px*var(--k)); bottom: auto; }
 @media (min-width: 900px) { .ax .legend-btn { top: auto; bottom: 36px; } }
 
 /* chips that wrap, the filter count, stars on the place card */
@@ -155,7 +155,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .ax .panel.mini .keep { cursor: pointer; }
 .ax .rateblock .lbl { margin: 0; }
 .ax .legend-pop { position: absolute; left: var(--s3); bottom: 84px; z-index: 600; width: min(320px, calc(100% - 24px)); max-height: calc(100% - 120px); overflow: auto; background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow); padding: var(--s2) var(--s3) var(--s3); display: grid; gap: var(--s2); outline: none; }
-@media (max-width: 899px) { .ax .legend-pop { z-index: 800; bottom: auto; top: calc(190px*var(--k) + 52px); } }
+@media (max-width: 899px) { .ax .legend-pop { z-index: 800; bottom: auto; top: calc(120px*var(--k) + 52px); } }
 .ax .legend-head { display: flex; align-items: center; justify-content: space-between; }
 .ax .legend-head h2 { font-size: var(--fs-lead); font-weight: var(--fw-bold); }
 .ax .legend-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
@@ -182,7 +182,7 @@ html, body { height: 100%; margin: 0; overflow: hidden; }
 .ax .legend-src { margin: 0; font-size: var(--fs-small); color: var(--muted); line-height: 1.35; }
 @media (prefers-reduced-motion: reduce) { .ax .legend-more, .ax .legend-toggle::after { transition: none; } }
 
-/* desktop: the Saved places button sits beside Near me, so the start list does not repeat it */
+/* desktop: the Saved places button sits under the search, so the start list does not repeat it */
 .ax .panel .grab { position: relative; } .ax .panel .grab::after { content: ""; position: absolute; inset: -12px -40px; }
 .ax .rateblock .lbl { font-weight: var(--fw-reg); color: var(--muted); font-size: var(--fs-body); }
 .ax .rateblock .wrong-line { border-top: 1px solid var(--line); min-height: 44px; }
@@ -315,8 +315,6 @@ html:not([data-theme="dark"]) .ax dialog.fbdlg h2, html:not([data-theme="dark"])
 @media (min-width: 900px) { .ax .strpop { left: 50%; right: auto; translate: -50% 0; width: min(400px, calc(100% - 140px)); } }
 /* while the bar shows, what sits under it at the top of the map moves down by its height */
 @media (max-width: 899px) { .ax.strasking .zoom, .ax.strasking .legend-btn, .ax.strasking .regionpill { translate: 0 var(--strpop-h, 0px); } }
-.ax.strcover .topstack > .rowbtns { translate: 0 var(--strpop-h, 0px); }
-@media (min-width: 900px) { .ax .topstack #near { flex: 1 1 auto; } }
 /* phone: a short home sheet, so the map keeps most of the screen: the place types are one line each, icon beside the word */
 @media (max-width: 899px) {
   .ax .tile-grid.three .tile.sm { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--target); padding: 0 var(--s1); font-weight: var(--fw-med); }

@@ -200,10 +200,7 @@ def test_empty_start_is_search_first(browser, cdn, site):
         "Trails",
         "Open now",
     ]
-    assert (
-        pg.get_by_role("button", name="Near me").is_visible()
-        and pg.get_by_role("link", name="Ask").first.is_visible()
-    )
+    assert pg.get_by_role("button", name="Near me").count() == 0 and pg.get_by_role("link", name="Ask").first.is_visible()
     assert pg.get_by_role("button", name="Browse A to Z").is_visible()
     assert [a.get_attribute("aria-label") for a in pg.locator(".tabbar .tab").all()] == [
         "Map",
@@ -745,3 +742,29 @@ def test_the_phone_route_card_says_if_the_bus_stop_can_be_boarded(browser, cdn, 
     pg.get_by_role("button", name="Route here").click()
     pg.wait_for_selector("[data-nav=start]")
     assert pg.locator(".busline").count() == 0  # no stop on file: no line
+
+
+def test_places_near_me_is_the_first_suggestion_of_the_search(browser, cdn, site):
+    """No Near me button: tapping the empty search offers "Places near me", and choosing it lists the nearest places."""
+    pg = open_map(browser, cdn, site)
+    assert pg.locator(".topstack .btn:visible").count() == 1  # on a phone only the filter button inside the search is left up there
+    assert pg.locator("#sug").is_hidden()
+    pg.focus("#q")
+    opts = pg.get_by_role("option")
+    assert opts.count() == 1 and "Places near me" in opts.first.inner_text() and pg.get_attribute("#q", "aria-expanded") == "true"
+    assert opts.first.bounding_box()["height"] >= 44
+    pg.keyboard.press("Tab")  # leaving the field closes the list
+    pg.wait_for_selector("#sug", state="hidden")
+    pg.focus("#q")
+    pg.keyboard.type("near")  # the words work too, and it stays first
+    assert "Places near me" in pg.get_by_role("option").first.inner_text()
+    pg.fill("#q", "rest")  # other words: only what was typed
+    pg.wait_for_selector("[role=option]")
+    assert pg.get_by_role("option", name="Places near me").count() == 0
+    pg.fill("#q", "")
+    pg.keyboard.press("ArrowDown")  # the keyboard: arrow to it, Enter
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector("#rows")
+    assert pg.evaluate("AtlasMap.S.near") is True and "Nearest first" in pg.inner_text("#panel-body")
+    assert pg.locator("#sug").is_hidden() and pg.input_value("#q") == ""
+    assert not pg.errors
