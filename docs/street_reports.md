@@ -9,8 +9,8 @@ Status: **phase 1 built 2026-12-01, database script run the same day; published 
 - **On the problem card:** the question with two buttons, Yes and No, under the note.
 - **At the spot:** when the device's position is within 30 m of a report (while following a route, after Show my location or
   Near me), a slim bar at the top of the map names the problem and asks the same question, with Yes, No and a close
-  button on one row (under the search on a phone, under the next step while a route is followed; the map's own buttons
-  move down while it shows). It does not take the keyboard focus or cover the next step, its close button means "Not now", and closes by itself 80 m past the spot. The same report is asked about at
+  button on one row (on a phone it lies over the search field and steps aside while the search is in use; under the next
+  step while a route is followed; what it would overlap moves down while it shows). It does not take the keyboard focus or cover the next step, its close button means "Not now", and closes by itself 80 m past the spot. The same report is asked about at
   most once a day per browser, and at most one card a minute. A report this browser sent in the last day is not asked about.
 - **Yes:** the report stays, the card says "Reported 6 days ago · still there today", and it is kept 60 more days.
 - **No:** the report leaves the map and the routes at once (one answer is enough), with "Removed from the map. Thank you." and
@@ -35,7 +35,9 @@ Status: **phase 1 built 2026-12-01, database script run the same day; published 
   large) and note. No small print under it (owner's request).
 - **Words (D-142):** the card, list, legend and route text use the report form's words: High severity (stored `blocked`,
   can't get past), Moderate severity (`hard`), Low severity (`annoying`).
-- **Street problems** on Start lists every report of the city, worst first, for keyboards and screen readers.
+- **Street problems** on Start lists every report of the city, worst first, for keyboards and screen readers. Since
+  2026-12-08 (D-145) the button is not shown on the sheet: it appears when it gets the keyboard focus, and screen readers
+  read it.
 - **Routes (D-138):** a "can't get past" spot is closed: the route takes any other way, however much longer, and says what
   it went around; when there is no other way it still shows a route with **No way around** at the top. A "hard to get past"
   spot costs 1.5 times (curb ramp, sidewalk repair and sidewalk blocked reports). There is a **Use the shorter way** button. Every report the route still passes is named on its step, spoken, and listed above the steps;

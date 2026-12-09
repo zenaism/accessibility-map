@@ -151,7 +151,6 @@
     });
   }
   function viewStreet(r) {
-    $('#hint').hidden = true;
     show(strCardHtml(r, 'h-street'), { label: r.title, title: 'Street problem' });
     strFillPhotos(body, r);
   }
@@ -173,13 +172,15 @@
   // ---- the list: every report of the city, the worst first
   const strRowHtml = (r) => '<li><button type="button" class="listrow strrow' + (r === SR.sel ? ' sel' : '') + '" data-street="' + esc(r.ref) + '">' + strSign(r.severity) + '<span class="nm">' + esc(r.title) + '</span><span class="badge strsev ' + r.severity + '">' + esc(strSev(r.severity)) + '</span><span class="sub">' + esc(strWhere(r)) + ' · ' + esc(strAgo(r.observed_at)) + '</span></button></li>';
   function viewStreets() {
-    syncMap([]); $('#hint').hidden = true; strSelect(null);
+    syncMap([]); strSelect(null);
     const n = SR.rows.length, shown = SR.rows.slice(0, STR_LIST_MAX);
     if (n && map.getZoom() < 14) map.fitBounds(L.latLngBounds(SR.rows.map((r) => [r.lat, r.lon])), { paddingTopLeft: [40, PHONE.matches ? 150 : 40], paddingBottomRight: [40, panelHeight() + 20], maxZoom: 17, animate: !REDUCED.matches });   // from the whole city: show where they are
     show('<h2 id="h-streets" tabindex="-1">Street problems</h2>'
       + (n ? '<p class="muted">' + n + ' reported by visitors' + (n > shown.length ? '. Showing the ' + shown.length + ' worst and newest.' : '.') + '</p><ul class="plain" id="strrows">' + shown.map(strRowHtml).join('') + '</ul>'
         : ui_state('No street problems', 'Nobody has reported one here yet.', 'check')), { label: 'Street problems' });
   }
+  // The way to the list of street problems. It is not shown on the Start sheet (owner, 2026-12-08: a compact screen); it
+  // appears when it gets the keyboard focus and a screen reader finds it, so the list is never on the map only.
   const streetsRowHtml = () => !SR.rows.length ? '' : '<button type="button" class="strlink" data-go="streets">' + strSign(SR.rows[0].severity) + '<span>Street problems</span><span class="cnt">' + SR.rows.length + ' reported</span>' + icon('right') + '</button>';
   document.addEventListener('click', (e) => {
     const ans = e.target.closest('[data-str-ans]');
@@ -295,9 +296,9 @@
     await streetsLoad(SR.region, true);
     say('Back on the map.'); toast('Back on the map.');
   }
-  // ---- the question over the map, when you are at the spot: one slim bar near the top of the map (under the search and
-  // buttons, or under the next step while a route is followed). It never takes the focus and never covers the next step;
-  // the map's own buttons move down by its height while it shows (map.css, .strasking).
+  // ---- the question over the map, when you are at the spot: one slim bar at the top of the map. On a phone it lies over
+  // the search field (as large maps do), unless the search is in use; while a route is followed it is under the next step.
+  // It never takes the focus and never covers the next step; what it would overlap moves down (map.css, .strasking).
   let askPop = null;
   function askClose(later) {
     const p = askPop; if (!p) return;
@@ -306,7 +307,8 @@
     if (p.watch) p.watch.disconnect();
     const had = p.el.contains(document.activeElement);
     p.el.remove();
-    document.body.classList.remove('strasking'); document.body.style.removeProperty('--strpop-h');
+    document.body.classList.remove('strasking', 'strcover'); document.body.style.removeProperty('--strpop-h');
+    if (p.off) p.off();
     if (had) body.focus({ preventScroll: true });
   }
   function askOpen(r) {
@@ -315,18 +317,31 @@
     el.innerHTML = strSign(r.severity) + '<div class="txt"><h2 class="t" id="strpop-h">' + esc(r.title) + '</h2><p class="q" id="strpop-q">Is this still a problem?</p></div>'
       + '<div class="strask mini" role="group" aria-labelledby="strpop-q" data-str-ask="' + esc(r.ref) + '"><button type="button" class="btn btn-secondary" data-str-ans="still_there">Yes</button><button type="button" class="btn btn-secondary" data-str-ans="gone">No</button><p class="muted small" role="status" hidden></p></div>'
       + '<button type="button" class="btn btn-icon btn-ghost" data-str-later aria-label="Not now">' + icon('close') + '</button>';
-    // phone: just under whatever is at the top of the map (the search and buttons, the Back button, or the next step)
+    // phone: over the search field; under it while the search is in use; under the Back button or the next step on a route
+    const box = (n) => { const b = n && n.getBoundingClientRect(); return b && b.height && getComputedStyle(n).visibility !== 'hidden' ? b : null; };
     const place = () => {
-      const base = wrap.getBoundingClientRect().top; let top = 12;
-      if (PHONE.matches) ['.topstack', '#navtop', '.navback'].forEach((q) => { const n = $(q), b = n && n.getBoundingClientRect(); if (b && b.height && getComputedStyle(n).visibility !== 'hidden') top = Math.max(top, b.bottom - base + 8); });
+      const base = wrap.getBoundingClientRect(), search = $('.topstack .search'), sb = PHONE.matches && box(search);
+      const cover = !!sb && !search.contains(document.activeElement);
+      let top = 12, push = 0;
+      el.style.left = el.style.right = el.style.minHeight = '';
+      if (cover) {   // the same place and at least the same size as the search field
+        top = sb.top - base.top; el.style.left = (sb.left - base.left) + 'px'; el.style.right = Math.max(base.right - sb.right, sb.left - base.left) + 'px';   // on a 320 px phone the field runs past the edge: the bar does not el.style.minHeight = sb.height + 'px';
+        push = Math.max(0, el.offsetHeight - sb.height);   // a name on two lines is taller than the field
+      } else {
+        if (PHONE.matches) ['.topstack', '#navtop', '.navback'].forEach((q) => { const b = box($(q)); if (b) top = Math.max(top, b.bottom - base.top + 8); });
+        push = el.offsetHeight + 8;
+      }
       el.style.top = Math.round(top) + 'px';
-      document.body.style.setProperty('--strpop-h', (el.offsetHeight + 8) + 'px');
+      document.body.classList.toggle('strcover', cover);
+      document.body.style.setProperty('--strpop-h', Math.round(push) + 'px');
     };
     wrap.appendChild(el);
     document.body.classList.add('strasking');
     place();
     askPop = { r, el, watch: typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null };
     if (askPop.watch) ['.topstack', '#navtop', '.strpop'].forEach((q) => { const n = $(q); if (n) askPop.watch.observe(n); });
+    const top = $('.topstack');   // someone starts to use the search: the bar steps aside
+    if (top) { top.addEventListener('focusin', place); top.addEventListener('focusout', place); askPop.off = () => { top.removeEventListener('focusin', place); top.removeEventListener('focusout', place); }; }
     hear('You are at a reported problem: ' + strWords(r) + '. Is this still a problem? Answer Yes or No on the screen.');
   }
   window.AtlasStreetAsk = { near: (pos, acc) => strAskNear(pos, acc), rested: () => { SR.askAt = 0; } };   // for tests: a position, and "a minute has passed"

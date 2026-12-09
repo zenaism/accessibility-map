@@ -388,9 +388,8 @@
   }
   const rowSub = (it) => layerLabel(it) + (it.dist != null ? ' · ' + fmtDist(it.dist) + (S.near ? '' : ' straight line') : '');
   function viewStart() {
-    syncMap([]); $('#hint').hidden = false;
+    syncMap([]);
     show('<h2 class="vh" id="h-start" tabindex="-1">Start</h2>' + linkBannerHtml() + limitedNotice()
-      + '<a class="savedrow" href="#saved" data-go="saved">' + icon('save') + '<span>Saved places</span><span class="cnt">' + FAVS.length + ' saved</span>' + icon('right') + '</a>'
       + streetsRowHtml()
       + '<div class="pick-row"><p class="lead">Search, or pick a type.</p><button type="button" class="btn btn-ghost" data-az>Browse A to Z</button></div>'
       + '<div class="tile-grid three" role="group" aria-label="Place types">' + TYPES.map((t) => '<button type="button" class="tile sm" data-type="' + t.id + '">' + icon(t.icon) + '<span>' + t.label + '</span></button>').join('') + '</div>', { label: 'Start', focus: false });
@@ -401,7 +400,6 @@
     return '<div class="chip-row wrap" role="group" aria-label="Filters on">' + on.map(([k, l]) => '<button type="button" class="chip on" data-unf="' + k + '" aria-label="Remove filter: ' + esc(l) + '">' + esc(l) + icon('close') + '</button>').join('') + '<button type="button" class="chip" data-unf="all">Reset all</button></div>';
   }
   function viewResults() {
-    $('#hint').hidden = true;
     const list = results();
     syncMap(list);
     if (!list.length) {
@@ -478,7 +476,6 @@
     openPlace(it);
   }
   function viewCard(it) {
-    $('#hint').hidden = true;
     const k = rating(it);
     show(linkBannerHtml() + placeNotice(it) + dotNote(it) + '<div class="place">'
       + '<div class="phead" style="display:flex;gap:12px;align-items:center"><span class="ratetile ' + k + '">' + icon(k) + '</span><div style="display:grid;gap:6px;min-width:0"><h2 class="name" tabindex="-1" id="h-card">' + esc(it.p.name) + '</h2>' + badge(k) + '</div></div>'
@@ -591,7 +588,6 @@
   }
   const isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
   function viewSaved() {
-    $('#hint').hidden = true;
     const cities = [...new Set(FAVS.map(favRegion).filter(Boolean))];
     const shownIds = S.savedFilter && S.region ? FAVS.filter((id) => favRegion(id) === S.region || !favRegion(id)) : FAVS, hiddenN = FAVS.length - shownIds.length;
     const look = shownIds.filter(lookReason), rest = shownIds.filter((id) => !look.includes(id));

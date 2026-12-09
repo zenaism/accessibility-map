@@ -167,7 +167,6 @@ def page_html(data: dict, title: str = "Accessibility Map", nav: str = "") -> st
         '<button type="button" class="btn btn-secondary legend-btn" id="legend-open">'
         + ui.icon("info")
         + "<span>Legend</span></button>"
-        '<p class="hintpill" id="hint">Map is empty. Search or pick a type.</p>'
         '<div class="regionpill" id="region-pill" role="status" aria-live="polite" hidden></div>'
         '<div class="zoom"><button type="button" class="btn btn-icon btn-secondary" id="zin" aria-label="Zoom in">+</button>'
         '<button type="button" class="btn btn-icon btn-secondary" id="zout" aria-label="Zoom out">\u2212</button>'

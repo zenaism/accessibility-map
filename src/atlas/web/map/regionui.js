@@ -114,13 +114,11 @@
 
   // ---- first open and the Choose a city view
   function viewChoose(why) {
-    $('#hint').hidden = true;
     const msg = why === 'denied' ? 'Location is off. Pick a city.' : why === 'outside' ? 'You seem to be outside our cities.' : 'Pick the city you want to see.';
     show('<h2 id="h-choose" tabindex="-1">Choose a city</h2><p class="muted">' + esc(msg) + '</p>' + cityListHtml(S.region), { label: 'Choose a city', title: 'Choose city', tall: true });
     $('#back').hidden = true;
   }
   function viewUseCity(r) {
-    $('#hint').hidden = true;
     show('<h2 id="h-use" tabindex="-1">You seem to be in ' + esc(r.short) + '.</h2><p class="lead" style="font-size:var(--fs-body)">Use ' + esc(r.short) + '?</p>'
       + '<div class="rowbtns" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" class="btn btn-primary" data-use-city="' + r.id + '">' + icon('check') + '<span>Use ' + esc(r.short) + '</span></button><button type="button" class="btn btn-secondary" data-other-city>' + icon('list') + '<span>Choose another</span></button></div>'
       + '<p class="note">' + icon('pin') + '<span>Your position stays on this device.</span></p>', { label: 'Use this city?', title: 'Choose city' });

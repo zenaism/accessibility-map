@@ -190,7 +190,8 @@ def open_first(pg):
 def test_empty_start_is_search_first(browser, cdn, site):
     pg = open_map(browser, cdn, site)
     assert pg.locator(".pin").count() == 0 and pg.locator(".cluster").count() == 0
-    assert pg.get_by_text("Map is empty. Search or pick a type.").is_visible()
+    assert pg.get_by_text("Map is empty").count() == 0  # no message over the map: the sheet already says what to do
+    assert pg.get_by_text("Search, or pick a type.").is_visible()
     assert [t.inner_text() for t in pg.locator(".tile").all()] == [
         "Restrooms",
         "Parking",

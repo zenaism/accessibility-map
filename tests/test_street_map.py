@@ -143,12 +143,28 @@ def test_every_report_is_a_sign_and_one_request_serves_the_city(browser, site):
     assert not pg.errors
 
 
+def test_phone_home_sheet_is_short_and_the_map_keeps_most_of_the_screen(browser, site):
+    pg = open_map(browser, site)
+    pg.wait_for_selector(".strlink", state="attached")
+    assert pg.locator(".savedrow").count() == 0 and pg.locator("#panel-body").get_by_text("Saved places").count() == 0
+    assert pg.get_by_role("link", name="Saved").count() >= 1  # saved places are one tap away, in the bar at the bottom
+    assert pg.get_by_role("button", name="Street problem", exact=True).is_visible()  # reporting one stays at the top
+    tiles = pg.locator(".tile-grid.three .tile").all()
+    assert len(tiles) == 6 and all(44 <= t.bounding_box()["height"] <= 48 for t in tiles)  # one line each, easy to tap
+    assert all(t.evaluate("e => e.scrollWidth <= e.clientWidth") for t in tiles)  # no word is cut
+    assert pg.locator("#panel").bounding_box()["height"] <= 0.26 * pg.viewport_size["height"]
+    assert not pg.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+    assert not pg.errors
+
+
 def test_start_lists_street_problems_worst_first(browser, site):
     pg = open_map(browser, site)
     link = pg.locator(".strlink")
     assert "Street problems" in link.inner_text() and "3 reported" in link.inner_text()
-    assert link.bounding_box()["height"] >= 44
-    link.click()
+    assert link.bounding_box()["height"] <= 1  # not on the screen: the sheet stays short
+    link.focus()  # the keyboard (or a screen reader) reaches it, and then it shows
+    assert link.bounding_box()["height"] >= 44 and pg.evaluate("document.activeElement.className") == "strlink"
+    link.press("Enter")
     pg.wait_for_selector("#strrows")
     assert pg.evaluate("document.activeElement.id") == "h-streets"
     rows = pg.locator("#strrows [data-street]")
@@ -163,7 +179,7 @@ def test_start_lists_street_problems_worst_first(browser, site):
 
 def test_a_row_opens_the_problem_card_with_photos_and_the_note(browser, site):
     pg = open_map(browser, site)
-    pg.click(".strlink")
+    pg.press(".strlink", "Enter")
     pg.click("[data-street=AAAA0002]")
     pg.wait_for_selector("#h-street")
     card = pg.locator(".strcard")
@@ -201,7 +217,7 @@ def test_tapping_a_sign_opens_the_same_card(browser, site):
 
 def test_a_photo_opens_large_and_escape_returns_to_the_card(browser, site):
     pg = open_map(browser, site)
-    pg.click(".strlink")
+    pg.press(".strlink", "Enter")
     pg.click("[data-street=AAAA0002]")
     pg.wait_for_selector(".strcard .repstrip li.ready")
     pg.locator(".strcard .repphoto").nth(1).click()
@@ -230,7 +246,7 @@ def test_notes_are_text_and_rows_we_do_not_understand_are_dropped(browser, site)
     ]
     pg = open_map(browser, site, rows=json.dumps(rows), wait=False)
     pg.wait_for_selector("html[data-street-reports='1']")
-    pg.click(".strlink")
+    pg.press(".strlink", "Enter")
     pg.click("[data-street=BBBB0001]")
     pg.wait_for_selector("#h-street")
     assert pg.inner_text(".strcard .strnote") == evil and pg.inner_text(".strcard .conf >> nth=0") == "<i>Main</i>"
@@ -388,7 +404,7 @@ def test_the_latest_report_about_a_spot_is_the_one_shown_and_used(browser, site)
     other = ("CCCC0003", "curb_ramps", "hard", lat, lon, "Test Street", 5, "", 0)  # another kind of problem at the same spot stays
     _send(pg, [old, new, other])
     pg.wait_for_selector("html[data-street-reports='2']")
-    pg.click(".strlink")
+    pg.press(".strlink", "Enter")
     assert [r.get_attribute("data-street") for r in pg.locator("#strrows [data-street]").all()] == ["CCCC0003", "CCCC0002"]
     pg.keyboard.press("Escape")
     # the spot is open again for routes: the direct way, with the two remaining reports named on it
@@ -478,7 +494,7 @@ def test_axe_finds_nothing_in_the_street_views(browser, site, width, height, the
     pg.add_script_tag(path=str(ui_checks.find_axe()))
     run = "async (sel) => (await axe.run(document.querySelector(sel), {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}})).violations.map(v => v.id + ': ' + v.nodes.map(n => n.target.join(' ')).slice(0, 3).join(' | '))"
     found = {"start": pg.evaluate(run, "#panel-body")}
-    pg.click(".strlink")
+    pg.press(".strlink", "Enter")
     pg.wait_for_selector("#strrows")
     found["list"] = pg.evaluate(run, "#panel-body")
     pg.click("[data-street=AAAA0002]")
@@ -495,7 +511,7 @@ def test_no_sideways_scroll_on_a_narrow_phone(browser, site):
     spec = ("DDDD0001", "accessible_parking_sign", "hard", 39.510722, -84.742414, "North Main Street at West High Street and a very long corner name", 1, long, 3)
     pg = open_map(browser, site, rows=_rows([spec]), width=320, height=640)
     wide = "document.documentElement.scrollWidth > document.documentElement.clientWidth || document.querySelector('#panel-body').scrollWidth > document.querySelector('#panel-body').clientWidth + 1"
-    pg.click(".strlink")
+    pg.press(".strlink", "Enter")
     pg.wait_for_selector("#strrows")
     assert not pg.evaluate(wide)
     pg.click("[data-street=DDDD0001]")

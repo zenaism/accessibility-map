@@ -30,7 +30,7 @@ def rows(specs=THREE, confirmed=None):
 
 
 def open_card(pg, ref="AAAA0002"):
-    pg.click(".strlink")
+    pg.press(".strlink", "Enter")
     pg.click(f"[data-street={ref}]")
     pg.wait_for_selector("#h-street")
 
@@ -169,7 +169,7 @@ def test_nothing_is_asked_before_the_database_script_is_run_again(browser, site)
 
 
 # ---- the question over the map, at the spot
-def test_at_the_spot_a_slim_bar_at_the_top_of_the_map_asks_without_taking_the_focus(browser, site):
+def test_at_the_spot_a_slim_bar_over_the_search_field_asks_without_taking_the_focus(browser, site):
     pg = open_map(browser, site, rows=rows())
     pg.api.answers["answer_street_report"] = '"open"'
     stand_at(pg)
@@ -179,18 +179,25 @@ def test_at_the_spot_a_slim_bar_at_the_top_of_the_map_asks_without_taking_the_fo
     assert pop.get_by_role("group", name="Is this still a problem?").get_by_role("button").count() == 2
     assert pg.evaluate("document.activeElement.id") == "locate"  # it does not take the focus
     assert "Is this still a problem?" in pg.inner_text("#live")  # and it is announced
-    box, sheet, top, mapbox = (pg.locator(q).bounding_box() for q in (".strpop", "#panel", ".topstack", ".mapwrap"))
+    box, sheet, search = (pg.locator(q).bounding_box() for q in (".strpop", "#panel", ".topstack .search"))
     assert box["height"] <= 96  # slim: one row, two when the name is long
-    assert top["y"] + top["height"] <= box["y"] <= mapbox["y"] + mapbox["height"] / 2  # near the top, under the search
-    assert box["y"] + box["height"] <= sheet["y"] + 1  # and never under the sheet
-    for q in (".zoom", ".legend-btn"):  # the map's own buttons move down, they are not covered
-        assert pg.locator(q).bounding_box()["y"] >= box["y"] + box["height"], q
+    assert abs(box["y"] - search["y"]) <= 1 and abs(box["x"] - search["x"]) <= 1  # phone: it lies over the search field
+    assert box["height"] >= search["height"] - 1 and abs(box["width"] - search["width"]) <= 1  # and hides all of it
+    assert box["y"] + box["height"] <= sheet["y"] + 1  # never under the sheet
+    for q in (".topstack .rowbtns", ".zoom", ".legend-btn"):  # nothing else is covered: what is under it moves down
+        assert pg.locator(q).first.bounding_box()["y"] >= box["y"] + box["height"] - 1, q
+    pg.focus("#q")  # someone uses the search: the bar steps aside, under the search and the buttons
+    top = pg.locator(".topstack").bounding_box()
+    assert pg.locator(".strpop").bounding_box()["y"] >= top["y"] + top["height"]
+    assert pg.locator(".zoom").bounding_box()["y"] >= pg.locator(".strpop").bounding_box()["y"] + pg.locator(".strpop").bounding_box()["height"]
+    pg.focus("#locate")
+    assert abs(pg.locator(".strpop").bounding_box()["y"] - search["y"]) <= 1  # and comes back
     assert all(b.bounding_box()["height"] >= 44 for b in pop.get_by_role("button").all())
     pop.get_by_role("button", name="Yes", exact=True).click()
     pg.wait_for_selector(".strpop .strask.done")
     assert pg.api.of("answer_street_report")[0]["p_answer"] == "still_there"
     pg.wait_for_selector(".strpop", state="detached", timeout=5000)  # it leaves by itself after the thank-you
-    assert not pg.evaluate("document.body.classList.contains('strasking')")  # and the buttons are back in their place
+    assert not pg.evaluate("document.body.classList.contains('strasking') || document.body.classList.contains('strcover')")  # the buttons are back
     assert not pg.errors
 
 
@@ -281,7 +288,7 @@ def test_the_demo_answers_on_this_device_only(browser, site):
     pg.route("**/rest/v1/rpc/*", lambda r: (calls.append(r.request.url), r.fulfill(status=200, content_type="application/json", body="[]")))
     pg.goto(site + "/oxford.html?reportsdemo=1")
     pg.wait_for_selector("html[data-street-reports='5']")
-    pg.click(".strlink")
+    pg.press(".strlink", "Enter")
     pg.locator("#strrows [data-street]").first.click()
     pg.wait_for_selector("#h-street")
     pg.locator(".strcard").get_by_role("button", name="No", exact=True).click()
