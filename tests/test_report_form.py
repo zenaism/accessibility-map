@@ -204,7 +204,10 @@ def test_opens_from_the_event_with_the_place_filled_in_and_from_the_tab_without(
         and pg.locator(".tabbar .tab[aria-current=page]").get_attribute("data-tab") == "map"
     )
     open_form(pg, place=False)
-    assert "Choose where" in pg.locator("#rp-place").inner_text()
+    # from the tab, with no place: the street form's first step (D-155, D-156); a place is one line under its two buttons
+    assert pg.locator("#rp-place .rp-b").all_inner_texts() == ["My location", "On the map"] and pg.locator("label.star").count() == 0
+    pg.locator("[data-places]").click()
+    pg.keyboard.press("Escape")
     assert pg.url.endswith("oxford.html") and not pg.errors
 
 
@@ -578,7 +581,9 @@ def test_empty_send_shows_a_summary_tied_to_the_fields_that_is_not_an_alert(brow
 
 
 def test_stars_without_a_place_ask_for_a_place(browser, cdn, site):
-    pg = open_form(open_map(browser, cdn, site), place=False)
+    pg = open_map(browser, cdn, site)
+    pg.evaluate("AtlasStreet.STREET_REGIONS.length = 0")  # as in a city without street reports: there Report still opens on the stars (D-155)
+    open_form(pg, place=False)
     star(pg, 4)
     pg.get_by_role("button", name="Send rating").click()
     assert "Choose a place, or use Not about one place." in pg.locator("#rp-place-err").inner_text()
@@ -699,7 +704,7 @@ def test_the_where_dropdown_search_my_location_map_and_not_about_one_place(brows
 
 def test_the_whole_map_report_sends_the_current_region_not_null(browser, cdn, site):
     pg = open_form(open_map(browser, cdn, site), place=False)
-    pg.get_by_role("button", name="Choose where").click()
+    pg.get_by_role("button", name="pick a place").click()
     pg.locator("[data-pid=__none]").click()
     pg.get_by_role("button", name="Wrong info", exact=True).click()
     pg.get_by_role("button", name="Send report").click()

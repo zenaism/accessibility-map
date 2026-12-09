@@ -150,20 +150,43 @@ def open_report(pg, here=True):
     pg.evaluate("atlas.emit('atlas:open-report', {})")
     pg.wait_for_selector(".ax.rp #rp-place")
     if here:
-        pg.click(".rp-dd")
-        pg.click("#rp-menu [data-w=locate]")
+        choose(pg, "locate")
+
+
+def choose(pg, way):
+    """Choose where as a visitor does: a button or link of the first step (after "Change" when a spot is already there)."""
+    if pg.locator(f"[data-w={way}]").count() == 0:
+        pg.click("#rp-place [data-change]")
+    pg.click(f"[data-w={way}]")
+
+
+def pick(pg, code):
+    """Choose what is wrong as a visitor does: open the dropdown, tap the type."""
+    pg.click("[data-what]")
+    pg.click(f"#rp-wmenu [data-sq={code}]")
 
 
 def labelled(pg):
-    pg.wait_for_function("()=>{const n=document.querySelector('#rp-place .rp-dd .n');return n&&!/Finding|Choose|Tap/.test(n.textContent)}", timeout=30000)
+    pg.wait_for_function("()=>{const n=document.querySelector('#rp-place .n');return n&&!/Finding|Choose|Tap/.test(n.textContent)}", timeout=30000)
 
 
 def test_the_dropdown_lists_my_location_and_the_map_first(browser, site):
     ctx, pg = open_form(browser, site, Api(), start="event")
-    assert pg.locator(".rp-dd").inner_text().startswith("Choose where")
-    assert pg.is_visible("#rp-send") and pg.is_disabled("#rp-send") is False  # a place form keeps its own rules
-    pg.click(".rp-dd")
-    assert pg.locator("#rp-menu .rp-opt.top").all_inner_texts() == ["Use my location", "Choose on map", "Enter coordinates"]
+    # Report opens on the street form (D-155) as three steps (D-156): the first is the one to answer, the others wait
+    assert pg.inner_text("#rp-title") == "Report a problem" and pg.locator("#rp-stars, [data-problem]").count() == 0
+    assert pg.locator(".rp-step").evaluate_all("l => l.map(e => e.className)") == ["rp-step s-cur", "rp-step s-wait", "rp-step s-wait"]
+    assert pg.locator(".rp-step .lbl").all_inner_texts() == ["Where is it?", "What is wrong?", "How severe is it?"]
+    assert pg.is_visible("#rp-send") and pg.is_disabled("#rp-send") and pg.inner_text("#rp-need") == "Start with where it is"
+    assert pg.inner_text("#rp-what .n") == "Choose a problem" and pg.is_disabled("[data-what]") and pg.is_disabled("input[name=rp-sev] >> nth=0")
+    assert pg.get_by_role("button", name="My ratings and reports on this device").is_visible()  # the list stays one tap away
+    # the two common ways are buttons, a place and typed coordinates one line under them
+    assert pg.locator(".rp-two .rp-b").all_inner_texts() == ["My location", "On the map"]
+    assert pg.inner_text(".rp-alt") == "or pick a place · type coordinates"
+    pg.click("[data-places]")
+    assert pg.locator("#rp-menu .rp-opt.top").count() == 0 and pg.locator("#rp-menu .pl-list .rp-opt").count() > 1 and pg.is_visible("#rp-pq")
+    # nothing in the form is bold (owner, 2026-12-09)
+    heavy = pg.evaluate("() => [...document.querySelectorAll('.ax.rp .appbar .title, .ax.rp .rp-scroll *, .ax.rp .rp-foot *')].filter(e => e.offsetParent && +getComputedStyle(e).fontWeight > 400 && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())).map(e => e.textContent.trim().slice(0, 30))")
+    assert heavy == [], heavy
     ctx.close()
 
 
@@ -173,9 +196,9 @@ def test_submit_is_off_until_where_and_what_are_chosen_then_sends(browser, site)
     labelled(pg)
     assert pg.is_visible("#rp-send") and pg.is_disabled("#rp-send")
     assert "what is wrong" in pg.inner_text("#rp-need").lower()  # a disabled button says what is missing
-    pg.click(".rp-q[data-sq=curb_ramps]")
-    hint = pg.inner_text("#rp-spublic")
-    assert pg.get_attribute(".rp-q[data-sq=curb_ramps]", "aria-pressed") == "true"
+    pick(pg, "curb_ramps")
+    assert pg.inner_text("#rp-what .n") == "Curb ramp broken or missing" and pg.query_selector("#rp-wmenu") is None
+    assert pg.locator("#rp-spublic").count() == 0 and "show on the map" not in pg.inner_text(".rp-scroll")  # no line under the photos (owner, 2026-12-09)
     assert pg.is_enabled("#rp-send") and not api.of("submit_street_report")  # choosing a type does not send
     pg.click("#rp-send")
     pg.wait_for_selector(".rp-pop", timeout=9000)
@@ -184,9 +207,8 @@ def test_submit_is_off_until_where_and_what_are_chosen_then_sends(browser, site)
     assert abs(b["p_lat"] - UPTOWN["latitude"]) < 1e-4 and b["p_location_source"] == "gps" and b["p_website"] == ""
     assert b["p_photos_b64"] is None and (b["p_street_label"] or "") and b["p_street_label"] != "Pinned spot"
     assert "Report sent" in pg.inner_text(".rp-pop")
-    # the form says the report shows on the map, and it does at once (D-137): one call saves it, nothing has to approve it,
+    # the report shows on the map at once (D-137): one call saves it, nothing has to approve it,
     # and the map asks for the city's reports again so the new sign is there
-    assert "show on the map" in hint
     assert [n for n, _ in api.calls if n not in ("street_ping", "report_ping", "street_reports_open")] == ["submit_street_report"]
     assert len(api.of("street_reports_open")) == 2 and all(x == {"p_region": "oxford"} for x in api.of("street_reports_open"))
     assert pg.evaluate("document.querySelector('.rp-pop').getBoundingClientRect().height") < 400  # a small popup, not a page
@@ -198,11 +220,22 @@ def test_submit_is_off_until_where_and_what_are_chosen_then_sends(browser, site)
 def test_the_dropdown_picks_my_location_and_the_spot_fills_in(browser, site):
     api = Api()
     ctx, pg = open_form(browser, site, api, start="event")
-    pg.click(".rp-dd")
-    pg.click("#rp-menu [data-w=locate]")
+    choose(pg, "locate")
     labelled(pg)
-    assert "Street spot" in pg.inner_text(".rp-dd") and pg.locator(".rp-q").count() == 4
-    pg.select_option("#rp-sq-more", "water_ponding")
+    assert "from your location" in pg.inner_text("#rp-place") and pg.inner_text("#rp-place [data-change]") == "Change"
+    assert pg.locator(".rp-step").evaluate_all("l => l.map(e => e.className)") == ["rp-step s-done", "rp-step s-cur", "rp-step s-wait"]
+    assert pg.locator(".rp-two").count() == 0 and pg.inner_text("#rp-need") == "Now choose what is wrong"  # the answered step is one line
+    # the dropdown lists the 16 City 311 types under four headings; the chosen one is marked when it is opened again
+    pg.click("[data-what]")
+    assert pg.locator("#rp-wmenu .rp-sep").all_inner_texts() == ["Ramps and sidewalks", "Crossings and signals", "Signs, parking and transit", "People and services"]
+    assert pg.locator("#rp-wmenu [data-sq]").count() == 16 and pg.evaluate("document.activeElement.dataset.sq") == "curb_ramps"
+    assert pg.get_by_role("group", name="Crossings and signals").get_by_role("button").all_inner_texts() == ["Crossing signal broken", "Signal timing", "Traffic signal"]
+    pg.click("#rp-wmenu [data-sq=water_ponding]")
+    assert pg.inner_text("#rp-what .n") == "Water ponding" and pg.evaluate("document.activeElement.hasAttribute('data-what')")
+    pg.click("[data-what]")
+    assert pg.get_attribute("#rp-wmenu [data-sq=water_ponding]", "aria-pressed") == "true" and pg.evaluate("document.activeElement.dataset.sq") == "water_ponding"
+    pg.keyboard.press("Escape")  # closes the list, not the form
+    assert pg.query_selector("#rp-wmenu") is None and pg.query_selector(".ax.rp") is not None
     pg.click("#rp-send")
     pg.wait_for_selector(".rp-pop", timeout=9000)
     assert api.of("submit_street_report")[0]["p_category"] == "water_ponding"
@@ -216,12 +249,11 @@ def test_photos_details_and_severity_go_with_the_one_submit(browser, site):
     pg.set_input_files("#rp-sfile", [{"name": "a.png", "mimeType": "image/png", "buffer": PNG}, {"name": "b.png", "mimeType": "image/png", "buffer": PNG}])
     pg.wait_for_selector(".rp-slot >> nth=1")
     assert pg.is_disabled("#rp-send")  # a photo does not make it ready: the type is still required
-    pg.click(".rp-q[data-sq=sidewalk_obstructions]")
+    pick(pg, "sidewalk_obstructions")
     group = pg.get_by_role("radiogroup", name="How severe is it?")  # on the form itself, not behind "Add a note"
     assert group.locator("label").all_inner_texts() == ["Low", "Moderate", "High"]  # the three words and nothing else
     assert pg.locator("input[name=rp-sev]:checked").get_attribute("value") == "hard"  # Moderate until the visitor says otherwise
     group.get_by_role("radio", name="High").check()
-    pg.click("#rp-sdet summary")
     pg.fill("#rp-snote", "Pole in the middle")
     pg.click("#rp-send")
     pg.wait_for_selector(".rp-pop", timeout=9000)
@@ -240,14 +272,19 @@ def base64_is_jpeg(s):
 def test_choose_on_map_opens_a_map_inside_the_form(browser, site):
     api = Api()
     ctx, pg = open_form(browser, site, api, geo=False, start="event")
-    pg.click(".rp-dd")
-    pg.click("#rp-menu [data-w=map]")
+    choose(pg, "map")
     pg.wait_for_selector("#rp-mapslot .rp-map")
-    assert pg.query_selector(".sheet.modal") is None and pg.is_disabled("#rp-send") and pg.is_disabled(".rp-q[data-sq=curb_ramps]")
+    assert pg.query_selector(".sheet.modal") is None and pg.is_disabled("#rp-send")
+    assert pg.is_disabled("[data-what]") and pg.locator(".rp-two").count() == 1  # the second step waits; the ways to choose stay
     pg.click("#rp-mapslot .rp-map", position={"x": 150, "y": 100})
-    pg.wait_for_selector(".rp-q[data-sq=curb_ramps]:not([disabled])")
-    assert "Street spot" in pg.inner_text(".rp-dd") and pg.locator("#rp-mapslot .rp-map").count() == 1
-    pg.click(".rp-q[data-sq=curb_ramps]")
+    pg.wait_for_selector("[data-what]:not([disabled])")
+    assert "from the map" in pg.inner_text("#rp-place") and pg.locator("#rp-mapslot .rp-map").count() == 1 and pg.locator(".rp-two").count() == 0
+    pick(pg, "curb_ramps")
+    assert pg.inner_text("#rp-what .n") == "Curb ramp broken or missing"
+    # the third step is answered by a tap, also on the level that was already chosen
+    assert pg.locator(".rp-step").evaluate_all("l => l.map(e => e.className.slice(10))") == ["done", "done", "cur"]
+    pg.get_by_role("radio", name="Moderate").click(force=True)
+    assert pg.locator(".rp-step").evaluate_all("l => l.map(e => e.className.slice(10))") == ["done", "done", "done"]
     pg.click("#rp-send")
     pg.wait_for_selector(".rp-pop", timeout=9000)
     assert api.of("submit_street_report")[0]["p_location_source"] == "tapped"
@@ -265,8 +302,7 @@ def test_tapping_a_place_on_the_map_chooses_the_place(browser, site):
     pg.goto(site + "/oxford.html")
     open_report(pg)
     labelled(pg)
-    pg.click(".rp-dd")
-    pg.click("#rp-menu [data-w=map]")
+    choose(pg, "map")
     pg.wait_for_selector("#rp-mapslot .rp-map")
     pg.wait_for_selector("#rp-mapslot .leaflet-interactive.leaflet-interactive")  # places are drawn once the map is zoomed in
     pg.locator("#rp-mapslot path.leaflet-interactive").first.dispatch_event("click")
@@ -278,8 +314,7 @@ def test_tapping_a_place_on_the_map_chooses_the_place(browser, site):
 def test_a_typed_corner_places_the_spot(browser, site):
     api = Api()
     ctx, pg = open_form(browser, site, api, geo=False, start="event")
-    pg.click(".rp-dd")
-    pg.click("#rp-menu [data-w=map]")
+    choose(pg, "map")
     pg.click("[data-typed]")
     pg.fill("#rp-tq", "S Main St & E High St")
     pg.keyboard.press("Enter")
@@ -287,9 +322,9 @@ def test_a_typed_corner_places_the_spot(browser, site):
     first = pg.inner_text("[data-tres] >> nth=0")
     assert "Main" in first and "High" in first
     pg.click("[data-tres] >> nth=0")
-    pg.wait_for_selector(".rp-q[data-sq=curb_ramps]:not([disabled])")
-    assert "typed" in pg.inner_text(".rp-dd")
-    pg.click(".rp-q[data-sq=curb_ramps]")
+    labelled(pg)
+    assert "typed" in pg.inner_text("#rp-place")
+    pick(pg, "curb_ramps")
     pg.click("#rp-send")
     pg.wait_for_selector(".rp-pop", timeout=9000)
     sent = api.of("submit_street_report")[0]
@@ -299,8 +334,7 @@ def test_a_typed_corner_places_the_spot(browser, site):
 
 def open_coords(browser, site, api):
     ctx, pg = open_form(browser, site, api, geo=False, start="event")
-    pg.click(".rp-dd")
-    pg.click("#rp-menu [data-w=coords]")
+    choose(pg, "coords")
     pg.wait_for_selector("#rp-cq")
     return ctx, pg
 
@@ -315,9 +349,9 @@ def test_typed_coordinates_place_the_spot(browser, site):
     pg.fill("#rp-cq", "39.5070, -84.7452")
     pg.keyboard.press("Enter")
     labelled(pg)
-    assert "from coordinates" in pg.inner_text(".rp-dd")
+    assert "from coordinates" in pg.inner_text("#rp-place")
     assert pg.input_value("#rp-cq") == "39.50700, -84.74520" and pg.locator(".rp-pin").count() == 1
-    pg.click(".rp-q[data-sq=sidewalk_repair]")
+    pick(pg, "sidewalk_repair")
     pg.click("#rp-send")
     pg.wait_for_selector(".rp-pop", timeout=9000)
     sent = api.of("submit_street_report")[0]
@@ -364,12 +398,10 @@ def test_the_coordinates_box_follows_the_pin_and_leaves_with_another_choice(brow
     box = pg.locator(".rp-map").bounding_box()
     pg.mouse.click(box["x"] + 60, box["y"] + 60)  # move the spot by tapping the map
     pg.wait_for_function("()=>document.querySelector('#rp-cq').value!=='39.50700, -84.74520'")
-    assert "from the map" in pg.inner_text(".rp-dd")
-    pg.click(".rp-dd")
-    pg.click("#rp-menu [data-w=map]")
+    assert "from the map" in pg.inner_text("#rp-place")
+    choose(pg, "map")
     assert pg.locator("#rp-cq").count() == 0 and pg.locator("[data-typed]").count() == 1
-    pg.click(".rp-dd")
-    pg.click("#rp-menu [data-w=coords]")  # back again: the box shows where the pin is
+    choose(pg, "coords")  # back again: the box shows where the pin is
     assert pg.input_value("#rp-cq").startswith("39.50")
     ctx.close()
 
@@ -407,8 +439,7 @@ def test_axe_finds_nothing_in_the_coordinates_box(browser, site):
 
 def test_typing_something_unknown_says_so(browser, site):
     ctx, pg = open_form(browser, site, Api(), geo=False, start="event")
-    pg.click(".rp-dd")
-    pg.click("#rp-menu [data-w=map]")
+    choose(pg, "map")
     pg.click("[data-typed]")
     pg.fill("#rp-tq", "Zzyzx Boulevard")
     pg.keyboard.press("Enter")
@@ -424,12 +455,12 @@ def test_a_failed_send_keeps_the_form(browser, site):
     ctx, pg = open_form(browser, site, api)
     labelled(pg)
     pg.route("**/rest/v1/rpc/submit_street_report", lambda r: r.fulfill(status=404, content_type="application/json", body=json.dumps({"message": "Could not find the function"})))
-    pg.click(".rp-q[data-sq=curb_ramps]")
+    pick(pg, "curb_ramps")
     pg.click("#rp-send")
     pg.wait_for_selector(".banner.errsum", timeout=9000)
     assert "not switched on" in pg.inner_text(".banner.errsum")
     assert pg.is_enabled("#rp-send") and pg.query_selector(".rp-pop") is None
-    assert pg.get_attribute(".rp-q[data-sq=curb_ramps]", "aria-pressed") == "true"  # the choice is still there
+    assert pg.inner_text("#rp-what .n") == "Curb ramp broken or missing"  # the choice is still there
     ctx.close()
 
 
@@ -455,11 +486,14 @@ def test_basics_dialog_targets_and_escape(browser, site):
     ctx, pg = open_form(browser, site, Api())
     labelled(pg)
     assert pg.get_attribute(".ax.rp", "role") == "dialog" and pg.get_attribute(".ax.rp", "aria-modal") == "true"
-    small = pg.evaluate("""() => [...document.querySelectorAll('.ax.rp .rp-dd, .ax.rp .rp-q, .ax.rp .rp-sel select, .ax.rp .rp-seg label, .ax.rp [data-spick], .ax.rp #rp-send')].filter(e => e.offsetParent).map(e => [e.id || e.className, e.getBoundingClientRect().width, e.getBoundingClientRect().height]).filter(x => x[1] < 44 || x[2] < 44)""")
+    small = pg.evaluate("""() => [...document.querySelectorAll('.ax.rp .rp-b, .ax.rp .rp-wd, .ax.rp .rp-ans .link, .ax.rp .rp-seg input, .ax.rp [data-spick], .ax.rp #rp-send')].filter(e => e.offsetParent).map(e => [e.id || e.className, e.getBoundingClientRect().width, e.getBoundingClientRect().height]).filter(x => x[1] < 44 || x[2] < 44)""")
     assert small == [], small
-    pg.click(".rp-dd")
-    pg.keyboard.press("Escape")  # Escape closes the menu first
-    assert pg.query_selector("#rp-menu") is None and pg.query_selector(".ax.rp") is not None
+    pg.click("#rp-place [data-change]")
+    pg.click("[data-places]")
+    pg.keyboard.press("Escape")  # Escape closes the place list first, then the ways to choose, then the form
+    assert pg.query_selector("#rp-menu") is None and pg.locator(".rp-two").count() == 1 and pg.query_selector(".ax.rp") is not None
+    pg.keyboard.press("Escape")
+    assert pg.locator(".rp-two").count() == 0 and pg.query_selector(".ax.rp") is not None
     pg.keyboard.press("Escape")
     assert pg.query_selector(".ax.rp") is None
     ctx.close()

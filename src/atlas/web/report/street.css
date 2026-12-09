@@ -1,8 +1,10 @@
 /* Where it is: one dropdown, a map inside the form, and the street-spot fields (D-134). Foundation tokens only; every rule is under .ax.rp. */
-.ax.rp .rp-wl { margin: var(--s1) 0 0; font-size: var(--fs-body); font-weight: var(--fw-bold); }
-.ax.rp .tag.req, .ax.rp .req { color: var(--danger-fg); font-weight: var(--fw-bold); }
+/* nothing in this form is bold (owner, 2026-12-09): a question is grey and regular, an answer dark and regular */
+.ax.rp .rp-wl { margin: var(--s1) 0 0; font-size: var(--fs-body); font-weight: var(--fw-reg); color: var(--muted); }
+.ax.rp .appbar .title, .ax.rp #rp-send, .ax.rp .rp-mine { font-weight: var(--fw-reg); }
+.ax.rp .tag.req, .ax.rp .req { color: var(--muted); font-weight: var(--fw-reg); }
 .ax.rp .rp-place { display: block; min-height: 0; }
-.ax.rp .rp-dd { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: var(--s2) var(--s3); border: var(--bw) solid var(--control); border-radius: var(--r-btn); background: var(--surface); font-weight: var(--fw-bold); }
+.ax.rp .rp-dd { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 56px; padding: var(--s2) var(--s3); border: var(--bw) solid var(--control); border-radius: var(--r-btn); background: var(--surface); }
 .ax.rp .rp-dd:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .ax.rp .rp-dd.open { border-color: var(--primary); border-radius: var(--r-btn) var(--r-btn) 0 0; }
 .ax.rp .rp-dd .n { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
@@ -12,10 +14,10 @@
 .ax.rp .rp-menu { border: var(--bw) solid var(--primary); border-top: 0; border-radius: 0 0 var(--r-btn) var(--r-btn); background: var(--surface); overflow: hidden; box-shadow: var(--shadow); }
 .ax.rp .rp-menu .search { margin: var(--s2); }
 .ax.rp .rp-menu .pl-list { max-height: 42vh; overflow: auto; }
-.ax.rp .rp-opt { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 52px; padding: 0 var(--s3); border-bottom: 1px solid var(--line); font-weight: var(--fw-med); }
+.ax.rp .rp-opt { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 52px; padding: 0 var(--s3); border-bottom: 1px solid var(--line); font-weight: var(--fw-reg); }
 .ax.rp .rp-opt .nm { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ax.rp .rp-opt small { color: var(--muted); font-weight: var(--fw-reg); }
-.ax.rp .rp-opt.top { background: var(--primarysoft); font-weight: var(--fw-bold); }
+.ax.rp .rp-opt.top { background: var(--primarysoft); }
 .ax.rp .rp-opt:hover { background: var(--surface2); }
 .ax.rp .rp-opt.top:hover { background: var(--primarysoft); }
 .ax.rp .rp-opt:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
@@ -38,22 +40,67 @@
 .ax.rp .rp-qrow { display: flex; gap: var(--s2); } .ax.rp .rp-qrow .input { flex: 1; min-width: 0; }
 .ax.rp .rp-tlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
 .ax.rp .rp-tlist .rp-opt { border: var(--bw) solid var(--line); border-radius: var(--r-btn); background: var(--bg); }
-.ax.rp .rp-quick { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); }
-.ax.rp .rp-q { all: unset; box-sizing: border-box; cursor: pointer; min-height: 68px; border: var(--bw) solid var(--control); border-radius: var(--r-card); background: var(--surface); display: grid; justify-items: center; align-content: center; gap: 2px; padding: var(--s2) 2px; text-align: center; line-height: 1.2; font-size: var(--fs-body); font-weight: var(--fw-bold); }
-.ax.rp .rp-q .ic { width: 24px; height: 24px; color: var(--primarytext); }
-.ax.rp .rp-q[aria-pressed="true"] { border-color: var(--primary); background: var(--primarysoft); box-shadow: inset 0 0 0 1px var(--primary); }
-.ax.rp .rp-q:disabled { opacity: .5; cursor: not-allowed; }
-.ax.rp .rp-q:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.ax.rp .rp-sel { position: relative; }
-.ax.rp .rp-sel select { appearance: none; -webkit-appearance: none; width: 100%; min-height: 52px; padding-right: 44px; }
-.ax.rp .rp-sel .ic { position: absolute; right: 12px; top: 15px; pointer-events: none; }
-.ax.rp .rp-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
-.ax.rp .rp-seg label { position: relative; min-height: var(--target); border: var(--bw) solid var(--line); border-radius: var(--r-card); background: var(--surface); display: grid; justify-items: center; align-content: center; gap: 2px; text-align: center; font-weight: var(--fw-bold); font-size: var(--fs-body); line-height: 1.2; padding: var(--s2); }
-.ax.rp .rp-seg input { position: absolute; inset: calc(-1 * var(--bw)); opacity: 0; margin: 0; cursor: pointer; }   /* covers the border too, so the tap target is the whole box */
-.ax.rp .rp-seg label:has(input:checked) { border-color: var(--primary); background: var(--primarysoft); }
+/* ---- the street form as three steps (D-156) */
+.ax.rp { --soft: color-mix(in srgb, var(--control) 45%, var(--line)); }
+.ax.rp .rp-steps { list-style: none; margin: var(--s1) 0 0; padding: 0; display: grid; gap: var(--s4); }
+.ax.rp .rp-step { position: relative; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: var(--s3); align-items: start; }
+.ax.rp .rp-step:not(:last-child)::before { content: ""; position: absolute; left: 12.5px; top: 30px; bottom: calc(2px - var(--s4)); width: 1px; background: var(--soft); }
+.ax.rp .rp-dot { width: 26px; height: 26px; box-sizing: border-box; border-radius: 50%; border: 1px solid var(--control); background: var(--surface); color: var(--muted); display: grid; place-items: center; font-size: var(--fs-small); font-weight: var(--fw-reg); }
+.ax.rp .rp-step.s-cur .rp-dot { border-color: var(--primary); background: var(--primarysoft); color: var(--primarytext); }
+.ax.rp .rp-step.s-done .rp-dot { border-color: var(--primary); background: var(--primary); color: var(--onprimary); }
+.ax.rp .rp-dot .ic { width: 15px; height: 15px; stroke-width: 2.5; }
+.ax.rp .rp-sbody { display: grid; gap: var(--s2); min-width: 0; }
+.ax.rp .rp-sbody > .lbl, .ax.rp .rp-extra > .lbl { margin: 3px 0 0; font-weight: var(--fw-reg); color: var(--muted); }
+.ax.rp .rp-step.s-wait .rp-wd, .ax.rp .rp-step.s-wait .rp-seg { opacity: .55; }   /* a step that waits is off and pale */
+/* step 1: two buttons for the common ways, one line for the others; when answered, one line with Change */
+.ax.rp .rp-pick { display: grid; gap: var(--s1); min-width: 0; }
+.ax.rp .rp-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.ax.rp .rp-b { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--target); padding: 0 var(--s2); border: 1px solid var(--soft); border-radius: var(--r-field); background: var(--surface); font-weight: var(--fw-reg); text-align: center; }
+.ax.rp .rp-b .ic { width: 18px; height: 18px; color: var(--primarytext); flex: none; }
+.ax.rp .rp-step.s-cur .rp-b:first-child { border-color: var(--primary); background: var(--primarysoft); }
+.ax.rp .rp-b:focus-visible, .ax.rp .rp-wd:focus-visible, .ax.rp .rp-ph:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.ax.rp .rp-alt { margin: 0; font-size: var(--fs-small); color: var(--muted); }
+.ax.rp .rp-alt .link, .ax.rp .rp-ans .link { font-weight: var(--fw-reg); font-size: var(--fs-small); color: var(--muted); text-underline-offset: 2px; }
+.ax.rp .rp-plist { border: 1px solid var(--soft); border-radius: var(--r-field); box-shadow: none; }
+.ax.rp .rp-ans { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--s2); min-height: var(--target); margin: calc(-1 * var(--s2)) 0; }
+.ax.rp .rp-ans .n { overflow-wrap: anywhere; }
+.ax.rp .rp-ans small { color: var(--muted); font-size: var(--fs-small); }
+.ax.rp .rp-ans .link { margin-left: auto; min-width: var(--target); text-align: right; }
+/* step 2: the dropdown, quiet: thin border, a small picture, the words in regular weight; the list scrolls inside */
+.ax.rp .rp-what { min-width: 0; }
+.ax.rp .rp-wd { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 48px; padding: 0 var(--s3); border: 1px solid var(--soft); border-radius: var(--r-field); background: var(--surface); font-weight: var(--fw-reg); }
+.ax.rp .rp-wd:disabled { cursor: not-allowed; }
+.ax.rp .rp-wd > .ic:first-child { width: 20px; height: 20px; color: var(--primarytext); flex: none; }
+.ax.rp .rp-wd > .ic:last-child { width: 18px; height: 18px; color: var(--muted); flex: none; }
+.ax.rp .rp-wd .n { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ax.rp .rp-wd .n.ph { color: var(--muted); }
+.ax.rp .rp-wd.open { border-color: var(--primary); border-radius: var(--r-field) var(--r-field) 0 0; }
+.ax.rp .rp-types { max-height: min(52vh, 420px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; border-width: 1px; border-radius: 0 0 var(--r-field) var(--r-field); box-shadow: none; }
+.ax.rp .rp-types .rp-opt { min-height: 44px; }
+.ax.rp .rp-types .rp-opt[aria-pressed="true"] { background: var(--primarysoft); box-shadow: inset 3px 0 0 var(--primary); }
+.ax.rp .rp-types .rp-opt .ic { width: 18px; height: 18px; color: var(--primarytext); flex: none; }
+.ax.rp .rp-types .rp-sep { text-transform: none; letter-spacing: 0; font-weight: var(--fw-reg); }
+/* how severe: three small joined buttons; each is 34 px high to the eye and 44 px to the finger. On the place form the
+   question sits on the same line (.rp-sevrow) */
+.ax.rp .rp-sevrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2) var(--s3); min-height: var(--target); }
+.ax.rp .rp-sevrow .lbl { margin: 0; font-weight: var(--fw-reg); color: var(--muted); }
+.ax.rp .rp-seg { display: inline-flex; justify-self: start; border: 1px solid var(--soft); border-radius: 999px; background: var(--surface); margin: 5px 0; }
+.ax.rp .rp-seg label { position: relative; min-width: 64px; min-height: 34px; padding: 0 var(--s3); border-radius: 999px; display: grid; place-items: center; font-size: var(--fs-body); font-weight: var(--fw-reg); line-height: 1.2; }
+.ax.rp .rp-seg input { position: absolute; inset: -5px 0; opacity: 0; margin: 0; cursor: pointer; }
+.ax.rp .rp-seg input:disabled { cursor: not-allowed; }
+.ax.rp .rp-seg label:has(input:checked) { background: var(--primarysoft); box-shadow: 0 0 0 1px var(--primary); }
 .ax.rp .rp-seg label:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
-.ax.rp .rp-thumbs { display: flex; gap: var(--s2); flex-wrap: wrap; }
-.ax.rp .rp-slot { position: relative; width: 72px; height: 72px; border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--line); }
+/* a photo and a note: one line, a small tile and a box */
+.ax.rp .rp-extra { display: grid; gap: var(--s2); border-top: 1px solid var(--line); padding-top: var(--s2); margin-top: var(--s1); }
+.ax.rp .rp-extra .tag::before { content: "· "; }
+.ax.rp .rp-xrow { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: stretch; }
+.ax.rp .rp-ph { all: unset; box-sizing: border-box; cursor: pointer; flex: none; width: 76px; min-height: 64px; border: 1px dashed var(--control); border-radius: var(--r-card); background: var(--surface); color: var(--muted); display: grid; justify-items: center; align-content: center; gap: 2px; font-size: var(--fs-small); text-align: center; }
+.ax.rp .rp-ph .ic { width: 20px; height: 20px; color: var(--primarytext); }
+.ax.rp .rp-note { flex: 1 1 150px; min-width: 0; min-height: 64px; border: 1px solid var(--soft); border-radius: var(--r-card); font-weight: var(--fw-reg); resize: none; }
+.ax.rp .rp-priv.short { justify-content: center; align-items: center; }
+.ax.rp .rp-priv.short .ic { margin-top: 0; }
+.ax.rp .rp-priv.short .link { min-height: 0; font-weight: var(--fw-reg); }
+.ax.rp .rp-slot { position: relative; flex: none; width: 64px; height: 64px; border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--line); }
 .ax.rp .rp-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ax.rp .rp-slot button { all: unset; cursor: pointer; position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: start end; padding: 4px; box-sizing: border-box; color: #fff; }
 .ax.rp .rp-slot button .ic { width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: rgba(0,0,0,.7); stroke-width: 2.5; }
@@ -63,6 +110,6 @@
 .ax.rp .rp-pop h2 { margin: 0; font-size: var(--fs-h2); } .ax.rp .rp-pop h2:focus { outline: none; } .ax.rp .rp-pop p { margin: 0; }
 .ax.rp .bigcheck.sm { width: 48px; height: 48px; margin-top: 0; } .ax.rp .bigcheck.sm .ic { width: 28px; height: 28px; }
 @media (min-width: 900px) { .ax.rp .rp-scrim { inset: 0; } }
-@media (max-width: 340px) { .ax.rp .rp-quick { grid-template-columns: 1fr 1fr; } .ax.rp .rp-seg { grid-template-columns: 1fr; } }
 .ax.rp .rp-scroll { grid-auto-rows: max-content; }   /* rows size to their content, so an open menu pushes the form down instead of being overlapped */
-.ax.rp .rp-cam, .ax.rp #rp-send { min-height: var(--target); }
+.ax.rp #rp-send { min-height: var(--target); }
+.ax.rp .rp-sbody > .link { justify-self: start; font-weight: var(--fw-reg); font-size: var(--fs-small); color: var(--muted); text-underline-offset: 2px; }

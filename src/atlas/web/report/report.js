@@ -46,7 +46,7 @@
 
   // ---- state
   let R = null, root = null, opener = null, lastTab = null, held = [];
-  const fresh = () => ({ view: 'form', place: null, noPlace: false, stars: 0, parts: {}, visit: '', who: '', problem: '', sev: '', comment: '', contact: '', photo: null, photoUrl: null, photoMsg: '', photoErr: '', openMore: false, openExtra: false, spot: null, whereOpen: false, mapOpen: false, wq: '', here: null, sCat: '', sSev: 'hard', sNote: '', sPhotos: [], sOpen: false, sId: newId(), sBusy: false, typedOpen: false, tq: '', tres: null, coordOpen: false, cq: '', cErr: '', cBusy: false, cNew: false, pop: null, sErr: '', errors: [], banner: null, busy: false, sent: { rating: false, problem: false }, ids: { problem: newId() }, ref: null, limit: { rating: false, problem: false }, existing: null, outcome: null, prev: 'form', deleted: false });
+  const fresh = () => ({ view: 'form', place: null, noPlace: false, stars: 0, parts: {}, visit: '', who: '', problem: '', sev: '', comment: '', contact: '', photo: null, photoUrl: null, photoMsg: '', photoErr: '', openMore: false, openExtra: false, spot: null, whereOpen: false, whatOpen: false, wEdit: false, sTouched: false, mapOpen: false, wq: '', here: null, sCat: '', sSev: 'hard', sNote: '', sPhotos: [], sOpen: false, sId: newId(), sBusy: false, typedOpen: false, tq: '', tres: null, coordOpen: false, cq: '', cErr: '', cBusy: false, cNew: false, pop: null, sErr: '', errors: [], banner: null, busy: false, sent: { rating: false, problem: false }, ids: { problem: newId() }, ref: null, limit: { rating: false, problem: false }, existing: null, outcome: null, prev: 'form', deleted: false });
   const draftKey = () => 'atlas-report-draft-v2-' + (R.noPlace ? 'map' : R.place ? R.place.id : 'none');
   const saveDraft = () => store.set(draftKey(), JSON.stringify({ stars: R.stars, parts: R.parts, visit: R.visit, who: R.who, problem: R.problem, sev: R.sev, comment: R.comment, contact: R.contact, pid: R.ids.problem }));
   const rated = (id) => json('atlas-rated-' + id, null);
@@ -106,7 +106,9 @@
   }
   function onKey(e) {
     if (document.querySelector('.sheet.modal')) return;   // a sheet on top handles its own keys
-    if (e.key === 'Escape' && R && R.whereOpen) { e.preventDefault(); R.whereOpen = false; render('#rp-place [data-change]'); return; }
+    if (e.key === 'Escape' && R && R.whatOpen) { e.preventDefault(); R.whatOpen = false; render('[data-what]'); return; }
+    if (e.key === 'Escape' && R && R.whereOpen) { e.preventDefault(); R.whereOpen = false; render(spotMode() ? '[data-places]' : '#rp-place [data-change]'); return; }
+    if (e.key === 'Escape' && R && R.wEdit) { e.preventDefault(); R.wEdit = false; render('#rp-place [data-change]'); return; }
     if (e.key === 'Escape') { e.preventDefault(); close(); return; }
     if (e.key !== 'Tab' || !root) return;
     const f = [...root.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]):not(.rp-hp *),select:not([disabled]),textarea:not([disabled]),summary')].filter((n) => n.offsetParent !== null && !n.closest('.rp-hp'));
@@ -164,7 +166,9 @@
   // ---- where: one dropdown (my location, a spot on the map, or a place); the form below follows the choice
   const ST = () => window.AtlasStreet || null;
   const spotOk = () => !!(ST() && ST().ok(R && R.place ? R.place.region : currentRegion()));
-  const spotMode = () => !!R.spot || (R.mapOpen && !R.place && !R.noPlace);
+  // a street spot, or nothing chosen yet in a city with street reports: the form shows the street types (D-155)
+  // (only on a page that has the map library: the chat page keeps the place form's opening, its form has no map to tap)
+  const spotMode = () => !!R.spot || (!R.place && !R.noPlace && (R.mapOpen || (spotOk() && !!window.L)));
   const distM = (a, b) => { const r = Math.PI / 180, dLa = (b[0] - a[0]) * r, dLo = (b[1] - a[1]) * r, h = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dLo / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(h)); };
   const fmtD = (m) => (m < 300 ? Math.max(50, Math.round(m * 3.28084 / 50) * 50) + ' ft' : (m / 1609.34).toFixed(1) + ' mi');
   function nearestPlace(lat, lon) {
@@ -172,19 +176,18 @@
     PLACES.forEach((p) => { if (!p.pt) return; const d = distM([lat, lon], p.pt); if (d <= 30 && (!best || d < best.d)) best = { id: p.id, name: p.name, d }; });
     return best;
   }
-  function spotSub(sp) { return 'Street spot' + (sp.source === 'gps' ? ' · from your location' : sp.via === 'coords' ? ' · from coordinates' : sp.source === 'typed' ? ' · typed' : ' · from the map'); }
-  function whereHtml() {
-    const sp = R.spot;
-    const main = sp ? (sp.label || 'Finding the street…') : R.noPlace ? 'The map, not one place' : R.place ? R.place.name : R.mapOpen ? 'Tap the map' : 'Choose where';
-    const sub = sp ? spotSub(sp) : R.noPlace ? 'Problem only' : R.place ? 'Place' : '';
-    const aria = R.place ? 'Change place, now ' + R.place.name : R.noPlace ? 'Change place' : sp ? 'Change where, now ' + main : 'Choose where';
+  function spotSub(sp) { return sp.source === 'gps' ? 'from your location' : sp.via === 'coords' ? 'from coordinates' : sp.source === 'typed' ? 'typed' : 'from the map'; }
+  function whereHtml() {   // the place form's "Where is it?": one dropdown (the street form has its own first step, whereStep)
+    const main = R.noPlace ? 'The map, not one place' : R.place ? R.place.name : 'Choose where';
+    const sub = R.noPlace ? 'Problem only' : R.place ? 'Place' : '';
+    const aria = R.place ? 'Change place, now ' + R.place.name : R.noPlace ? 'Change place' : 'Choose where';
     return '<p class="lbl rp-wl" id="rp-wl">Where is it? <span class="tag req">required</span></p><div class="rp-place" id="rp-place">'
       + '<button type="button" class="rp-dd' + (R.whereOpen ? ' open' : '') + '" data-change aria-expanded="' + !!R.whereOpen + '" aria-label="' + esc(aria) + '"><span class="rp-tile">' + icon('pin') + '</span><span class="n">' + esc(main) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + icon('down') + '</button>'
       + (R.whereOpen ? '<div class="rp-menu" id="rp-menu">' + menuHtml() + '</div>' : '') + '</div>' + errFor('place');
   }
-  function menuHtml() {
+  function menuHtml(placesOnly) {
     const t = (n) => '<span class="rp-tile">' + icon(n) + '</span>';
-    const top = spotOk() ? '<button type="button" class="rp-opt top" data-w="locate">' + t('near') + '<span class="nm">Use my location</span></button><button type="button" class="rp-opt top" data-w="map">' + t('map') + '<span class="nm">Choose on map</span></button><button type="button" class="rp-opt top" data-w="coords">' + t('pin') + '<span class="nm">Enter coordinates</span></button><div class="rp-sep">Or pick a place</div>' : '';
+    const top = spotOk() && !placesOnly ? '<button type="button" class="rp-opt top" data-w="locate">' + t('near') + '<span class="nm">Use my location</span></button><button type="button" class="rp-opt top" data-w="map">' + t('map') + '<span class="nm">Choose on map</span></button><button type="button" class="rp-opt top" data-w="coords">' + t('pin') + '<span class="nm">Enter coordinates</span></button><div class="rp-sep">Or pick a place</div>' : '';
     return top + '<div class="search" role="search" aria-label="Search a place">' + icon('search') + '<input type="search" id="rp-pq" value="' + esc(R.wq) + '" placeholder="Search a place" aria-label="Search a place" autocomplete="off"></div><div class="pl-list" role="group" aria-label="Places">' + placeRows() + '</div>';
   }
   function placeRows() {
@@ -195,7 +198,7 @@
       + l.slice(0, 80).map((p) => '<button type="button" class="rp-opt" data-pid="' + esc(p.id) + '"><span class="nm">' + esc(p.name) + '</span><small>' + esc(here && p.d < 1e9 ? fmtD(p.d) : p.layer) + '</small></button>').join('');
   }
   function usePick(pick) {
-    R.spot = null; R.mapOpen = false; R.coordOpen = false; R.whereOpen = false; R.wq = ''; R.sCat = '';
+    R.spot = null; R.mapOpen = false; R.coordOpen = false; R.whereOpen = false; R.wEdit = false; R.wq = ''; R.sCat = '';
     if (pick === '__none') { R.noPlace = true; R.place = null; R.stars = 0; R.parts = {}; }
     else if (pick) { R.noPlace = false; R.place = placeById(pick); const ex = rated(pick); R.existing = ex && ex.overall ? ex : null; if (R.existing) { R.stars = ex.overall; R.parts = { entrance: ex.entrance, restroom: ex.restroom, parking: ex.parking, inside: ex.inside }; R.banner = { kind: 'info', icon: 'check', text: 'You rated this place ' + ex.overall + ' of 5. You can change it.' }; } }
     R.errors = R.errors.filter((x) => x[0] !== 'place');
@@ -206,7 +209,7 @@
   // source is what the database keeps (gps, tapped, typed); via 'coords' only changes the words under the street name
   function setSpot(lat, lon, source, acc, via) {
     const rg = currentRegion();
-    R.place = null; R.noPlace = false; R.stars = 0; R.parts = {}; R.existing = null; R.whereOpen = false; R.problem = '';
+    R.place = null; R.noPlace = false; R.stars = 0; R.parts = {}; R.existing = null; R.whereOpen = false; R.wEdit = false; R.problem = '';
     R.spot = { lat, lon, source, accuracy: acc == null ? null : acc, label: '', node: null, graphId: null, near: nearestPlace(lat, lon), region: rg, seq: ++spotSeq, via: via || null };
     if (R.coordOpen) { R.cq = fmtLL(lat, lon); R.cErr = ''; }   // the box always shows where the pin is
     R.errors = R.errors.filter((x) => x[0] !== 'place');
@@ -216,8 +219,8 @@
     ST().spotAt(rg, lat, lon).then((r) => {
       if (!R || !R.spot || R.spot.seq !== my) return;
       Object.assign(R.spot, r);
-      const n = $('#rp-place .rp-dd .n', root); if (n) n.firstChild.textContent = r.label;
-      const dd = $('#rp-place .rp-dd', root); if (dd) dd.setAttribute('aria-label', 'Change where, now ' + r.label);
+      const n = $('#rp-place .n', root); if (n) n.textContent = r.label;
+      const dd = $('#rp-place [data-change]', root); if (dd) dd.setAttribute('aria-label', 'Change where, now ' + r.label);
     });
   }
   function locate() {
@@ -299,7 +302,7 @@
     el.outerHTML = coordHtml();
     if (had) { const q = $('#rp-cq', root); q.focus({ preventScroll: true }); q.setSelectionRange(q.value.length, q.value.length); }
   }
-  const openCoords = () => { R.whereOpen = false; R.mapOpen = true; R.coordOpen = true; R.typedOpen = false; R.cErr = ''; if (R.spot) R.cq = fmtLL(R.spot.lat, R.spot.lon); R.cNew = true; render('#rp-cq'); R.cNew = false; };
+  const openCoords = () => { R.whereOpen = false; R.wEdit = false; R.mapOpen = true; R.coordOpen = true; R.typedOpen = false; R.cErr = ''; if (R.spot) R.cq = fmtLL(R.spot.lat, R.spot.lon); R.cNew = true; render('#rp-cq'); R.cNew = false; };
   // on this city's map? the walking network's extent, or within 60 km of the centre when the network cannot be read
   async function inCity(rg, lat, lon) { const a = await ST().inArea(rg, lat, lon); return a == null ? distM([lat, lon], ST().viewOf(rg).c) <= 60000 : a; }
   async function runCoords() {
@@ -319,29 +322,59 @@
     say('Pin placed.');
   }
   const paintTres = () => { const el = $('#rp-tres', root); if (el) el.innerHTML = tresHtml(); };
-  function spotFields() {
-    const A = ST(), s = R.spot;
-    const near = s && s.near ? '<p class="hint rp-near">' + esc(s.near.name) + ' is ' + fmtD(s.near.d) + ' away. <button type="button" class="link" data-pid="' + esc(s.near.id) + '">Rate it instead</button></p>' : '';
-    const hintNo = !s ? '<p class="hint">Tap the map to place the pin, or zoom in and tap a place to rate it.</p>' : '';
-    return near + hintNo + '<p class="lbl" id="rp-swl">What is wrong? <span class="tag req">required</span></p>'
-      + '<div class="rp-quick" role="group" aria-labelledby="rp-swl">' + A.QUICK.map((q) => '<button type="button" class="rp-q" data-sq="' + q[0] + '" aria-pressed="' + (R.sCat === q[0]) + '"' + (s ? '' : ' disabled') + '>' + A.svg(q[3]) + '<span>' + esc(q[1]) + '</span></button>').join('') + '</div>'
-      + '<div class="rp-sel"><select id="rp-sq-more" class="select" aria-label="Something else"' + (s ? '' : ' disabled') + '><option value="">Something else…</option>' + A.MORE.map((m) => '<option value="' + m[0] + '"' + (R.sCat === m[0] ? ' selected' : '') + '>' + esc(m[1]) + '</option>').join('') + '</select>' + icon('down') + '</div>'
-      + '<p class="lbl" id="rp-sevl">How severe is it?</p><div class="rp-seg" role="radiogroup" aria-labelledby="rp-sevl">'
-      + A.SEVERITY.map((v) => '<label><input type="radio" name="rp-sev" value="' + v[0] + '"' + (R.sSev === v[0] ? ' checked' : '') + '><span>' + esc(v[1]) + '</span></label>').join('') + '</div>'
-      + '<details class="disc" id="rp-sdet"' + (R.sOpen ? ' open' : '') + '><summary><span><b>Add a note</b></span>' + icon('down') + '</summary><div class="body">'
-      + '<div class="field"><label class="lbl" for="rp-snote">Note <span class="tag">optional</span></label><textarea class="textarea" id="rp-snote" rows="3" maxlength="1000" placeholder="Anything else we should know?">' + esc(R.sNote) + '</textarea></div></div></details>'
-      + '<p class="lbl">Photos <span class="tag">optional, up to 3</span></p>'
-      + (R.sPhotos.length ? '<div class="rp-thumbs">' + R.sPhotos.map((p, i) => '<div class="rp-slot"><img src="' + p.url + '" alt="Photo ' + (i + 1) + '"><button type="button" data-srm="' + i + '" aria-label="Remove photo ' + (i + 1) + '">' + icon('close') + '</button></div>').join('') + '</div>' : '')
-      + (R.sErr ? '<p class="err" role="alert">' + icon('alert') + '<span>' + esc(R.sErr) + '</span></p>' : '')
-      + '<button type="button" class="btn btn-secondary block rp-cam" data-spick' + (R.sPhotos.length >= 3 ? ' disabled' : '') + '>' + icon('camera') + '<span>' + (R.sPhotos.length ? 'Add another photo' : 'Take or add photos') + '</span></button><input type="file" id="rp-sfile" accept="image/*" multiple hidden>'
-      + '<p class="hint" id="rp-spublic">Your report, note and photos show on the map. No names or phone numbers.</p>';
+  // ---- the street form (D-156): three numbered steps. The one to answer next is tinted, a finished one shows its answer
+  // and Change, the ones after it wait (off). Where it is, then what is wrong, then how severe; a photo and a note are extra.
+  const stepState = () => { const a = !!R.spot, b = a && !!R.sCat; return [a ? 'done' : 'cur', !a ? 'wait' : b ? 'done' : 'cur', !b ? 'wait' : R.sTouched ? 'done' : 'cur']; };
+  const stepHtml = (n, st, body) => '<li class="rp-step s-' + st + '"><span class="rp-dot">' + (st === 'done' ? icon('check') + '<span class="vh">Step ' + n + ', done</span>' : '<span class="vh">Step </span>' + n) + '</span><div class="rp-sbody">' + body + '</div></li>';
+  function whereStep() {
+    const s = R.spot, pick = !s || R.wEdit;
+    const b = (w, ic, t) => '<button type="button" class="rp-b" data-w="' + w + '">' + icon(ic) + '<span>' + t + '</span></button>';
+    const ans = !s ? '' : '<div class="rp-ans" id="rp-place"><span class="n">' + esc(s.label || 'Finding the street…') + '</span><small>' + esc(spotSub(s)) + '</small>'
+      + '<button type="button" class="link" data-change aria-expanded="' + !!R.wEdit + '" aria-label="Change where, now ' + esc(s.label || 'a street spot') + '">Change</button></div>'
+      + (s.near ? '<p class="hint rp-near">' + esc(s.near.name) + ' is ' + fmtD(s.near.d) + ' away. <button type="button" class="link" data-pid="' + esc(s.near.id) + '">Rate it instead</button></p>' : '');
+    // the two common ways are buttons; a place and typed coordinates are one line under them
+    const chooser = !pick ? '' : '<div class="rp-pick"' + (s ? '' : ' id="rp-place"') + '><div class="rp-two">' + b('locate', 'near', 'My location') + b('map', 'map', 'On the map') + '</div>'
+      + '<p class="rp-alt">or <button type="button" class="link" data-places aria-expanded="' + !!R.whereOpen + '">pick a place</button> · <button type="button" class="link" data-w="coords">type coordinates</button></p>'
+      + (R.whereOpen ? '<div class="rp-menu rp-plist" id="rp-menu">' + menuHtml(true) + '</div>' : '') + '</div>';
+    const map = (R.coordOpen ? coordHtml() : '') + (R.mapOpen ? '<div id="rp-mapslot"></div><p class="hint">' + (s ? 'Tap the street to move the spot, or zoom in and tap a place to rate it.' : 'Tap the map to place the pin, or zoom in and tap a place to rate it.') + '</p>' + (R.coordOpen && !R.typedOpen ? '' : typedHtml()) : '');
+    return '<p class="lbl" id="rp-wl">Where is it?</p>' + ans + chooser + map;
+  }
+  // what is wrong: one dropdown with the sixteen City 311 types under four headings (D-155), each with a small picture
+  function whatStep(st) {
+    const A = ST(), head = '<p class="lbl" id="rp-swl">What is wrong?</p>';
+    if (R.sCat && !R.whatOpen) return head + '<div class="rp-ans" id="rp-what"><span class="n">' + esc(A.LABEL[R.sCat]) + '</span><button type="button" class="link" data-what aria-expanded="false" aria-label="Change what is wrong, now ' + esc(A.LABEL[R.sCat]) + '">Change</button></div>';
+    return head + '<div class="rp-what" id="rp-what"><button type="button" class="rp-wd' + (R.whatOpen ? ' open' : '') + '" data-what aria-labelledby="rp-swl rp-wdn" aria-expanded="' + !!R.whatOpen + '"' + (st === 'wait' ? ' disabled' : '') + '>' + icon('alert') + '<span class="n' + (R.sCat ? '' : ' ph') + '" id="rp-wdn">' + esc(R.sCat ? A.LABEL[R.sCat] : 'Choose a problem') + '</span>' + icon('down') + '</button>'
+      + (R.whatOpen ? '<div class="rp-menu rp-types" id="rp-wmenu">' + A.GROUPS.map((g, i) => '<div class="rp-sep" id="rp-gh' + i + '">' + esc(g[0]) + '</div><div role="group" aria-labelledby="rp-gh' + i + '">'
+        + g[1].map((c) => '<button type="button" class="rp-opt" data-sq="' + c + '" aria-pressed="' + (R.sCat === c) + '">' + A.typeIcon(c) + '<span class="nm">' + esc(A.LABEL[c]) + '</span>' + (R.sCat === c ? icon('check', 'tick') : '') + '</button>').join('') + '</div>').join('') + '</div>' : '') + '</div>';
+  }
+  function toggleWhat() {
+    R.whatOpen = !R.whatOpen; if (R.whatOpen) { R.whereOpen = false; R.wEdit = false; }
+    render(R.whatOpen ? null : '[data-what]');
+    const m = $('#rp-wmenu', root); if (!m) return;
+    (m.querySelector('[aria-pressed="true"]') || m.querySelector('.rp-opt')).focus();   // the chosen type, or the first one
+    m.scrollIntoView({ block: 'nearest' });
+  }
+  const sevStep = (st) => '<p class="lbl" id="rp-sevl">How severe is it?</p><div class="rp-seg" role="radiogroup" aria-labelledby="rp-sevl">'
+    + ST().SEVERITY.map((v) => '<label><input type="radio" name="rp-sev" value="' + v[0] + '"' + (R.sSev === v[0] ? ' checked' : '') + (st === 'wait' ? ' disabled' : '') + '><span>' + esc(v[1]) + '</span></label>').join('') + '</div>';
+  // a photo and a note are extra: one line, open from the start, never needed for Submit
+  function extrasHtml() {
+    return '<div class="rp-extra"><p class="lbl" id="rp-xl">Photo or note <span class="tag">optional</span></p><div class="rp-xrow">'
+      + R.sPhotos.map((p, i) => '<div class="rp-slot"><img src="' + p.url + '" alt="Photo ' + (i + 1) + '"><button type="button" data-srm="' + i + '" aria-label="Remove photo ' + (i + 1) + '">' + icon('close') + '</button></div>').join('')
+      + (R.sPhotos.length >= 3 ? '' : '<button type="button" class="rp-ph" data-spick>' + icon('camera') + '<span>' + (R.sPhotos.length ? 'Add another' : 'Add photo') + '</span></button>') + '<input type="file" id="rp-sfile" accept="image/*" multiple hidden>'
+      + '<textarea class="textarea rp-note" id="rp-snote" rows="2" maxlength="1000" aria-label="Note, optional" placeholder="Anything else we should know?">' + esc(R.sNote) + '</textarea></div>'
+      + (R.sErr ? '<p class="err" role="alert">' + icon('alert') + '<span>' + esc(R.sErr) + '</span></p>' : '') + '</div>';
+  }
+  function spotForm() {
+    const st = stepState();
+    return bannerHtml() + '<ol class="rp-steps">' + stepHtml(1, st[0], whereStep()) + stepHtml(2, st[1], whatStep(st[1])) + stepHtml(3, st[2], sevStep(st[2])) + '</ol>' + extrasHtml()
+      + (R.spot ? '' : '<p><button type="button" class="btn btn-ghost rp-mine" data-act="mine">' + icon('list') + '<span>My ratings and reports on this device</span></button></p>');   // Report opens here: the list stays one tap away
   }
   async function addSpotFiles(files) {
     R.sErr = '';
     for (const f of Array.from(files).slice(0, 3 - R.sPhotos.length)) {
       try { const blob = await ST().shrinkPhoto(f); R.sPhotos.push({ blob, url: URL.createObjectURL(blob) }); } catch (e) { R.sErr = e.message || 'The photo could not be used.'; }
     }
-    if (R) render('[data-spick]');
+    if (R) render(R.sPhotos.length >= 3 ? '#rp-snote' : '[data-spick]');
   }
   async function sendSpot() {
     if (R.sBusy || !R.spot || !R.sCat) return;
@@ -354,7 +387,7 @@
     } catch (e) { R.sBusy = false; R.banner = { kind: 'error', icon: 'alert', text: ST().friendly(String(e.message || e), false) }; render('#rp-send'); }
   }
   const popHtml = () => !R.pop ? '' : '<div class="rp-scrim"><div class="rp-pop" role="alertdialog" aria-modal="true" aria-labelledby="rp-pop-h"><span class="bigcheck sm">' + icon('check') + '</span><h2 id="rp-pop-h" tabindex="-1">Report sent</h2><p class="muted">Thank you. Your code is <b>' + esc(R.pop.ref) + '</b>.' + (ST().DEMO ? ' (Demo: kept on this device only.)' : '') + '</p><button type="button" class="btn btn-primary block" data-act="done">Done</button></div></div>';
-  const spotSend = () => { const ok = !!(R.spot && R.sCat); return '<button type="submit" class="btn btn-primary block" id="rp-send"' + (R.sBusy ? ' aria-busy="true"' : '') + (R.sBusy || !ok ? ' disabled' : '') + '>' + icon(R.sBusy ? 'spinner' : 'send', R.sBusy ? 'spin' : '') + '<span>' + (R.sBusy ? 'Sending' : 'Submit') + '</span></button>' + (!ok && !R.sBusy ? '<p class="small muted rp-need" id="rp-need">Choose where and what is wrong to submit</p>' : ''); };
+  const spotSend = () => { const ok = !!(R.spot && R.sCat); return '<button type="submit" class="btn btn-primary block" id="rp-send"' + (R.sBusy ? ' aria-busy="true"' : '') + (R.sBusy || !ok ? ' disabled' : '') + '>' + icon(R.sBusy ? 'spinner' : 'send', R.sBusy ? 'spin' : '') + '<span>' + (R.sBusy ? 'Sending' : 'Submit') + '</span></button>' + (!ok && !R.sBusy ? '<p class="small muted rp-need" id="rp-need">' + (R.spot ? 'Now choose what is wrong' : 'Start with where it is') + '</p>' : ''); };
   function bannerHtml() {
     const parts = [];
     if (R.errors.length) {
@@ -372,12 +405,12 @@
   }
   function formHtml() {
     const rateOk = rateable();
-    if (spotMode()) return whereHtml() + bannerHtml() + (R.coordOpen ? coordHtml() : '') + (R.mapOpen ? '<div id="rp-mapslot"></div>' + (R.spot ? '<p class="hint">Tap the street to move the spot, or zoom in and tap a place to rate it.</p>' : '') + (R.coordOpen && !R.typedOpen ? '' : typedHtml()) : '') + spotFields();
+    if (spotMode()) return spotForm();
     return whereHtml() + bannerHtml()
       + (R.noPlace ? '' : rateOk ? starsHtml() + moreHtml() : (R.place ? '<div class="banner info" role="note">' + icon('info') + '<span>Ratings are not open for ' + esc(CITY[R.place.region] || R.place.region) + ' yet. You can still report a problem.</span></div>' : starsHtml() + moreHtml()))
       + '<fieldset class="group" id="rp-problem"' + (R.limit.problem ? ' disabled' : '') + ' aria-describedby="rp-problem-err"><legend class="h2s">Something is wrong? <span class="tag">Optional</span></legend><div class="chip-grid">'
       + PROBLEMS.map(([k, l, c, ic]) => chip('data-problem="' + k + '"', ic, l, R.problem === k)).join('') + '</div>' + errFor('problem')
-      + (R.problem ? '<p class="lbl" id="rp-psevl">How severe is it? <span class="tag">Optional</span></p><div class="rp-seg" role="radiogroup" aria-labelledby="rp-psevl">' + LEVELS.map(([k, l]) => '<label><input type="radio" name="rp-psev" value="' + k + '"' + (R.sev === k ? ' checked' : '') + '><span>' + l + '</span></label>').join('') + '</div>' : '') + '</fieldset>'
+      + (R.problem ? '<div class="rp-sevrow"><p class="lbl" id="rp-psevl">How severe is it? <span class="tag">Optional</span></p><div class="rp-seg" role="radiogroup" aria-labelledby="rp-psevl">' + LEVELS.map(([k, l]) => '<label><input type="radio" name="rp-psev" value="' + k + '"' + (R.sev === k ? ' checked' : '') + '><span>' + l + '</span></label>').join('') + '</div></div>' : '') + '</fieldset>'
       + extraHtml()
       + '<p><button type="button" class="btn btn-ghost" data-act="mine">' + icon('list') + '<span>My ratings and reports on this device</span></button></p>';
   }
@@ -408,14 +441,14 @@
   function render(focus, first) {
     if (!root) return;
     const scrollTop = (root.querySelector('.rp-scroll') || {}).scrollTop || 0;
-    const titles = { form: 'Rate or report', done: 'Sent', mine: 'My ratings and reports', deleted: 'Report deleted' };
+    const titles = { form: spotMode() ? 'Report a problem' : 'Rate or report', done: 'Sent', mine: 'My ratings and reports', deleted: 'Report deleted' };
     const view = R.view;
     const send = spotMode() ? spotSend() : '<button type="submit" class="btn btn-primary block" id="rp-send"' + (R.busy ? ' aria-busy="true" disabled' : '') + '>' + icon(R.busy ? 'spinner' : 'send', R.busy ? 'spin' : '') + '<span>' + sendLabel() + '</span></button>';
     root.innerHTML = '<header class="appbar"><button type="button" class="btn btn-icon btn-ghost" data-act="back" aria-label="' + (view === 'form' ? 'Back' : 'Back to the form') + '">' + icon('back') + '</button><h1 class="title" id="rp-title" tabindex="-1">' + titles[view] + '</h1><button type="button" class="btn btn-icon btn-ghost" data-act="close" aria-label="Close">' + icon('close') + '</button></header>'
       + '<form class="rp-form" novalidate><div class="rp-scroll">'
       + (view === 'form' ? formHtml() : view === 'mine' ? minesHtml() : view === 'done' ? doneHtml() : '<div class="done"><span class="bigcheck off">' + icon('trash') + '</span><h2 id="rp-done-h" tabindex="-1" class="h1">Report deleted</h2><p class="muted">The text and photo are gone.</p><button type="button" class="btn btn-primary block" data-act="again">' + icon('plus') + '<span>Report another</span></button><button type="button" class="btn btn-secondary block" data-act="done">Done</button></div>')
       + '</div>'
-      + (view === 'form' ? '<div class="rp-foot">' + (R.busy ? '<p class="small muted" role="status" aria-live="polite">' + icon('spinner', 'spin') + ' Sending your ' + (wantRating() && wantProblem() ? 'rating and report' : wantRating() ? 'rating' : 'report') + '</p>' : '') + '<p class="rp-priv">' + icon('yes') + '<span>No name needed. We keep your report, device type and page address. <button type="button" class="link" data-act="keep">What we keep</button></span></p>' + send + '</div>' : view === 'mine' ? '<div class="rp-foot"><button type="button" class="btn btn-primary block" data-act="form">' + icon('report') + '<span>Rate or report</span></button></div>' : '')
+      + (view === 'form' ? '<div class="rp-foot">' + (R.busy ? '<p class="small muted" role="status" aria-live="polite">' + icon('spinner', 'spin') + ' Sending your ' + (wantRating() && wantProblem() ? 'rating and report' : wantRating() ? 'rating' : 'report') + '</p>' : '') + (spotMode() ? send + '<p class="rp-priv short">' + icon('yes') + '<span>No name needed. <button type="button" class="link" data-act="keep">What we keep</button></span></p>' : '<p class="rp-priv">' + icon('yes') + '<span>No name needed. We keep your report, device type and page address. <button type="button" class="link" data-act="keep">What we keep</button></span></p>' + send) + '</div>' : view === 'mine' ? '<div class="rp-foot"><button type="button" class="btn btn-primary block" data-act="form">' + icon('report') + '<span>Rate or report</span></button></div>' : '')
       + '</form>' + popHtml();
     mountMap();
     const sc = root.querySelector('.rp-scroll'); sc.scrollTop = first ? 0 : scrollTop;
@@ -548,7 +581,9 @@
   // ---- events
   document.addEventListener('click', (e) => {
     if (!root || !root.contains(e.target)) return;
-    const t = e.target.closest('[data-act],[data-w],[data-pid],[data-sq],[data-spick],[data-srm],[data-typed],[data-tfind],[data-tres],[data-cfind],[data-change],[data-part],[data-who],[data-problem],[data-cam],[data-pick],[data-rm],[data-fix],[data-del],[data-change-rating]');
+    // a tap on a severity, also on the one already chosen, answers the third step
+    if (e.target.name === 'rp-sev' && !R.sTouched) { R.sTouched = true; R.sSev = e.target.value; render('input[name=rp-sev]:checked'); return; }
+    const t = e.target.closest('[data-act],[data-w],[data-pid],[data-places],[data-what],[data-sq],[data-spick],[data-srm],[data-typed],[data-tfind],[data-tres],[data-cfind],[data-change],[data-part],[data-who],[data-problem],[data-cam],[data-pick],[data-rm],[data-fix],[data-del],[data-change-rating]');
     if (!t) return;
     const d = t.dataset;
     if (d.act === 'close' || d.act === 'done') { close(); return; }
@@ -559,10 +594,13 @@
     if (d.act === 'again') { const keep = opener; close({ noFocus: true }); open(null, keep); return; }
     if (d.act === 'again-place') { const p = R.place, keep = opener; close({ noFocus: true }); open(p ? { placeId: p.id, name: p.name, region: p.region } : null, keep); const pr = $('[data-problem="blocked"]', root); if (pr) pr.focus(); return; }
     if (d.act === 'change') { const p = R.place, keep = opener; close({ noFocus: true }); open(p ? { placeId: p.id, name: p.name, region: p.region } : null, keep); return; }
-    if ('change' in d) { R.whereOpen = !R.whereOpen; render(R.whereOpen ? '#rp-pq' : '#rp-place [data-change]'); return; }
-    if ('w' in d) { if (d.w === 'locate') locate(); else if (d.w === 'coords') openCoords(); else { R.whereOpen = false; R.mapOpen = true; R.coordOpen = false; render(); } return; }
+    if ('what' in d) { toggleWhat(); return; }
+    if ('places' in d) { R.whereOpen = !R.whereOpen; R.whatOpen = false; render(R.whereOpen ? '#rp-pq' : '[data-places]'); return; }
+    if ('change' in d && R.spot) { R.wEdit = !R.wEdit; R.whereOpen = false; R.whatOpen = false; render(R.wEdit ? '[data-w="locate"]' : '#rp-place [data-change]'); return; }   // the street form: the ways to choose show again
+    if ('change' in d) { R.whereOpen = !R.whereOpen; R.whatOpen = false; render(R.whereOpen ? '#rp-pq' : '#rp-place [data-change]'); return; }
+    if ('w' in d) { if (d.w === 'locate') locate(); else if (d.w === 'coords') openCoords(); else { R.whereOpen = false; R.wEdit = false; R.mapOpen = true; R.coordOpen = false; render(); } return; }
     if ('pid' in d) { usePick(d.pid); return; }
-    if ('sq' in d) { R.sCat = R.sCat === d.sq ? '' : d.sq; render('[data-sq="' + d.sq + '"]'); return; }
+    if ('sq' in d) { R.sCat = d.sq; R.whatOpen = false; render('#rp-what [data-what]'); return; }
     if ('spick' in d) { $('#rp-sfile', root).click(); return; }
     if ('srm' in d) { const [x] = R.sPhotos.splice(+d.srm, 1); if (x) URL.revokeObjectURL(x.url); render('[data-spick]'); return; }
     if ('typed' in d) { R.typedOpen = true; render('#rp-tq'); return; }
@@ -592,8 +630,7 @@
     const t = e.target;
     if (t.name === 'rp-star') { R.stars = +t.value; R.errors = R.errors.filter((x) => x[0] !== 'stars'); saveDraft(); render('input[name=rp-star]:checked'); }
     else if (t.id === 'rp-visit') { R.visit = t.value; saveDraft(); }
-    else if (t.id === 'rp-sq-more') { R.sCat = t.value || ''; render('#rp-sq-more'); }
-    else if (t.name === 'rp-sev') { R.sSev = t.value; }
+    else if (t.name === 'rp-sev') { R.sSev = t.value; if (!R.sTouched) { R.sTouched = true; render('input[name=rp-sev]:checked'); } }
     else if (t.name === 'rp-psev') { R.sev = t.value; saveDraft(); }
     else if (t.id === 'rp-sfile') { addSpotFiles(t.files); t.value = ''; }
     else if (t.id === 'rp-cam' || t.id === 'rp-file') { takePhoto(t.files[0]); t.value = ''; }
@@ -610,7 +647,7 @@
   document.addEventListener('keydown', (e) => { if (!root || !R || e.key !== 'Enter') return; if (e.target.id === 'rp-tq') { e.preventDefault(); runTyped(); } else if (e.target.id === 'rp-cq') { e.preventDefault(); runCoords(); } else if (e.target.id === 'rp-pq') e.preventDefault(); });
   // a pasted pair needs no second tap: the pin goes there at once
   document.addEventListener('paste', (e) => { if (!root || !R || e.target.id !== 'rp-cq') return; setTimeout(() => { if (!R || !R.coordOpen) return; const q = $('#rp-cq', root); if (!q) return; R.cq = q.value; if (ST().parseCoords(R.cq)) runCoords(); }, 0); });
-  document.addEventListener('toggle', (e) => { if (!root || !R) return; if (e.target.id === 'rp-sdet') R.sOpen = e.target.open; if (e.target.id === 'rp-more') R.openMore = e.target.open; if (e.target.id === 'rp-extra') R.openExtra = e.target.open; }, true);
+  document.addEventListener('toggle', (e) => { if (!root || !R) return; if (e.target.id === 'rp-more') R.openMore = e.target.open; if (e.target.id === 'rp-extra') R.openExtra = e.target.open; }, true);
   ['atlas:open-saved', 'atlas:open-ask'].forEach((n) => document.addEventListener(n, () => { if (root) close({ noFocus: true }); }));
   if (CFG) atlas.on('atlas:open-report', (d) => open(d || {}));
   window.AtlasReport = { open, close, setPlaces, state: () => R, PLACES, validate: () => R && validate() };

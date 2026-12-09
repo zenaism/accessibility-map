@@ -9,31 +9,52 @@
   const DEMO = /[?&]streetdemo=1/.test(location.search);
   const STREET_REGIONS = ['cincinnati', 'oxford'];   // supabase/street_reports.sql allows only these
 
-  // the four quick buttons, then the dropdown: the City of Cincinnati 311 categories (the code is what the database stores)
+  // the City of Cincinnati 311 categories (the code is what the database stores). QUICK are the four most reported ones:
+  // code, a short word, the words in the list. MORE: code, the City's name for it (kept for the team's lists), the words in the list.
   const QUICK = [
-    ['curb_ramps', 'Curb ramp', 'Curb ramp broken or missing', 'ramp'],
-    ['sidewalk_repair', 'Sidewalk', 'Sidewalk cracked or uneven', 'walk'],
-    ['sidewalk_obstructions', 'Blocked', 'Sidewalk blocked', 'block'],
-    ['audible_signal', 'Crossing', 'Crossing signal broken', 'sound'],
+    ['curb_ramps', 'Curb ramp', 'Curb ramp broken or missing'],
+    ['sidewalk_repair', 'Sidewalk', 'Sidewalk cracked or uneven'],
+    ['sidewalk_obstructions', 'Blocked', 'Sidewalk blocked'],
+    ['audible_signal', 'Crossing', 'Crossing signal broken'],
   ];
   const MORE = [
-    ['accessibility_complaint', 'Accessibility Complaint'], ['handrails', 'Handrails, repair'], ['public_wall', 'Wall, Public'],
-    ['water_ponding', 'Water ponding'], ['accessible_parking_sign', 'Sign, accessible parking'], ['street_sign', 'Street sign, New/Change'],
-    ['traffic_signal', 'Traffic Signal, New or Change'], ['signal_timing', 'Signal Timing Request'], ['streetcar', 'Streetcar, accessibility issue'],
-    ['reasonable_accommodation', 'Reasonable Accommodation Request'], ['trash_cart_exemption', 'Trash cart - Exemption'], ['trash_cart_pickup', 'Trash cart - Pickup Service'],
+    ['handrails', 'Handrails, repair', 'Handrail'], ['public_wall', 'Wall, Public', 'Public wall'], ['water_ponding', 'Water ponding', 'Water ponding'],
+    ['signal_timing', 'Signal Timing Request', 'Signal timing'], ['traffic_signal', 'Traffic Signal, New or Change', 'Traffic signal'],
+    ['accessible_parking_sign', 'Sign, accessible parking', 'Accessible parking sign'], ['street_sign', 'Street sign, New/Change', 'Street sign'], ['streetcar', 'Streetcar, accessibility issue', 'Streetcar'],
+    ['accessibility_complaint', 'Accessibility Complaint', 'Accessibility complaint'], ['reasonable_accommodation', 'Reasonable Accommodation Request', 'Accommodation request'],
+    ['trash_cart_exemption', 'Trash cart - Exemption', 'Trash cart exemption'], ['trash_cart_pickup', 'Trash cart - Pickup Service', 'Trash cart pickup'],
   ];
+  // the "What is wrong?" dropdown lists all sixteen under these headings (the City app's own groups; signs, parking and the streetcar share one)
+  const GROUPS = [
+    ['Ramps and sidewalks', ['curb_ramps', 'sidewalk_repair', 'sidewalk_obstructions', 'handrails', 'public_wall', 'water_ponding']],
+    ['Crossings and signals', ['audible_signal', 'signal_timing', 'traffic_signal']],
+    ['Signs, parking and transit', ['accessible_parking_sign', 'street_sign', 'streetcar']],
+    ['People and services', ['accessibility_complaint', 'reasonable_accommodation', 'trash_cart_exemption', 'trash_cart_pickup']],
+  ];
+  // a small line picture for each type, in the foundation's style; "@name" is one the foundation sprite already has
+  const ICON = {
+    curb_ramps: '<path d="M3 19h18M3 19l11-9h7"/><path d="M14 10V5"/>',
+    sidewalk_repair: '<circle cx="13" cy="4.5" r="1.8"/><path d="M12 8l-3 5 3 2v5M12 8l3 3 3 1M9 13l-2 4"/>',
+    sidewalk_obstructions: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+    handrails: '<path d="M4 19V9a3 3 0 013-3h2M4 13l13-6M17 19V7M10.5 19v-9"/>',
+    public_wall: '<rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 12h18M9 6v6M15 12v6"/>',
+    water_ponding: '<path d="M12 3s6 6.2 6 10.5a6 6 0 01-12 0C6 9.2 12 3 12 3z"/>',
+    audible_signal: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 010 6"/>',
+    signal_timing: '@clock',
+    traffic_signal: '<rect x="8" y="2.5" width="8" height="19" rx="3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="16.5" r="1.3"/>',
+    accessible_parking_sign: '@parking',
+    street_sign: '<path d="M12 3v18M5 6h11l3 2.5-3 2.5H5z"/>',
+    streetcar: '<rect x="5" y="5" width="14" height="12" rx="3"/><path d="M5 11h14M9 20l1.5-3M15 20l-1.5-3M10 2.5l2 2.5 2-2.5"/>',
+    accessibility_complaint: '<circle cx="15" cy="4.5" r="1.4"/><path d="M17.5 19l1-6.5-5.5.8M6 8.5l3-3 5 3-2.3 3.7M4.4 14.6a5 5 0 006.8 5.9M13.6 17.4a5 5 0 00-6.8-5.9"/>',
+    reasonable_accommodation: '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+    trash_cart_exemption: '@trash', trash_cart_pickup: '@trash',
+  };
+  const typeIcon = (c) => { const d = ICON[c] || ''; return d[0] === '@' ? atlas.ui.icon(d.slice(1)) : '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + d + '</svg>'; };
   // how severe: the code the database and the routes keep, and the word the form shows (D-139). High is "can't get past".
   const SEVERITY = [['annoying', 'Low'], ['hard', 'Moderate'], ['blocked', 'High']];
-  const NAMEOF = {};
-  QUICK.forEach((q) => { NAMEOF[q[0]] = q[2]; });
-  MORE.forEach((q) => { NAMEOF[q[0]] = q[1]; });
-  const SVG = {   // small icons the foundation sprite does not have (same stroke style)
-    ramp: '<path d="M3 19h18M3 19l11-9h7"/><path d="M14 10V5"/>',
-    walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M12 8l-3 5 3 2v5M12 8l3 3 3 1M9 13l-2 4"/>',
-    block: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
-    sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9a4 4 0 010 6"/>',
-  };
-  const svg = (n) => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + SVG[n] + '</svg>';
+  const NAMEOF = {}, LABEL = {};   // the name kept with a sent report, and the words in the dropdown
+  QUICK.forEach((q) => { NAMEOF[q[0]] = q[2]; LABEL[q[0]] = q[2]; });
+  MORE.forEach((q) => { NAMEOF[q[0]] = q[1]; LABEL[q[0]] = q[2]; });
   const ok = (region) => STREET_REGIONS.includes(region);
   const viewOf = (region) => { const v = ((window.__MAPCFG || {}).view || {})[region]; return v ? { c: v[0], z: v[1] } : { c: [39.103, -84.512], z: 14 }; };
 
@@ -193,5 +214,5 @@
     : /not open for this city/i.test(msg) ? 'Street reports are not open for this city yet.'
     : /photo/i.test(msg) ? msg : 'The report was not sent (' + msg + '). Your answers are still here: try again.';
 
-  window.AtlasStreet = { QUICK, MORE, SEVERITY, NAMEOF, STREET_REGIONS, DEMO, ok, svg, viewOf, spotAt, labelFor, findSpots, findSpotsIn, parseCoords, inArea, cleanName, shrinkPhoto, b64, submit, friendly };
+  window.AtlasStreet = { QUICK, MORE, GROUPS, LABEL, typeIcon, SEVERITY, NAMEOF, STREET_REGIONS, DEMO, ok, viewOf, spotAt, labelFor, findSpots, findSpotsIn, parseCoords, inArea, cleanName, shrinkPhoto, b64, submit, friendly };
 })();

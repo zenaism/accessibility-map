@@ -49,7 +49,7 @@ Status: **phase 1 built 2026-12-01, database script run the same day; published 
 - **An open route follows new reports:** before Start it is found again whenever the list changes; while you follow it,
   only when a new report closes or prices a spot still ahead ("New route: a problem was just reported on your way").
 - **Shown right away, no verification** (owner, 2026-12-07): a report is on the map in full the moment it is saved: kind,
-  level, spot, street name, date, note and photos. The form says "Your report, note and photos show on the map". The sender
+  level, spot, street name, date, note and photos. (The form said so under the photos until D-155; "What we keep" still does.) The sender
   sees the sign at once; other open pages ask again every five minutes. The 18 audit reports of 30 Nov show in full too.
   Only automatic rules apply: a note is left out when it holds a web address, email or phone number, and requests for a
   personal service (accommodation, trash cart) are never listed. The team can close a report (status) or hide just its note
@@ -77,10 +77,39 @@ One form, one window (revised 2026-12-01, `docs/design/where_picker_mockup.html`
   degrees with minutes and seconds, and a map link that holds a pair. A missing minus or longitude written first is put
   right when only that reading lies in the city. Coordinates outside the city's walking network (plus about 500 m) get
   "These coordinates are outside Oxford. Check the numbers." and no pin. The database keeps these spots as `typed`.
-- A street spot shows the four street buttons (Curb ramp, Sidewalk, Blocked, Crossing), a "Something else" list of the other
-  12 City 311 types, **How severe is it?** (Low, Moderate or High, the words alone; Moderate until the
-  visitor changes it; D-139), an optional note behind "Add a note" and up to 3 photos. **Submit** is always shown and stays off until
-  where and what is wrong are chosen; a line under it says what is missing. Choosing a type does not send.
+- **Report opens here (D-155, 2026-12-09):** with no place chosen the form shows the street
+  form at once, titled "Report a problem". Choosing a place still gives the place form ("Rate or report").
+- **Three numbered steps (D-156, 2026-12-09).** The step to answer next has a tinted number, a
+  finished one a check and its answer on one line with "Change", the later ones wait (pale and off). Nothing is bold:
+  questions are grey, answers dark, all regular weight.
+  1. **Where is it?** two buttons, "My location" and "On the map", and one line "or pick a place · type coordinates". The
+     map, the coordinates box and the place list open inside the step. Answered, it reads "Britt Alley · from your location".
+  2. **What is wrong?** one dropdown with the 16 City 311 types under four headings (Ramps and sidewalks; Crossings and
+     signals; Signs, parking and transit; People and services), in short plain words with a small picture each. Before
+     D-155 this was four big buttons and a "Something else" box with the other 12.
+  3. **How severe is it?** three small joined buttons (Low, Moderate, High; Moderate until the visitor changes it, D-139).
+- **Photo or note** (optional) is one line under the steps: a small "Add photo" tile (up to 3) and the note box. There is no
+  line of text under it (removed at the owner's request, D-155); "What we keep" says that a street report is public.
+- **Submit** is always shown and stays off until where and what is wrong are chosen; the line under it says the next thing
+  to do ("Start with where it is", "Now choose what is wrong"). Choosing a type does not send.
+
+```mermaid
+flowchart TD
+    R[Report] --> S1{1 Where is it?}
+    S1 -->|My location| SP[Street spot]
+    S1 -->|On the map| SP
+    S1 -->|type coordinates| SP
+    S1 -->|pick a place| PF[Place form<br/>stars and place problems]
+    SP --> S2[2 What is wrong?<br/>one of the 16 City 311 types]
+    S2 --> S3[3 How severe is it?<br/>Low, Moderate or High]
+    S3 --> X[Photo or note<br/>optional]
+    X --> SUB[Submit]
+    S2 -. Moderate is already chosen .-> SUB
+    SUB --> M[Shown on the map<br/>and used by routes]
+    classDef built fill:#d9f2e3,stroke:#2e7d4f,color:#10212B
+    class R,S1,SP,PF,S2,S3,X,SUB,M built
+```
+
 - After Submit a small popup says "Report sent" with the code and a Done button.
 - The map had a **Street problem** shortcut under the search that opened the form and looked for your location straight
   away. Removed 2026-12-08 at the owner's request (D-145): **Report** opens the same form, and "Use my location" is the
