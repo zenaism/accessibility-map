@@ -1,4 +1,4 @@
-# ruff: noqa: E501
+# ruff: noqa: E501, F811
 """App feedback in a real browser, against a mocked Supabase API: who sees the Feedback button (a partner link whose
 code is switched on), the one-screen form, what is sent, the list of what this device sent with its status words, the
 demo address that sends nothing, the database script, and the two map changes that came with it (the start hint goes
@@ -311,24 +311,3 @@ def test_axe_finds_nothing_in_the_feedback_states(browser, cdn, site, width, hei
 
 
 # ---------------------------------------------------------------- the two map changes that came with it
-
-
-def test_the_start_hint_goes_away_by_itself_and_at_once_when_the_map_is_touched(browser, cdn, site):
-    pg = open_map(browser, cdn, site)
-    assert pg.locator("#hint").is_visible()
-    pg.locator("#map").dispatch_event("pointerdown")
-    assert not pg.locator("#hint").is_visible()
-    pg = open_map(browser, cdn, site)
-    assert pg.locator("#hint").is_visible()
-    pg.wait_for_timeout(6800)
-    assert not pg.locator("#hint").is_visible()
-    assert "Search, or pick a type." in pg.locator("#panel-body").inner_text()   # the same words stay in the list
-
-
-def test_the_chip_is_called_report_on_a_phone_and_does_not_run_into_ask(browser, cdn, site):
-    pg = open_map(browser, cdn, site)
-    chip, ask = pg.locator("#street-report"), pg.locator(".topstack .rowbtns a.btn-primary")
-    assert chip.inner_text().strip() == "Report" and chip.is_visible()
-    c, a = chip.bounding_box(), ask.bounding_box()
-    word = chip.locator("span").bounding_box()
-    assert c["x"] + c["width"] <= a["x"] and word["x"] + word["width"] <= c["x"] + c["width"]

@@ -28,6 +28,7 @@ One topic per file. Where two files touch the same subject, the "owner" below is
 | [`database_guide.md`](database_guide.md) | What we store, how many GB fit (Supabase 500 MB, local disk), retention, limits before real users, backups, how to fetch and where to keep data | before the pilot |
 | [`source_types.md`](source_types.md) | Non-government source types, licences, region findings (DC, MD, Dayton) | which kinds of sources we need |
 | [`problem_reports.md`](problem_reports.md) | "Report a problem" with photo: how it works, privacy, turning it on, how the accessibility team reads reports | visitor problem reports |
+| [`team_feedback.md`](team_feedback.md) | Feedback button for partner testers and the team dashboard (reports and feedback in one page): how they work, who gets in, privacy, turning them on | app feedback, team dashboard |
 | [`routing_data_plan.md`](routing_data_plan.md) | Step-by-step plan to make routing use city curb-ramp, sidewalk, signal, stairs and 311 data (planned) | routing data integration |
 | [`decisions.md`](decisions.md) | Decision log: what we chose, why, alternatives, costs | the reasoning behind choices |
 | [`progress_log.md`](progress_log.md) | Dated progress, findings, collection status, to-do (snapshot of the Claude Doc) | what has been done |

@@ -912,3 +912,45 @@ flowchart TD
 Green is built, grey is stored data. Files: `src/atlas/web/map/streets.js` (the question, the bar over the map, Undo),
 `src/atlas/web/map/nav.js` (`navReportsChanged`: the route when a report is gone), `supabase/street_reports.sql`
 (`answer_street_report`, table `street_report_answers`). Tests: `tests/test_street_still_there.py`.
+
+## 29. App feedback and the team dashboard (D-148 and D-149, 2026-12-08, published 2026-12-08, database scripts run)
+
+A partner tester sends feedback about the app from the map page. The team reads that feedback, and the problems visitors
+reported on places and streets, in one page for every city. The page is static like the rest of the site: it gets in
+with a key per device, and the database checks the key on every call. Details: [`team_feedback.md`](team_feedback.md).
+
+```mermaid
+flowchart TD
+  PL[Partner link<br/>map page with a code] --> PING{Code switched on}
+  PING -->|yes| BTN[Feedback button on the map]
+  PING -->|no| NOBTN[No button]
+  BTN --> FORM[One screen<br/>problem or idea, words, one photo]
+  FORM -->|submit_app_feedback| FB[(app_feedback<br/>locked table)]
+  FB -->|status and reply| MINE[Your feedback<br/>on the tester's device]
+
+  TL[Team link<br/>dashboard page with a key] --> KEY[Key kept in the browser<br/>removed from the address]
+  KEY --> CHECK{Hash of the key<br/>known and switched on}
+  CHECK -->|no| LOCK[This team link is switched off]
+  CHECK -->|yes| DASH[Team dashboard]
+  DEV[(team_devices<br/>hash only)] --> CHECK
+  FB -->|team_feedback_list| DASH
+  RP[(problem_reports and<br/>street_reports)] -->|team_reports_list| DASH
+  DASH --> TAB1[Map reports<br/>table or map]
+  DASH --> TAB2[App feedback<br/>To do, Working on it, Fixed]
+  TAB1 --> WIN[Details window<br/>fields, photos, spot, team note]
+  TAB2 --> WIN
+  WIN -->|Mark as resolved or Reopen| UPD1[team_report_update]
+  WIN -->|status, reply, note| UPD2[team_feedback_update]
+  UPD1 --> RP
+  UPD2 --> FB
+  RP -->|resolved reports leave| MAP[Public map and routes]
+  DASH --> EXP[CSV and Excel with photos<br/>made in the browser]
+  classDef built fill:#d9f2e0,stroke:#2e7d4f,color:#10212b
+  classDef ext fill:#e5e7eb,stroke:#59646c,color:#10212b
+  class PL,PING,BTN,NOBTN,FORM,MINE,TL,KEY,CHECK,LOCK,DASH,TAB1,TAB2,WIN,UPD1,UPD2,MAP,EXP built
+  class FB,DEV,RP ext
+```
+
+Green is built, grey is stored data. Files: `src/atlas/web/report/feedback.js` (the button and the form),
+`src/atlas/dashboard_page.py` and `src/atlas/web/dashboard/` (the page), `supabase/app_feedback.sql`,
+`supabase/team_dashboard.sql`. Tests: `tests/test_app_feedback.py`, `tests/test_team_dashboard.py`.

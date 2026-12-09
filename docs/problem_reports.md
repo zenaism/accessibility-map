@@ -64,7 +64,8 @@ keyboard, a phone-sized screen and error cases (`tests/test_report_ui.py`).
    nothing else needs to change and nobody sees a form that cannot save. (Pages are cached by browsers for a short time.)
 
 ## For the accessibility team (reading and handling reports)
-- **In the dashboard:** Supabase -> **Table Editor** -> the view `problem_reports_review` (newest first; `ref`, status,
+- **In the team dashboard (the easy way):** open `data/map/dashboard.html` with a team link; see [`team_feedback.md`](team_feedback.md).
+- **In the Supabase dashboard:** Supabase -> **Table Editor** -> the view `problem_reports_review` (newest first; `ref`, status,
   kind, place, description, contact, whether there is a photo). To work a report, open the table `problem_reports`, find the
   row (match the `ref`: the first 8 characters of its `id`), and edit **status** (`new`, `in_review`, `needs_info`, `fixed`,
   `wont_fix`, `duplicate`) and **team_notes**.
