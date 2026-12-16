@@ -2,11 +2,13 @@
 
 **Collects wheelchair and low-vision access information about places, rates how far each fact can be trusted, shows it on a map, and answers questions from it, with a source for every claim.** A Miami University research project.
 
+> **Try it now: [Open the Oxford map](https://zenaism.github.io/accessibility-map/data/map/oxford.html)** (works on phone and desktop, no install).
+
 <p align="center">
 <img src="docs/figures/regions_flow.gif" width="100%" alt="Animation in two steps. 1: paths and stairs of Cincinnati, Oxford, Washington DC and Dayton draw in, with the number of records collected for each. 2: places with a wheelchair tag appear on those maps in green (yes), amber (limited) or red (no); most places have no tag."/>
 </p>
 
-**Live maps:** [Cincinnati](https://zenaism.github.io/accessibility-map/data/map/cincinnati.html) · [Oxford](https://zenaism.github.io/accessibility-map/data/map/oxford.html) · [Assistant](https://zenaism.github.io/accessibility-map/data/map/ask.html) · [Text-only place lists](https://zenaism.github.io/accessibility-map/data/map/places/cincinnati/index.html) (screen-reader friendly)
+**Live maps:** [Cincinnati](https://zenaism.github.io/accessibility-map/data/map/cincinnati.html) · [Oxford](https://zenaism.github.io/accessibility-map/data/map/oxford.html) · [Assistant](https://zenaism.github.io/accessibility-map/data/map/ask.html)
 
 The assistant answers from the same facts, with the source in the answer (guided mode, no model; Cincinnati and Oxford only):
 
@@ -32,6 +34,7 @@ Counts are the collected-source totals in [`data/cards/index.csv`](data/cards/in
 | Oxford | 18,352 (21 sources) | map, text pages, assistant, step-free directions | Reddit, walking network card |
 | Washington DC | 402,963 (9 sources) | data only (curb ramps, barriers, bus stops, OSM) | no map page, not in the assistant |
 | Dayton | 60,015 (4 sources) | data only (OSM, Overture, city web pages) | no map page, not in the assistant |
+| Indianapolis | 94,588 OSM + 94,891 Overture (4 sources) | map page (OSM, Overture, destinations, entrances) | no routing, no assistant, no city-government sources |
 | Baltimore / Maryland | 0 | nothing | 57 sources *discovered* ([`source_candidates.csv`](data/candidates/source_candidates.csv)), none collected |
 
 Also true today:
@@ -117,6 +120,7 @@ make test                           # test suite (very slow; not verified, see n
 ```
 
 - `make kb` and `scripts/serve_assistant.sh` were run from a fresh checkout on 2026-11-23 and worked. `make setup` and the full `make test` were **not verified** for this README (the test run was stopped after more than 20 minutes).
+- Fetch one city: `./crawler oxford` (`./crawler list` for cities; log in `data/logs/<city>/`).
 - Needs network: `make setup`, `make data` (downloads all open sources), the map background tiles, any crawl.
 - Needs Ollama (optional): "Local model" mode in the assistant and `atlas extract --llm`. Everything else works without it.
 - Crawling needs hours and raw data that is not in the repo; see [`docs/crawler_guide.md`](docs/crawler_guide.md).
@@ -131,7 +135,7 @@ make test                           # test suite (very slow; not verified, see n
 | Public pages only | no logins, no CAPTCHAs, private network addresses blocked |
 | Personal data | personal-looking emails and phones marked cell or home are replaced before storage; role addresses like `info@` are kept |
 | Raw pages | stay on the researcher's computer, git-ignored, never published |
-| Opt-out | [about-crawler.html](https://zenaism.github.io/accessibility-map/about-crawler.html); site owners can open an issue and be removed |
+| Opt-out | [about-data-collection.html](https://zenaism.github.io/accessibility-map/about-data-collection.html); site owners can open an issue and be removed |
 | Reddit | only through the official API, never by scraping |
 
 Open items, from [`docs/compliance.md`](docs/compliance.md): no named person yet answers site-owner complaints; no role email on the opt-out page; counsel or library review of releasing page-derived data is not done; the 24-month report retention is a proposal; sites crawled before the terms check existed were checked against robots.txt only. This is a developer policy, not legal advice.
@@ -145,11 +149,11 @@ Where a reviewer could help. "Partly" = a first version or only some inputs; "Id
 | Read signs and entrances from photos | door width, steps and signs are rarely in text | a vision step for posters; the assistant can describe a photo with a local model and is told never to certify access | Partly |
 | Cross-slope from the wheelchair IMU | elevation data cannot measure cross slope; a moving chair can | slope from USGS elevation; lab recordings exist but are not joined to the map | Idea ([RQ2](docs/research_questions.md)) |
 | Harm-weighted evaluation | a false "accessible" costs more than a false "unknown" | question bank, trap and golden cases in [`eval/`](eval) | Partly (no harm weights yet) |
-| Screen reader and user testing | the interface is designed for it but untested | text-only pages, 44 px targets, labelled controls | Idea (self-check with VoiceOver planned) |
+| Screen reader and user testing | the interface is designed for it but untested | 44 px targets, labelled controls | Idea (self-check with VoiceOver planned) |
 | Audio route guidance | blind users need crossings and spoken steps | Directions has read-aloud, a "blind" profile that prefers signalised crossings, and voice input | Partly |
 | User profiles (chair size, slope limit) | "passable" depends on the person | routing profiles `wheelchair` and `blind`; ADA limit fixed at 8.33% | Idea for personal limits ([`data_needs.md`](docs/data_needs.md)) |
 | More regions | the goal is the whole US | region resolver, automatic source discovery; DC and Dayton collected; Baltimore discovered | Partly |
-| Fix known interface barriers | small targets, errors not tied to fields | audit in [`docs/ux_brief.md`](docs/ux_brief.md), order of fixes in [`improvement_plan.md`](docs/improvement_plan.md) | Partly |
+| Fix known interface barriers | small targets, errors not tied to fields | audit in [`docs/archive/ux_brief.md`](docs/archive/ux_brief.md), order of fixes in [`archive/improvement_plan.md`](docs/archive/improvement_plan.md) | Partly |
 | Predict outages, fill missing attributes | most places have no tag | history archives (weather, alerts) run hourly | Idea |
 
 ## Where things are

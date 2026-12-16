@@ -14,7 +14,7 @@ import threading
 
 import pytest
 
-from atlas import leaflet, map_app, ui_checks
+from atlas import leaflet, map_app, maplibre, ui_checks
 from atlas.core import ROOT
 
 from .mapdata import page_data
@@ -58,11 +58,12 @@ def test_no_third_party_requests_except_the_basemap_and_the_database():
     html = map_app.render(
         {"oxford": {"generated": "x", "features": []}}, "Oxford"
     )  # the data (source links) is not a request
-    html = html.replace(leaflet.head(), "")  # the vendored library has links in its comments: not requests
+    for head in (leaflet.head(), maplibre.head(inline=True)):  # a vendored library has links in its comments: not requests
+        html = html.replace(head, "")
     urls = set(re.findall(r"https?://[^\s'\")<>]+", html))
     hosts = {re.sub(r"^https?://([^/]+).*", r"\1", u) for u in urls}
     allowed = {
-        "basemap.nationalmap.gov",
+        "basemap.nationalmap.gov",  # the map before the switch (D-154); its line is still in map.js
         "www.google.com",
         "github.com",
         "www.w3.org",
@@ -72,6 +73,10 @@ def test_no_third_party_requests_except_the_basemap_and_the_database():
         h for h in hosts if h.endswith(".supabase.co")
     }  # the rating and report form talks to the project database
     assert hosts <= allowed, hosts - allowed
+    # the vector map asks one host for its tiles, fonts and icons (D-151)
+    style = set(re.findall(r"https?://([^/\s'\")<>\\]+)", maplibre.basemap_js()))
+    assert style <= {"tiles.openfreemap.org", "openfreemap.org", "openmaptiles.org", "www.openstreetmap.org"}, style
+    assert "tiles.openfreemap.org" in style
 
 
 # ---------------------------------------------------------------- browser
@@ -138,9 +143,55 @@ def open_map(browser, cdn, site, width=375, height=812, theme="light", init=None
     pg.route(
         "**/basemap.nationalmap.gov/**", lambda r: r.fulfill(status=200, content_type="image/png", body=PNG)
     )
+    # opening a place asks the database once for the city's reported problems (D-136): answered here, never by the real one
+    pg.report_lookups = []
+    pg.route(
+        "**/rest/v1/rpc/place_reports",
+        lambda r: (
+            pg.report_lookups.append(json.loads(r.request.post_data or "{}")),
+            r.fulfill(status=200, content_type="application/json", body="[]"),
+        ),
+    )
+    # and once for the city's street problems (D-137), when the city is shown
+    pg.street_lookups = []
+    pg.route(
+        "**/rest/v1/rpc/street_reports_open",
+        lambda r: (
+            pg.street_lookups.append(json.loads(r.request.post_data or "{}")),
+            r.fulfill(status=200, content_type="application/json", body="[]"),
+        ),
+    )
+    # and once whether feedback is open to visitors (D-157): the open code and nothing else
+    pg.feedback_pings = []
+    pg.route(
+        "**/rest/v1/rpc/feedback_ping",
+        lambda r: (
+            pg.feedback_pings.append(json.loads(r.request.post_data or "{}")),
+            r.fulfill(status=200, content_type="application/json", body="false"),
+        ),
+    )
     pg.goto(f"{site}/oxford.html{hash_}")
     pg.wait_for_selector("html[data-map-ready]")
     return pg
+
+
+def off_site(pg):
+    """Requests that left this site. The basemap is allowed, and so are the two lookups of the city's reported problems
+    (at places and on streets), which may carry the city and nothing else (no place, no position), and the question
+    whether feedback is open, which carries the open code and nothing else."""
+    for lookups in (pg.report_lookups, pg.street_lookups):
+        assert all(b == {"p_region": "oxford"} for b in lookups) and len(lookups) <= 1
+    assert all(b == {"p_partner": "everyone"} for b in pg.feedback_pings) and len(pg.feedback_pings) <= 1
+    return [
+        r
+        for r in pg.requests
+        if "127.0.0.1" not in r
+        and "nationalmap" not in r
+        and "tiles.openfreemap.org" not in r
+        and "/rpc/place_reports" not in r
+        and "/rpc/street_reports_open" not in r
+        and "/rpc/feedback_ping" not in r
+    ]
 
 
 def search(pg, text="library"):
@@ -157,7 +208,8 @@ def open_first(pg):
 def test_empty_start_is_search_first(browser, cdn, site):
     pg = open_map(browser, cdn, site)
     assert pg.locator(".pin").count() == 0 and pg.locator(".cluster").count() == 0
-    assert pg.get_by_text("Map is empty. Search or pick a type.").is_visible()
+    assert pg.get_by_text("Map is empty").count() == 0  # no message over the map: the sheet already says what to do
+    assert pg.get_by_text("Search, or pick a type.").is_visible()
     assert [t.inner_text() for t in pg.locator(".tile").all()] == [
         "Restrooms",
         "Parking",
@@ -166,10 +218,7 @@ def test_empty_start_is_search_first(browser, cdn, site):
         "Trails",
         "Open now",
     ]
-    assert (
-        pg.get_by_role("button", name="Near me").is_visible()
-        and pg.get_by_role("link", name="Ask").first.is_visible()
-    )
+    assert pg.get_by_role("button", name="Near me").count() == 0 and pg.get_by_role("link", name="Ask").first.is_visible()
     assert pg.get_by_role("button", name="Browse A to Z").is_visible()
     assert [a.get_attribute("aria-label") for a in pg.locator(".tabbar .tab").all()] == [
         "Map",
@@ -313,7 +362,7 @@ def test_report_and_ask_fire_events_and_fall_back_to_links(browser, cdn, site):
     assert pg.url.endswith("oxford.html")  # the listener took over: no navigation
 
 
-def test_the_sun_moon_switch_changes_the_theme_and_keeps_the_map_light(browser, cdn, site):
+def test_the_sun_moon_switch_changes_the_theme_and_the_map_follows(browser, cdn, site):
     pg = open_map(browser, cdn, site)
     assert pg.get_by_role("button", name="Settings").count() == 0
     sw = pg.get_by_role("switch", name="Dark theme").locator("visible=true")
@@ -323,10 +372,13 @@ def test_the_sun_moon_switch_changes_the_theme_and_keeps_the_map_light(browser, 
     assert sw.get_attribute("aria-checked") == "true"
     assert pg.evaluate("atlasTheme.get()") == "dark"
     assert pg.evaluate("document.documentElement.getAttribute('data-theme')") == "dark"
-    assert (
-        pg.evaluate("getComputedStyle(document.querySelector('#map')).backgroundColor")
-        == "rgb(228, 231, 233)"
-    )
+    ground = "getComputedStyle(document.querySelector('#map')).backgroundColor"
+    if pg.evaluate("!!L.atlasEngine"):  # the vector map has a dark style of its own (D-151)
+        pg.wait_for_function(f"{ground} !== 'rgb(228, 231, 233)'")
+        r, g, b = (int(x) for x in re.findall(r"\d+", pg.evaluate(ground))[:3])
+        assert r + g + b < 3 * 90, (r, g, b)
+    else:  # picture tiles cannot be turned dark: the map before the switch stays light
+        assert pg.evaluate(ground) == "rgb(228, 231, 233)"
     sw.focus()
     pg.keyboard.press("Space")
     assert sw.get_attribute("aria-checked") == "false" and pg.evaluate("atlasTheme.get()") == "light"
@@ -357,7 +409,7 @@ def test_route_here_then_follow_with_a_simulated_position_and_arrive(browser, cd
     pg.context.set_geolocation({"latitude": end[1], "longitude": end[0], "accuracy": 8})
     pg.wait_for_selector("text=You are here")
     assert pg.evaluate("AtlasNav.N.watch") is None  # location watching stops on arrival
-    assert not [r for r in pg.requests if "127.0.0.1" not in r and "nationalmap" not in r]
+    assert not off_site(pg)
 
 
 def test_stop_and_resume_and_denied(browser, cdn, site):
@@ -537,3 +589,253 @@ def test_copy_link_is_one_tap_on_the_place_card(browser, cdn, site):
     link = pg.evaluate("window.__copied")
     assert "#place=" in link and "region=" in link
     assert pg.locator(".toast", has_text="Link copied.").count() == 1
+    # the link opens that place with its pin on the map (the start page's map is empty)
+    pg.goto("about:blank")
+    pg.goto(link)
+    pg.wait_for_function("document.querySelectorAll('#map .pinc.sel').length === 1")
+    pg.get_by_role("button", name="Back").first.click()   # back at the start the map is empty again
+    pg.wait_for_function("document.querySelectorAll('#map .pinc').length === 0")
+
+
+def test_ask_opens_the_chat_in_the_same_window_without_an_ask_button(browser, cdn, site):
+    """Ask no longer leaves the page: the chat opens in a panel of the map window, has no Ask tab or button of its own,
+    and Close, Escape and the focus return behave."""
+    for width in (375, 1280):
+        pg = open_map(browser, cdn, site, width=width, height=812 if width == 375 else 760)
+        url = pg.url
+        pg.locator('[data-atlas-emit="atlas:open-ask"]:visible').first.click()
+        pg.wait_for_selector("#chat-dock:not([hidden])")
+        assert pg.url == url and pg.locator("#chat-dock").is_visible()
+        assert pg.locator("#chat-dock [data-tab=ask], #chat-dock [data-atlas-emit='atlas:open-ask']").count() == 0
+        assert pg.locator("#ch-q").is_visible()
+        pg.keyboard.press("Escape")
+        assert not pg.locator("#chat-dock").is_visible()
+        assert pg.evaluate("document.activeElement.getAttribute('data-atlas-emit')") == "atlas:open-ask"
+        if width > 899:  # Ask again closes the chat (on a phone the chat covers the Ask button, Close does it)
+            pg.locator('[data-atlas-emit="atlas:open-ask"]:visible').first.click()
+            pg.wait_for_selector("#chat-dock:not([hidden])")
+            pg.locator('[data-atlas-emit="atlas:open-ask"]:visible').first.click()
+            assert not pg.locator("#chat-dock").is_visible()
+        pg.close()
+
+
+@pytest.mark.skipif(not GRAPH.exists(), reason="walking graph not exported")
+def test_arriving_asks_how_the_route_was_and_saves_the_face(browser, cdn, site):
+    pg = open_map(browser, cdn, site)
+    calls = []
+
+    def fake(route):
+        calls.append(route.request.post_data_json)
+        route.fulfill(status=204, body="")
+
+    pg.route("**/rest/v1/rpc/submit_route_feedback", fake)
+    search(pg)
+    open_first(pg)
+    pg.get_by_role("button", name="Route here").click()
+    pg.wait_for_selector("[data-nav=start]")
+    end = pg.evaluate("AtlasNav.N.model")["line"][-1]
+    pg.context.set_geolocation({"latitude": end[1], "longitude": end[0], "accuracy": 8})
+    pg.locator("[data-nav=start]").click()
+    pg.wait_for_selector("text=You are here")
+    assert pg.locator("dialog.fbdlg[open]").count() == 1  # a pop-up window, not part of the panel
+    assert pg.get_by_role("radiogroup", name="How was the route?").is_visible()
+    assert pg.locator("[data-nav=fb]").count() == 5
+    pg.get_by_role("radio", name="Good").click()
+    pg.wait_for_selector("text=Thank you. Saved.")
+    assert pg.get_by_role("radio", name="Good").get_attribute("aria-checked") == "true"
+    assert len(calls) == 1 and calls[0]["p_score"] == 4 and calls[0]["p_route_source"] == "graph"
+    assert set(calls[0]) == {"p_feedback_id", "p_device_id", "p_region", "p_link_id", "p_score", "p_route_source", "p_route_feet"}
+    pg.get_by_role("radio", name="Great").click()  # changing the answer re-sends the same arrival id
+    pg.wait_for_function("window.__n = (AtlasNav.N.fb.score === 5 && AtlasNav.N.fb.state === 'sent')")
+    assert len(calls) == 2 and calls[1]["p_feedback_id"] == calls[0]["p_feedback_id"] and calls[1]["p_score"] == 5
+    pg.wait_for_selector("dialog.fbdlg", state="detached")  # closes by itself after the thanks
+    assert not pg.errors
+
+
+# ---------------------------------------------------------------- phone: a route fills the screen with the map (D-143)
+
+PHONE_CHROME = [".appbar.phone-bar", ".topstack", ".tabbar", "#legend-open"]
+
+
+def _route_preview(pg):
+    search(pg)
+    open_first(pg)
+    pg.get_by_role("button", name="Route here").click()
+    pg.wait_for_selector("[data-nav=start]")
+
+
+@pytest.mark.skipif(not GRAPH.exists(), reason="walking graph not exported")
+def test_on_a_phone_a_route_hides_everything_but_the_map_and_one_slim_card(browser, cdn, site):
+    pg = open_map(browser, cdn, site)
+    search(pg)
+    open_first(pg)
+    assert all(pg.locator(s).first.is_visible() for s in PHONE_CHROME)
+    pg.get_by_role("button", name="Route here").click()
+    pg.wait_for_selector("[data-nav=start]")
+    assert not any(pg.locator(s).first.is_visible() for s in PHONE_CHROME)
+    assert pg.evaluate("document.querySelector('#map').offsetHeight") == 812  # the map has the whole screen
+    assert pg.evaluate("document.querySelector('#panel').offsetHeight") < 812 * 0.4
+    assert pg.locator(".navsum").inner_text().startswith("About ") and "step-free" in pg.locator(".navsum").inner_text()
+    # Steps opens the rest of the sheet, and closes it again; so does the handle
+    steps = pg.get_by_role("button", name="Steps")
+    assert steps.get_attribute("aria-expanded") == "false" and pg.locator(".routelist").is_hidden()
+    steps.click()
+    assert steps.get_attribute("aria-expanded") == "true" and pg.locator(".routelist").is_visible()
+    assert pg.get_by_role("switch", name="Voice off").count() == 1  # the round voice button gives way to the one in the sheet
+    pg.locator("#panel .grab").click()
+    assert steps.get_attribute("aria-expanded") == "false" and pg.locator(".routelist").is_hidden()
+    # Back brings the search, the buttons and the tab bar back
+    pg.get_by_role("button", name="Back").locator("visible=true").first.click()
+    pg.wait_for_selector(".stat3")
+    assert all(pg.locator(s).first.is_visible() for s in PHONE_CHROME)
+    assert pg.evaluate("document.querySelector('#map').offsetHeight") < 812
+    assert not pg.errors
+
+
+@pytest.mark.skipif(not GRAPH.exists(), reason="walking graph not exported")
+def test_on_a_phone_the_next_step_is_a_banner_over_the_map_with_a_slim_bar_below(browser, cdn, site):
+    pg = open_map(browser, cdn, site)
+    _route_preview(pg)
+    model = pg.evaluate("AtlasNav.N.model")
+    line = model["line"]
+    pg.context.set_geolocation({"latitude": line[0][1], "longitude": line[0][0], "accuracy": 8})
+    pg.locator("[data-nav=start]").click()
+    pg.wait_for_selector("#navtop .stepcard")
+    box = pg.locator("#navtop .stepcard").bounding_box()
+    assert box["y"] < 40 and pg.locator("#panel-body .stepcard").count() == 0  # at the top of the screen, not in the sheet
+    assert pg.locator("#navtop .navthen").inner_text().startswith("Then: ")
+    assert pg.evaluate("document.querySelector('#panel').offsetHeight") < 140  # one slim bar
+    assert "min" in pg.locator(".naveta").inner_text() and "left" in pg.locator(".naveta").inner_text()
+    assert pg.get_by_role("button", name="Previous").count() == 0  # behind Steps while the position moves the steps
+    assert not any(pg.locator(s).first.is_visible() for s in PHONE_CHROME)
+    assert not pg.get_by_role("button", name="Back").locator("visible=true").count()  # the banner has that corner; Stop leaves
+    # dragging the map stops following: a round Follow me button shows, and takes it back
+    assert pg.locator("#navfollow").is_hidden()
+    pg.evaluate("AtlasMap.map.fire('dragstart')")  # what Leaflet fires when a finger starts to drag the map
+    pg.wait_for_selector("#navfollow:visible")
+    pg.get_by_role("button", name="Follow me").click()
+    pg.wait_for_selector("#navfollow", state="hidden")
+    assert pg.evaluate("AtlasNav.N.following") is True
+    # Steps opens all steps with Previous and Next; it stays open when the position changes
+    pg.get_by_role("button", name="Steps").click()
+    assert pg.locator(".routelist li[aria-current=step]").count() == 1 and pg.get_by_role("button", name="Next step").is_visible()
+    mid = line[len(line) // 2]
+    pg.context.set_geolocation({"latitude": mid[1], "longitude": mid[0], "accuracy": 8})
+    pg.wait_for_function("!document.querySelector('.stepcard').innerText.includes('Step 1 of')")
+    assert pg.get_by_role("button", name="Steps").get_attribute("aria-expanded") == "true" and pg.locator(".routelist").is_visible()
+    # Stop: the banner goes, Back shows, and the bars stay hidden until the route is left
+    pg.get_by_role("button", name="Stop").click()
+    pg.wait_for_selector("text=Location is off. The route stays here.")
+    assert pg.locator("#navtop").is_hidden() and not any(pg.locator(s).first.is_visible() for s in PHONE_CHROME)
+    pg.get_by_role("button", name="Back").locator("visible=true").first.click()
+    pg.wait_for_selector(".stat3")
+    assert all(pg.locator(s).first.is_visible() for s in PHONE_CHROME)
+    assert not pg.errors
+
+
+@pytest.mark.skipif(not GRAPH.exists(), reason="walking graph not exported")
+def test_on_a_wide_screen_the_route_panel_is_as_before(browser, cdn, site):
+    pg = open_map(browser, cdn, site, width=1280, height=720)
+    _route_preview(pg)
+    assert pg.locator(".routelist").is_visible() and pg.locator("[data-nav=more]").count() == 0
+    assert pg.locator(".navsum, .busline, .navbar").count() == 0
+    pg.locator("[data-nav=start]").click()
+    pg.wait_for_selector("#panel-body .stepcard")
+    assert pg.locator("#navtop").is_hidden() and pg.locator(".navback").is_hidden() and pg.locator(".navfab:visible").count() == 0
+    assert pg.get_by_role("button", name="Follow me").is_visible() and pg.get_by_role("button", name="Stop").is_visible()
+    assert not pg.errors
+
+
+@pytest.mark.skipif(not GRAPH.exists(), reason="walking graph not exported")
+@pytest.mark.parametrize(
+    "boarding,words,kind",
+    [("1", "Wheelchair boarding", "yes"), ("2", "No wheelchair boarding", "no"), ("0", "Boarding not known", "unknown")],
+)
+def test_the_phone_route_card_says_if_the_bus_stop_can_be_boarded(browser, cdn, site, boarding, words, kind):
+    pg = open_map(browser, cdn, site)
+    search(pg)
+    open_first(pg)
+    pg.evaluate(
+        "b => { const g = AtlasMap.S.it.p.getting_there = AtlasMap.S.it.p.getting_there || {}; g.bus_stop = { name: 'Test & Stop <b>', metres: 61, boarding: b }; }",
+        boarding,
+    )
+    pg.get_by_role("button", name="Route here").click()
+    pg.wait_for_selector("[data-nav=start]")
+    line = pg.locator(".busline")
+    assert "Nearest bus stop: Test & Stop <b>, about 200 ft" in line.inner_text()  # the name is text, never markup
+    assert line.locator(".badge").inner_text().strip() == words and kind in line.locator(".badge").get_attribute("class")
+    pg.evaluate("delete AtlasMap.S.it.p.getting_there.bus_stop")
+    pg.get_by_role("button", name="Back").locator("visible=true").first.click()
+    pg.get_by_role("button", name="Route here").click()
+    pg.wait_for_selector("[data-nav=start]")
+    assert pg.locator(".busline").count() == 0  # no stop on file: no line
+
+
+def test_places_near_me_is_the_first_suggestion_of_the_search(browser, cdn, site):
+    """No Near me button: tapping the empty search offers "Places near me", and choosing it lists the nearest places."""
+    pg = open_map(browser, cdn, site)
+    assert pg.locator(".topstack .btn:visible").count() == 1  # on a phone only the filter button inside the search is left up there
+    assert pg.locator("#sug").is_hidden()
+    pg.focus("#q")
+    opts = pg.get_by_role("option")
+    assert opts.count() == 1 and "Places near me" in opts.first.inner_text() and pg.get_attribute("#q", "aria-expanded") == "true"
+    assert opts.first.bounding_box()["height"] >= 44
+    pg.keyboard.press("Tab")  # leaving the field closes the list
+    pg.wait_for_selector("#sug", state="hidden")
+    pg.focus("#q")
+    pg.keyboard.type("near")  # the words work too, and it stays first
+    assert "Places near me" in pg.get_by_role("option").first.inner_text()
+    pg.fill("#q", "rest")  # other words: only what was typed
+    pg.wait_for_selector("[role=option]")
+    assert pg.get_by_role("option", name="Places near me").count() == 0
+    pg.fill("#q", "")
+    pg.keyboard.press("ArrowDown")  # the keyboard: arrow to it, Enter
+    pg.keyboard.press("Enter")
+    pg.wait_for_selector("#rows")
+    assert pg.evaluate("AtlasMap.S.near") is True and "Nearest first" in pg.inner_text("#panel-body")
+    assert pg.locator("#sug").is_hidden() and pg.input_value("#q") == ""
+    assert not pg.errors
+
+
+# ---------------------------------------------------------------- the team's link to its dashboard
+
+
+TEAM_KEY = "try{localStorage.setItem('atlas-team','test-key')}catch(e){}"
+
+
+def test_visitors_see_no_dashboard_link(browser, cdn, site):
+    for width, height in ((375, 812), (1280, 720)):
+        pg = open_map(browser, cdn, site, width, height)
+        assert pg.locator(".team-link").count() == 2 and pg.locator(".team-link:visible").count() == 0
+        assert not pg.errors
+
+
+def test_a_browser_with_a_team_key_gets_a_dashboard_link_in_the_top_bar(browser, cdn, site):
+    pg = open_map(browser, cdn, site, 1280, 720, init=TEAM_KEY)
+    link = pg.locator(".appbar.top .nav-links .team-link")
+    assert link.is_visible() and link.inner_text().strip() == "Dashboard" and link.get_attribute("href") == "dashboard.html"
+    assert pg.locator(".team-link:visible").count() == 1
+    assert "test-key" not in pg.content().split("<body", 1)[1].split("window.__MAPCFG", 1)[0]   # the key is never written into the page
+
+    pg = open_map(browser, cdn, site, 375, 812, init=TEAM_KEY)
+    link = pg.locator(".appbar.phone-bar .team-link")
+    assert link.is_visible() and link.get_attribute("aria-label") == "Team dashboard"
+    title, bar = pg.locator("#appbar-title"), pg.locator(".appbar.phone-bar")
+    assert title.evaluate("e => e.scrollWidth <= e.clientWidth + 1") and bar.evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+    box = link.bounding_box()
+    assert box["width"] >= 24 and box["height"] >= 24   # WCAG 2.2 target size
+    if ui_checks.find_axe() is not None:
+        pg.add_script_tag(path=str(ui_checks.find_axe()))
+        found = pg.evaluate(
+            "async () => (await axe.run('.appbar.phone-bar', {runOnly: {type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']}})).violations.map(v => v.id)"
+        )
+        assert found == []
+    assert not pg.errors
+
+
+def test_nothing_sits_under_the_search_and_saved_opens_from_the_top_bar(browser, cdn, site):
+    pg = open_map(browser, cdn, site, 1280, 720)
+    assert pg.locator("#saved-open").count() == 0 and pg.locator(".topstack .rowbtns").count() == 0
+    pg.locator('.appbar.top [data-tab="saved"]').click()
+    pg.wait_for_selector("#h-saved")
+    assert not pg.errors

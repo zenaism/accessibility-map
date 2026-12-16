@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 import geopandas as gpd
 import pandas as pd
@@ -11,7 +12,7 @@ from shapely.geometry import LineString, Point
 from ..core import WGS84, config, fetch, now, observations, save
 from ..signals import signal
 
-URL = "https://overpass-api.de/api/interpreter"
+URL = os.environ.get("ATLAS_OVERPASS_URL", "https://overpass-api.de/api/interpreter")  # mirror override when the main server is busy
 
 POI_KEYS = [
     "amenity",

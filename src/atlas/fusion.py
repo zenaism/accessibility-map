@@ -114,7 +114,27 @@ def aps_vs_osm(
     }
 
 
-PAIRS = {"dc": {"curb_ramps": ramps_vs_osm, "audible_signals": aps_vs_osm}}
+def _routing(name: str):
+    """Agreement figures measured while building the walking graph (routing_evidence); read lazily so that
+    importing fusion does not pull in the routing code."""
+
+    def fn(region: str) -> dict:
+        from . import routing_evidence
+
+        return getattr(routing_evidence, f"agreement_{name}")(region)
+
+    return fn
+
+
+PAIRS = {
+    "dc": {"curb_ramps": ramps_vs_osm, "audible_signals": aps_vs_osm},
+    "cincinnati": {
+        "curb_ramps": _routing("ramps"),
+        "signals": _routing("signals"),
+        "sidewalks": _routing("sidewalks"),
+        "elevation": _routing("elevation"),
+    },
+}
 
 
 def agreement(region: str) -> dict:

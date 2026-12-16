@@ -10,7 +10,7 @@ panel.js (interface), panel.css. This module reads them once and exposes:
 
 Regions listed in ROUTING_REGIONS get the panel and "Route here"; other regions keep the Google Maps link.
 The graph files (data/map/routing/<region>.graph.json) are built by `python -m atlas.export_routing`
-and are not committed.
+and are git-ignored; the Oxford and Cincinnati files are committed with `git add -f` so the live site has them (D-140).
 """
 
 from __future__ import annotations
@@ -19,10 +19,10 @@ import json
 from pathlib import Path
 
 WEB = Path(__file__).with_name("web")
-# Cincinnati is measured and works (4.3 MB gzipped graph) but is off on this deploy branch:
-# add "cincinnati" here, run `python -m atlas.export_routing --all`, commit the graph
-# and re-render the pages to turn it on
-ROUTING_REGIONS = ["oxford"]
+# Regions that have a walking graph and the Directions panel. Build the graphs with
+# `python -m atlas.export_routing --all`; they are git-ignored and published with `git add -f`
+# (see docs/archive/deploy_routing_checklist.md). Cincinnati: 4.3 MB gzipped, loaded only when Directions opens.
+ROUTING_REGIONS = ["oxford", "cincinnati"]
 GRAPH_BASE = "routing/"
 
 

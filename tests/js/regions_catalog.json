@@ -62,5 +62,21 @@
    -84.0929
   ],
   "buffer_km": 20.0
+ },
+ {
+  "id": "baltimore",
+  "short": "Baltimore",
+  "tier": "limited",
+  "center": [
+   39.2829,
+   -76.6205
+  ],
+  "bbox": [
+   39.1972,
+   -76.7113,
+   39.372,
+   -76.5297
+  ],
+  "buffer_km": 15.0
  }
 ]

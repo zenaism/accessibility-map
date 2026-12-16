@@ -1,0 +1,14 @@
+/* App feedback: the Feedback button on the map and the few styles its form adds to the Rate or report screen (.ax.rp). */
+.ax .fb-btn { position: absolute; right: var(--s3); bottom: 36px; z-index: 500; box-shadow: var(--shadow); }
+.ax .fb-btn.away { visibility: hidden; }
+@media (max-width: 899px) { .ax.routing .fb-btn { display: none !important; } }
+.ax.rp.fbk .fb-ic { display: inline-flex; width: var(--target); height: var(--target); align-items: center; justify-content: center; color: var(--primarytext); }
+.ax.rp.fbk .fb-lead { margin: 0; }
+/* the status next to a sent feedback: a word and an icon, on a soft colour of the palette (never colour alone) */
+.ax.rp.fbk .fb-st { display: inline-flex; align-items: center; gap: 4px; margin-left: var(--s1); padding: 1px 9px 1px 7px; border-radius: var(--r-chip); font-size: var(--fs-small); font-weight: var(--fw-med); vertical-align: 1px; white-space: nowrap; }
+.ax.rp.fbk .fb-st .ic { width: 13px; height: 13px; }
+.ax.rp.fbk .fb-st.sent { background: var(--unknown-bg); color: var(--unknown-fg); }
+.ax.rp.fbk .fb-st.list { background: var(--primarysoft); color: var(--primarytext); }
+.ax.rp.fbk .fb-st.done { background: var(--yes-bg); color: var(--yes-fg); }
+.ax.rp.fbk .fb-reply { margin: 2px 0; padding-left: var(--s2); border-left: 3px solid var(--line); color: var(--text); }
+.ax.rp.fbk li.mine > div { min-width: 0; overflow-wrap: anywhere; }

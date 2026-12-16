@@ -15,6 +15,7 @@ import pytest
 
 from atlas import map_app, ui_checks
 from atlas.core import ROOT
+from atlas.regions import map_regions
 
 from .mapdata import page_data
 from .test_map_app import CDN, PNG, browser, cdn  # fixtures shared with the map tests
@@ -40,7 +41,9 @@ def site(tmp_path_factory):
     (root / "oxford.html").write_text(
         map_app.render(_data("oxford"), "Oxford")
     )  # one city: the other is fetched
-    shutil.copy(MAPDIR / "cincinnati_atlas.geojson", root / "cincinnati_atlas.geojson")
+    for r in map_regions():  # every city with a detail map is fetched by the page when it is chosen
+        if r != "oxford":
+            shutil.copy(MAPDIR / f"{r}_atlas.geojson", root / f"{r}_atlas.geojson")
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(root))
     handler.log_message = lambda *a, **k: None
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -172,7 +175,7 @@ def test_outside_every_city_or_with_location_off_shows_choose_a_city(browser, cd
     assert (
         "You seem to be outside our cities." in t
         and "Cincinnati" in t
-        and "Places, ratings" in t
+        and "Places, routes, ratings" in t
         and "Oxford" in t
         and "Places, routes, ratings" in t
     )
@@ -181,10 +184,10 @@ def test_outside_every_city_or_with_location_off_shows_choose_a_city(browser, cd
         and "Washington" in t
         and "Places and curb ramps" in t
         and "Dayton" in t
+        and "Baltimore" in t
         and "Places only" in t
         and "More cities coming." in t
     )
-    assert "Baltimore" not in t
     denied = open_page(browser, cdn, site, permissions=False)
     denied.wait_for_selector("#panel-body >> text=Choose a city")
     assert "Location is off." in denied.locator("#panel-body").inner_text()
@@ -211,7 +214,7 @@ def test_the_city_button_names_the_city_and_opens_a_sheet_on_phones(browser, cdn
     t = pg.locator(".sheet.modal").inner_text()
     assert (
         "Choose a city" in t
-        and "Places, ratings" in t
+        and "Places, routes, ratings" in t
         and "Places, routes, ratings" in t
         and "Limited data" in t
         and "Places and curb ramps" in t
@@ -316,9 +319,8 @@ def test_limited_cities_have_no_stars_and_a_problem_report_carries_the_city(brow
     pg.wait_for_function("AtlasMap.S.region === 'dc'")
     pg.locator("a[data-tab=report]:visible").first.click()
     pg.wait_for_selector(".rp #rp-send")
-    pg.get_by_role("button", name="Choose place").click()
+    pg.get_by_role("button", name="Choose where").click()
     pg.locator("[data-pid=__none]").click()
-    pg.get_by_role("button", name="Use this place").click()
     pg.get_by_role("button", name="Blocked", exact=True).click()
     calls = []
     pg.route(
@@ -409,14 +411,20 @@ def test_a_copied_link_carries_the_city_and_opening_it_in_another_city_shows_a_w
     other.wait_for_function("AtlasMap.S.region === 'oxford'")
 
 
+def near_me(pg):
+    """Near me as a visitor finds it: tap the search, "Places near me" is the first suggestion."""
+    pg.focus("#q")
+    pg.get_by_role("option", name="Places near me").click()
+
+
 def test_near_me_far_from_the_city_asks_before_switching(browser, cdn, site):
     pg = open_page(browser, cdn, site, region="oxford", geo=CINCINNATI)
-    pg.get_by_role("button", name="Near me").click()
+    near_me(pg)
     pg.wait_for_selector("#panel-body >> text=You are far from Oxford. Switch to Cincinnati?")
     assert region(pg) == "oxford"
     pg.get_by_role("button", name="Stay in Oxford").click()
     assert region(pg) == "oxford" and pg.locator("#panel-body").get_by_text("far from").count() == 0
-    pg.get_by_role("button", name="Near me").click()
+    near_me(pg)
     pg.get_by_role("button", name="Switch to Cincinnati").click()
     pg.wait_for_function("AtlasMap.S.region === 'cincinnati'")
     pg.wait_for_selector("#rows")
@@ -424,7 +432,7 @@ def test_near_me_far_from_the_city_asks_before_switching(browser, cdn, site):
 
 def test_near_me_outside_every_city_offers_choose_a_city(browser, cdn, site):
     pg = open_page(browser, cdn, site, region="oxford", geo=ATLANTIC)
-    pg.get_by_role("button", name="Near me").click()
+    near_me(pg)
     pg.wait_for_selector("#panel-body >> text=You are outside our cities.")
     assert "Near me works inside a covered city." in pg.locator("#panel-body").inner_text()
     pg.get_by_role("button", name="Choose a city").click()
@@ -486,7 +494,7 @@ def test_measured_accessibility_of_the_city_states(browser, cdn, site, width, he
     pg2 = open_page(
         browser, cdn, site, region="oxford", geo=CINCINNATI, width=width, height=height, theme=theme
     )
-    pg2.get_by_role("button", name="Near me").click()
+    near_me(pg2)
     pg2.wait_for_selector("#panel-body >> text=You are far from Oxford.")
     measure(pg2, "near me far")
     assert failures == [], "\n".join(failures)

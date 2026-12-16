@@ -86,7 +86,10 @@ def test_tile_gives_an_answer_with_cards_and_sources(page, base):
     assert page.locator(".ow-card").count() >= 1
     page.get_by_role("button", name="Sources").first.click()
     assert page.locator(".ow-sources").first.is_visible()
-    assert "Data snapshot: 13 November 2026" in page.locator(".ow-asof").first.inner_text()
+    generated = json.loads((Path(__file__).resolve().parents[1] / "data/map/assistant/cincinnati.json").read_text())["generated"]
+    y, m, d = (int(x) for x in generated.split("-"))
+    month = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]
+    assert f"Data snapshot: {d} {month} {y}" in page.locator(".ow-asof").first.inner_text()  # the data's own date
 
 
 def test_typing_a_question_and_the_live_region_is_updated_once(page, base):

@@ -1,0 +1,72 @@
+{
+  "schema": "atlas.dataset_card/1",
+  "id": "baltimore.osm",
+  "source": "osm",
+  "region": "baltimore",
+  "title": "osm",
+  "connector": "overpass",
+  "publisher": null,
+  "url": null,
+  "licence": "ODbL-1.0 (c) OpenStreetMap contributors",
+  "collected": true,
+  "entities": 91081,
+  "observations": 110172,
+  "documents": 0,
+  "events": 0,
+  "attributes": {
+    "crossing": 26758,
+    "surface": 19985,
+    "kerb": 13661,
+    "barrier": 13324,
+    "tactile_paving": 11439,
+    "smoothness": 7496,
+    "wheelchair": 6349,
+    "lit": 4050,
+    "crossing:signals": 2552,
+    "highway": 1032,
+    "width": 724,
+    "incline": 698
+  },
+  "null_rates": {
+    "value": 0.0,
+    "attribute": 0.0,
+    "lat": 0.0,
+    "lon": 0.0,
+    "observed_at": 1.0
+  },
+  "duplicates_share": 0.0,
+  "bbox": [
+    -76.71256,
+    39.1998,
+    -76.52604,
+    39.37432
+  ],
+  "observed_range": null,
+  "last_retrieved": "2026-11-29",
+  "failed_fetches": 0,
+  "robots_skipped": 0,
+  "pages_fetched": 0,
+  "age_days": 0,
+  "refresh_days": 180,
+  "trust": {
+    "score": 85.3,
+    "tier": "A",
+    "components": {
+      "authority": 0.65,
+      "provenance": 0.7,
+      "freshness": 1.0,
+      "completeness": 1.0,
+      "quality": 1.0,
+      "agreement": null,
+      "track_record": null
+    },
+    "used": [
+      "authority",
+      "provenance",
+      "freshness",
+      "completeness",
+      "quality"
+    ]
+  },
+  "known_issues": []
+}

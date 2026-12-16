@@ -1,0 +1,3686 @@
+{
+"type": "FeatureCollection",
+"features": [
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1610144,
+39.7226481
+]
+},
+"properties": {
+"Name": "Shroyer @ Lexow",
+"Type": "Shop or service",
+"Accessibility": "Not accessible",
+"Fact 1": "wheelchair: no",
+"Source": "https://www.openstreetmap.org/node/1686229180",
+"marker-color": "#D55E00",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1892068,
+39.7616365
+]
+},
+"properties": {
+"Name": "Mudlick Tap House",
+"Type": "Food & drink",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: Tu-Th 11:00-22:00; Fr,Sa 11:00-23:00; Su 11:00-21:00",
+"Source": "https://www.openstreetmap.org/node/5688433776",
+"marker-color": "#0072B2",
+"marker-symbol": "restaurant",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1847056,
+39.7570707
+]
+},
+"properties": {
+"Name": "Blind Bob's",
+"Type": "Food & drink",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Source": "https://www.openstreetmap.org/node/5688442321",
+"marker-color": "#0072B2",
+"marker-symbol": "restaurant",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1825772,
+39.757304
+]
+},
+"properties": {
+"Name": "Luna Gifts & Botanicals",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: Mo-Su 11:00-20:00",
+"Fact 3": "phone: +1-937-522-0240",
+"Source": "https://www.openstreetmap.org/node/6541095508",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.185325,
+39.7571003
+]
+},
+"properties": {
+"Name": "Fifth Third Bank",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: 24/7",
+"Source": "https://www.openstreetmap.org/node/6541162911",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1929412,
+39.7625548
+]
+},
+"properties": {
+"Name": "The Flying Pizza",
+"Type": "Food & drink",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: Mo-Fr 10:00-19:00; Sa 11:00-19:15; PH closed",
+"Source": "https://www.openstreetmap.org/node/6595156888",
+"marker-color": "#0072B2",
+"marker-symbol": "restaurant",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1953772,
+39.7598818
+]
+},
+"properties": {
+"Name": "Bail Dawg Bail Bonds",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: 24/7",
+"Fact 3": "phone: +1-937-224-8111",
+"Source": "https://www.openstreetmap.org/node/6611876557",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1934111,
+39.7605443
+]
+},
+"properties": {
+"Name": "Area Agency on Aging",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: designated",
+"Source": "https://www.openstreetmap.org/node/6611876565",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1953911,
+39.7599281
+]
+},
+"properties": {
+"Name": "Jeff Brown Bail Bond",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: 24/7",
+"Fact 3": "phone: +19372241000",
+"Source": "https://www.openstreetmap.org/node/6611876566",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1924402,
+39.7605006
+]
+},
+"properties": {
+"Name": "KeyBank",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: 24/7",
+"Source": "https://www.openstreetmap.org/node/6611933807",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1979574,
+39.7612723
+]
+},
+"properties": {
+"Name": "First Place Condominium Leasing and Information Center",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: Mo-Fr 08:00-17:00; PH closed",
+"Fact 3": "phone: +19372261630",
+"Source": "https://www.openstreetmap.org/node/6611983992",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1958032,
+39.7639586
+]
+},
+"properties": {
+"Name": "YMCA",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Source": "https://www.openstreetmap.org/node/6656006616",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.187395,
+39.7604929
+]
+},
+"properties": {
+"Name": "Coffee Hub",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: Mo-Sa 08:00-18:00; Su 13:00-17:00; PH closed",
+"Fact 3": "website: http://www.coffehubxenia.com",
+"Source": "https://www.openstreetmap.org/node/6680163792",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1851454,
+39.7603727
+]
+},
+"properties": {
+"Name": "ARC Document Solutions",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: Mo-Fr 08:00-17:00; PH closed",
+"Fact 3": "phone: +1-937-277-7930",
+"Fact 4": "website: http://www.e-arc.com",
+"Source": "https://www.openstreetmap.org/node/6680223856",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1842042,
+39.7605524
+]
+},
+"properties": {
+"Name": "Agnes & Orson",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: Tu-We,Fr 10:00-18:00; Th 10:00-20:00; Sa 10:00-17:00; PH closed",
+"Fact 3": "phone: +1-937-640-1500",
+"Fact 4": "website: https://www.agnesandorson.com/",
+"Source": "https://www.openstreetmap.org/node/6680223862",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1850216,
+39.7603905
+]
+},
+"properties": {
+"Name": "Carrs and Co.",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "phone: +1-937-802-5422",
+"Fact 3": "website: https://thecarrsco.com/",
+"Source": "https://www.openstreetmap.org/node/6680223863",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1896618,
+39.7593505
+]
+},
+"properties": {
+"Name": "The Century Bar",
+"Type": "Food & drink",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "toilets:wheelchair: limited",
+"Fact 3": "opening_hours: Mo-Sa 15:00-24:00,00:00-02:30; Su 18:00-02:30; PH closed",
+"Fact 4": "phone: +1-937-223-3382",
+"Fact 5": "website: http://www.centurybourbon.com",
+"Source": "https://www.openstreetmap.org/node/6794374818",
+"marker-color": "#0072B2",
+"marker-symbol": "restaurant",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.264421,
+39.7414551
+]
+},
+"properties": {
+"Name": "RTA",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Source": "https://www.openstreetmap.org/node/6828150257",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1912694,
+39.7592356
+]
+},
+"properties": {
+"Name": "The Market at Wright Stop Plaza",
+"Type": "Food & drink",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: Tu-Th 11:00-17:00; PH closed",
+"Source": "https://www.openstreetmap.org/node/6875535212",
+"marker-color": "#0072B2",
+"marker-symbol": "restaurant",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1882368,
+39.7589863
+]
+},
+"properties": {
+"Name": "Now and Zen DIY Studio",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: We-Fr 11:00-18:00; Sa 11:00-16:00; PH closed",
+"Fact 3": "website: http://www.shopnowanzen.com",
+"Source": "https://www.openstreetmap.org/node/6875628336",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1882351,
+39.7588491
+]
+},
+"properties": {
+"Name": "Salon J Landers & Company",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: We-Th 12:00-20:00; Fr 09:00-18:00; Sa 09:00-16:00; PH closed",
+"Source": "https://www.openstreetmap.org/node/6875628337",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1883075,
+39.7592843
+]
+},
+"properties": {
+"Name": "Val's Bakery",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Source": "https://www.openstreetmap.org/node/6875628338",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1885845,
+39.7587557
+]
+},
+"properties": {
+"Name": "Gem City Key Shop",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: Mo-Fr 08:00-17:00; PH closed",
+"Source": "https://www.openstreetmap.org/node/6875628346",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1833705,
+39.7570025
+]
+},
+"properties": {
+"Name": "Mike's Vintage Toys",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "phone: +1 937-704-4260",
+"Source": "https://www.openstreetmap.org/node/6875964303",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1900509,
+39.7615121
+]
+},
+"properties": {
+"Name": "A+ Cleaners",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: Mo-Fr 08:00-18:00; Sa 10:00-14:00; PH closed",
+"Source": "https://www.openstreetmap.org/node/6897918959",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1836784,
+39.7635969
+]
+},
+"properties": {
+"Name": "Brixx Ice Company",
+"Type": "Food & drink",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: Mo-Th 11:00-23:00; Fr,Sa 11:00-24:00",
+"Fact 3": "website: https://www.brixxicecompany.com/",
+"Source": "https://www.openstreetmap.org/node/7888045732",
+"marker-color": "#0072B2",
+"marker-symbol": "restaurant",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1890537,
+39.7601605
+]
+},
+"properties": {
+"Name": "Two Social",
+"Type": "Food & drink",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: Tu-Th 17:00-23:00, Fr 17:00-01:00, Sa 16:00-01:00",
+"Source": "https://www.openstreetmap.org/node/9562856117",
+"marker-color": "#0072B2",
+"marker-symbol": "restaurant",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1877459,
+39.7638354
+]
+},
+"properties": {
+"Name": "Gulzar's Indian Cuisine",
+"Type": "Food & drink",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: Mo-Th 11:00-14:30,17:00-21:00; Fr 11:00-14:30,17:00-22:00; Sa 11:00-15:30,17:00-22:00; Su 12:00-15:30,17:00-21:00",
+"Fact 3": "website: https://gulzarsindiancuisine.com",
+"Source": "https://www.openstreetmap.org/node/11021203707",
+"marker-color": "#0072B2",
+"marker-symbol": "restaurant",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1932021,
+39.7597991
+]
+},
+"properties": {
+"Name": "U.S. Bank",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: 24/7",
+"Source": "https://www.openstreetmap.org/node/14220266294",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1852442,
+39.7642589
+]
+},
+"properties": {
+"Name": "Day Air Ballpark",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Source": "https://www.openstreetmap.org/way/38347911",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.185732,
+39.7642216
+]
+},
+"properties": {
+"Name": "Dragon's Field",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Source": "https://www.openstreetmap.org/way/38347918",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1898902,
+39.7573443
+]
+},
+"properties": {
+"Name": "Crowne Plaza Dayton",
+"Type": "Accessible lodging",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: designated",
+"Fact 2": "phone: +1 937-224-0800",
+"Source": "https://www.openstreetmap.org/way/107273506",
+"marker-color": "#0072B2",
+"marker-symbol": "lodging",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1988329,
+39.7603034
+]
+},
+"properties": {
+"Name": "City of Dayton",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: designated",
+"Source": "https://www.openstreetmap.org/way/195269524",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1975733,
+39.7589285
+]
+},
+"properties": {
+"Name": "City of Dayton Safety Building",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: designated",
+"Source": "https://www.openstreetmap.org/way/195269526",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1979621,
+39.7610597
+]
+},
+"properties": {
+"Name": "First Place Luxury Apartments",
+"Type": "Shop or service",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Source": "https://www.openstreetmap.org/way/195269539",
+"marker-color": "#0072B2",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1790326,
+39.7401919
+]
+},
+"properties": {
+"Name": "Roesch Library",
+"Type": "Building (campus or public)",
+"Accessibility": "Partly accessible",
+"Fact 1": "wheelchair: limited",
+"Source": "https://www.openstreetmap.org/way/404151068",
+"marker-color": "#E69F00",
+"marker-symbol": "building",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1830102,
+39.7587396
+]
+},
+"properties": {
+"Name": "Troll Pub",
+"Type": "Food & drink",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: designated",
+"Source": "https://www.openstreetmap.org/way/823648795",
+"marker-color": "#0072B2",
+"marker-symbol": "restaurant",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1339185,
+39.7331715
+]
+},
+"properties": {
+"Name": "Belmont Park Disc Golf Course",
+"Type": "Shop or service",
+"Accessibility": "Not accessible",
+"Fact 1": "wheelchair: no",
+"Fact 2": "opening_hours: sunrise-sunset",
+"Source": "https://www.openstreetmap.org/way/1311610306",
+"marker-color": "#D55E00",
+"marker-symbol": "shop",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1856711,
+39.7399525
+]
+},
+"properties": {
+"Name": "Roger Glass Center for the Arts",
+"Type": "Museum / venue / attraction",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "opening_hours: Mo-Fr 10:00-20:00",
+"Fact 3": "website: https://udayton.edu/campus/glass-center/index.php",
+"Source": "https://www.openstreetmap.org/way/1495676885",
+"marker-color": "#0072B2",
+"marker-symbol": "museum",
+"marker-size": "medium"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.8878157,
+39.8072481
+]
+},
+"properties": {
+"Name": "Restroom near Little Art Theatre",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Source": "https://www.openstreetmap.org/node/1419912133",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0301054,
+39.6900601
+]
+},
+"properties": {
+"Name": "Restroom near Old Road Loop",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0594082,
+39.7239944
+]
+},
+"properties": {
+"Name": "Restroom near Beavercreek Station",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Source": "https://www.openstreetmap.org/node/2062599067",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3739222,
+39.6259725
+]
+},
+"properties": {
+"Name": "Restroom near Veteran's Memorial Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "unisex: yes",
+"Fact 2": "access: yes",
+"Source": "https://www.openstreetmap.org/node/3426140449",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.239342,
+39.5684529
+]
+},
+"properties": {
+"Name": "Restroom near North Park Ampitheater",
+"Type": "Public restroom",
+"Accessibility": "Partly accessible",
+"Fact 1": "wheelchair: limited",
+"Source": "https://www.openstreetmap.org/node/6071957759",
+"marker-color": "#E69F00",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.4260069,
+39.8454575
+]
+},
+"properties": {
+"Name": "Restroom near Gateway Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "fee: no",
+"Fact 2": "access: customers",
+"Source": "https://www.openstreetmap.org/node/6221926547",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.220862,
+39.8989265
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2203818,
+39.8988574
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2201437,
+39.9002505
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2193151,
+39.9007235
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.219451,
+39.9008174
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2191002,
+39.8987657
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Source": "https://www.openstreetmap.org/node/6270561080",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2184564,
+39.8989608
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Source": "https://www.openstreetmap.org/node/6270561090",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1977423,
+39.7784781
+]
+},
+"properties": {
+"Name": "Restroom near Island MetroPark",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2000047,
+39.7853442
+]
+},
+"properties": {
+"Name": "Restroom near Howell Field",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2336743,
+39.5985046
+]
+},
+"properties": {
+"Name": "Restroom near The Park at Austin Landing",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "opening_hours: Mo-Su 10:00-18:00",
+"Source": "https://www.openstreetmap.org/node/6372382439",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1693905,
+39.8768631
+]
+},
+"properties": {
+"Name": "Restroom near Taylorsville North Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "unisex: yes",
+"Source": "https://www.openstreetmap.org/node/6372413580",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1640226,
+39.6882125
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "fee: no",
+"Fact 3": "access: permissive",
+"Source": "https://www.openstreetmap.org/node/6617818679",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1592433,
+39.6974312
+]
+},
+"properties": {
+"Name": "Restroom near Fraze Pavilion",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "access: yes",
+"Source": "https://www.openstreetmap.org/node/6659079294",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3131692,
+39.8738459
+]
+},
+"properties": {
+"Name": "Restroom near Englewood Centennial Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "access: yes",
+"Source": "https://www.openstreetmap.org/node/6662723844",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2046133,
+39.8028311
+]
+},
+"properties": {
+"Name": "Restroom near Children's Discovery Garden",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "access: yes",
+"Source": "https://www.openstreetmap.org/node/6668665531",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1883065,
+39.7650035
+]
+},
+"properties": {
+"Name": "Restroom near Fairfield Inn & Suites Dayton",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "access: yes",
+"Source": "https://www.openstreetmap.org/node/6668675672",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2918384,
+39.9079273
+]
+},
+"properties": {
+"Name": "Restroom near North Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "access: yes",
+"Source": "https://www.openstreetmap.org/node/6805946113",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.931246,
+39.6802438
+]
+},
+"properties": {
+"Name": "Restroom near Baltimore & Ohio Caboose",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "access: yes",
+"Source": "https://www.openstreetmap.org/node/6814619153",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1256028,
+39.7451205
+]
+},
+"properties": {
+"Name": "Restroom near Falke Drive",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "unisex: yes",
+"Source": "https://www.openstreetmap.org/node/6814760753",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3753412,
+39.7995981
+]
+},
+"properties": {
+"Name": "Restroom near Antioch Church",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1388289,
+39.6561727
+]
+},
+"properties": {
+"Name": "Restroom near Iron Horse Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2203614,
+39.6347625
+]
+},
+"properties": {
+"Name": "Restroom near Poekling Lanes South",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2208115,
+39.633893
+]
+},
+"properties": {
+"Name": "Restroom near Poekling Lanes South",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1019096,
+39.6938263
+]
+},
+"properties": {
+"Name": "Restroom near Greene Town Center",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1004528,
+39.6943117
+]
+},
+"properties": {
+"Name": "Restroom near Greene Town Center",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1031543,
+39.6946193
+]
+},
+"properties": {
+"Name": "Restroom near Greene Town Center",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0558979,
+39.7675752
+]
+},
+"properties": {
+"Name": "Restroom near Round1",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0568136,
+39.7669177
+]
+},
+"properties": {
+"Name": "Restroom near Round1",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2601864,
+39.9513913
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.4032093,
+39.6411894
+]
+},
+"properties": {
+"Name": "Restroom near Berea Chapel",
+"Type": "Public restroom",
+"Accessibility": "Not accessible",
+"Fact 1": "wheelchair: no",
+"Fact 2": "unisex: yes",
+"Source": "https://www.openstreetmap.org/node/8550448787",
+"marker-color": "#D55E00",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.4181231,
+39.6430881
+]
+},
+"properties": {
+"Name": "Restroom near Germantown MetroPark",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2760376,
+39.8581603
+]
+},
+"properties": {
+"Name": "Restroom near Stillwater River Recreation Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "fee: no",
+"Fact 2": "access: permissive",
+"Source": "https://www.openstreetmap.org/node/8988904439",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2821341,
+39.8755428
+]
+},
+"properties": {
+"Name": "Restroom near Stillwater River Recreation Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.938191,
+39.6927224
+]
+},
+"properties": {
+"Name": "Restroom near Creekside Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0870662,
+39.6735989
+]
+},
+"properties": {
+"Name": "Restroom near North Loop",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0940357,
+39.8050227
+]
+},
+"properties": {
+"Name": "Restroom near Huffman MetroPark",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1113392,
+39.7816421
+]
+},
+"properties": {
+"Name": "Restroom near Carney Auditorium",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1111599,
+39.7817825
+]
+},
+"properties": {
+"Name": "Restroom near Carney Auditorium",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1104994,
+39.7809996
+]
+},
+"properties": {
+"Name": "Restroom near Holocaust Exibit",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1103286,
+39.7811363
+]
+},
+"properties": {
+"Name": "Restroom near Kettering Hall",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1182954,
+39.6252528
+]
+},
+"properties": {
+"Name": "Restroom near Seed Nursery",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "unisex: yes",
+"Fact 3": "access: yes",
+"Source": "https://www.openstreetmap.org/node/11021207244",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0083919,
+39.5866384
+]
+},
+"properties": {
+"Name": "Restroom near Shotgun Range",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0098241,
+39.583663
+]
+},
+"properties": {
+"Name": "Restroom near Spring Valley Static Archery Range",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.9349823,
+39.723068
+]
+},
+"properties": {
+"Name": "Restroom near Little Miami Scenic Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1235406,
+39.7876641
+]
+},
+"properties": {
+"Name": "Restroom near Mad River Recreation Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1706869,
+39.8521954
+]
+},
+"properties": {
+"Name": "Restroom near Rip Rap Road Park",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "unisex: yes",
+"Fact 3": "access: yes",
+"Source": "https://www.openstreetmap.org/node/11972376034",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1694636,
+39.8713308
+]
+},
+"properties": {
+"Name": "Restroom near Great Miami River Recreation Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "unisex: yes",
+"Fact 2": "access: yes",
+"Source": "https://www.openstreetmap.org/node/11972376035",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.9985757,
+39.8242838
+]
+},
+"properties": {
+"Name": "Restroom near Bath Township Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "unisex: yes",
+"Fact 2": "access: yes",
+"Source": "https://www.openstreetmap.org/node/12165829821",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.9987349,
+39.8189897
+]
+},
+"properties": {
+"Name": "Restroom near Bath Township Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "unisex: yes",
+"Fact 2": "access: yes",
+"Source": "https://www.openstreetmap.org/node/12165829822",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.9986884,
+39.8211413
+]
+},
+"properties": {
+"Name": "Restroom near Bath Township Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "unisex: yes",
+"Fact 2": "access: yes",
+"Source": "https://www.openstreetmap.org/node/12165829849",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2578528,
+39.7474996
+]
+},
+"properties": {
+"Name": "Restroom near Dayton Soldiers’ Monument",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.189811,
+40.026289
+]
+},
+"properties": {
+"Name": "Restroom near Boyer Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "changing_table: no",
+"Fact 2": "unisex: yes",
+"Fact 3": "access: yes",
+"Source": "https://www.openstreetmap.org/node/12272482398",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0646203,
+39.8071031
+]
+},
+"properties": {
+"Name": "Restroom near Huffman Prairie Flying Field",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3324958,
+39.7978002
+]
+},
+"properties": {
+"Name": "Restroom near Equestrian Day Use",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2908828,
+39.6412723
+]
+},
+"properties": {
+"Name": "Restroom near Riverfront Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0946505,
+39.8141081
+]
+},
+"properties": {
+"Name": "Restroom near MetroParks Mountain Biking Area",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0313978,
+39.7128762
+]
+},
+"properties": {
+"Name": "Restroom near E. J. Nutter Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0094646,
+39.6078322
+]
+},
+"properties": {
+"Name": "Restroom near Founder's Park",
+"Type": "Public restroom",
+"Accessibility": "Partly accessible",
+"Fact 1": "wheelchair: limited",
+"Fact 2": "unisex: yes",
+"Fact 3": "access: yes",
+"Source": "https://www.openstreetmap.org/node/12817316417",
+"marker-color": "#E69F00",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2343302,
+39.5784306
+]
+},
+"properties": {
+"Name": "Restroom near Gardner Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0968945,
+39.6190758
+]
+},
+"properties": {
+"Name": "Restroom near Sugarcreek MetroPark",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3896143,
+39.6296574
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.09361,
+39.8752672
+]
+},
+"properties": {
+"Name": "Restroom near Red Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1050756,
+39.6229963
+]
+},
+"properties": {
+"Name": "Restroom near Brown Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.082516,
+39.6216426
+]
+},
+"properties": {
+"Name": "Restroom near Oak Camp",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3487627,
+39.5743363
+]
+},
+"properties": {
+"Name": "Restroom near Red Bridle",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3628759,
+39.6057892
+]
+},
+"properties": {
+"Name": "Restroom near High View",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2694027,
+39.7161535
+]
+},
+"properties": {
+"Name": "Restroom near Orange Bridle",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2758704,
+39.8837405
+]
+},
+"properties": {
+"Name": "Restroom near Polk Grove",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2788328,
+39.8854995
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1884883,
+39.7162609
+]
+},
+"properties": {
+"Name": "Restroom near Twin Oak Shelter",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.938518,
+39.7000607
+]
+},
+"properties": {
+"Name": "Restroom near 4-H Horse Arena",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.9385058,
+39.7005166
+]
+},
+"properties": {
+"Name": "Restroom near 4-H Horse Arena",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.9379275,
+39.700153
+]
+},
+"properties": {
+"Name": "Restroom near 4-H Horse Arena",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.9398538,
+39.7013987
+]
+},
+"properties": {
+"Name": "Restroom near 4-H Horse Arena",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.9424084,
+39.7019667
+]
+},
+"properties": {
+"Name": "Restroom near Saint Brigid Catholic Church",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2191561,
+39.6714484
+]
+},
+"properties": {
+"Name": "Restroom near Singing Spring Recreation Center",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "changing_table: yes",
+"Fact 2": "unisex: yes",
+"Fact 3": "fee: no",
+"Fact 4": "access: permissive",
+"Source": "https://www.openstreetmap.org/node/13954623120",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2184049,
+39.6705377
+]
+},
+"properties": {
+"Name": "Restroom near Singing Spring Recreation Center",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "changing_table: yes",
+"Fact 2": "unisex: yes",
+"Fact 3": "fee: no",
+"Fact 4": "access: permissive",
+"Source": "https://www.openstreetmap.org/node/13954623121",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0477405,
+39.6195509
+]
+},
+"properties": {
+"Name": "Restroom near Bieser Reserve",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0321283,
+39.6900963
+]
+},
+"properties": {
+"Name": "Restroom near Old Road Loop",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3531147,
+39.5834034
+]
+},
+"properties": {
+"Name": "Restroom near Woodland Naturary",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1541277,
+39.6968914
+]
+},
+"properties": {
+"Name": "Restroom near Wenzler Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.9390395,
+39.7279899
+]
+},
+"properties": {
+"Name": "Restroom near Great Council State Park",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "access: yes",
+"Source": "https://www.openstreetmap.org/node/14206815966",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1088678,
+39.7840973
+]
+},
+"properties": {
+"Name": "Restroom near National Museum of the United States Air Force",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3131663,
+39.8738455
+]
+},
+"properties": {
+"Name": "Restroom near Englewood Centennial Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "access: yes",
+"Source": "https://www.openstreetmap.org/way/132909678",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.4203495,
+39.8439622
+]
+},
+"properties": {
+"Name": "Restroom near Golden Gate Park",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Source": "https://www.openstreetmap.org/way/181835341",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3857663,
+39.8584031
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3781508,
+39.8594779
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3782147,
+39.8596874
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0339944,
+39.7225973
+]
+},
+"properties": {
+"Name": "Restroom near Beavercreek Church of the Brethren",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0810163,
+39.6282209
+]
+},
+"properties": {
+"Name": "Restroom near Spring Lake Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.4580955,
+39.8622651
+]
+},
+"properties": {
+"Name": "Restroom near Wolf Creek Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2311182,
+39.6821829
+]
+},
+"properties": {
+"Name": "K-Station",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2002598,
+39.7279374
+]
+},
+"properties": {
+"Name": "Restroom near John W. Berry Sr. Wright Brothers National Museum",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.9289959,
+39.6912315
+]
+},
+"properties": {
+"Name": "Restroom near Shawnee Park",
+"Type": "Public restroom",
+"Accessibility": "Partly accessible",
+"Fact 1": "wheelchair: limited",
+"Source": "https://www.openstreetmap.org/way/513821962",
+"marker-color": "#E69F00",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.9455694,
+39.8193211
+]
+},
+"properties": {
+"Name": "Restroom near Twin Towers County Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3167991,
+39.5840137
+]
+},
+"properties": {
+"Name": "Restroom near Carlisle Baseball Association Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "unisex: yes",
+"Fact 2": "fee: no",
+"Fact 3": "access: yes",
+"Source": "https://www.openstreetmap.org/way/583547443",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1941994,
+39.7156461
+]
+},
+"properties": {
+"Name": "Restroom near Nature Play Area",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0070139,
+39.8241467
+]
+},
+"properties": {
+"Name": "Restroom near Cemex Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0220475,
+39.7020183
+]
+},
+"properties": {
+"Name": "restrooms",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0099123,
+39.7882961
+]
+},
+"properties": {
+"Name": "Restroom near Fairborn Community Park Amphitheatre",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.99558,
+39.8303401
+]
+},
+"properties": {
+"Name": "Restroom near Rona Hills Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1380702,
+39.7809742
+]
+},
+"properties": {
+"Name": "Restroom near Mad River",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2280027,
+39.532986
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3657808,
+39.8180026
+]
+},
+"properties": {
+"Name": "Restroom near Wolf Creek Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "changing_table: no",
+"Fact 2": "unisex: yes",
+"Fact 3": "access: yes",
+"Source": "https://www.openstreetmap.org/way/709024767",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2863741,
+39.8827321
+]
+},
+"properties": {
+"Name": "Restroom near Green Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3277362,
+39.5774574
+]
+},
+"properties": {
+"Name": "Restroom near Roscoe Roof Park",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "access: yes",
+"Source": "https://www.openstreetmap.org/way/710767352",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0918138,
+39.7381392
+]
+},
+"properties": {
+"Name": "Restroom near Calvary Chapel of Dayton",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3753227,
+39.7995666
+]
+},
+"properties": {
+"Name": "Restroom near Antioch Church",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2962687,
+39.8762143
+]
+},
+"properties": {
+"Name": "Restroom near Randolph Township Historical Society",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "access: yes",
+"Source": "https://www.openstreetmap.org/way/736303551",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.8668846,
+39.7874808
+]
+},
+"properties": {
+"Name": "Restroom near Furnace Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.8665514,
+39.7886723
+]
+},
+"properties": {
+"Name": "Restroom near Powerline Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.8675159,
+39.7885231
+]
+},
+"properties": {
+"Name": "Restroom near Furnace Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1900189,
+39.7577257
+]
+},
+"properties": {
+"Name": "Restroom near The Lawn at Levitt Pavilion",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "unisex: yes",
+"Fact 3": "access: yes",
+"Source": "https://www.openstreetmap.org/way/742745913",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0278953,
+39.7114644
+]
+},
+"properties": {
+"Name": "Restroom near Angels Pass Park",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "fee: no",
+"Source": "https://www.openstreetmap.org/way/793851874",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0324885,
+39.7129199
+]
+},
+"properties": {
+"Name": "Restroom near E. J. Nutter Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0522481,
+39.7284402
+]
+},
+"properties": {
+"Name": "Restroom near Shoup Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0199127,
+39.7170444
+]
+},
+"properties": {
+"Name": "Restroom near Rotary Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1789611,
+39.7108006
+]
+},
+"properties": {
+"Name": "Pawpaw",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1276814,
+39.6712323
+]
+},
+"properties": {
+"Name": "Restroom near Kennedy Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2589862,
+39.9558038
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "unisex: yes",
+"Source": "https://www.openstreetmap.org/way/906715043",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.4106261,
+39.6409969
+]
+},
+"properties": {
+"Name": "Restroom near Germantown MetroPark",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Source": "https://www.openstreetmap.org/way/922170247",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1211866,
+39.6238416
+]
+},
+"properties": {
+"Name": "Restroom near Forest Field Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1559696,
+39.8811624
+]
+},
+"properties": {
+"Name": "Restroom near Taylorsville East Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0895885,
+39.8742225
+]
+},
+"properties": {
+"Name": "Restroom near Carriage Hill MetroPark",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2199418,
+39.8144056
+]
+},
+"properties": {
+"Name": "Restroom near Sinclair Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0528015,
+39.8358474
+]
+},
+"properties": {
+"Name": "Public restroom",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1054462,
+39.6181331
+]
+},
+"properties": {
+"Name": "Restroom near Sugar Creek Church",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "changing_table: no",
+"Fact 3": "unisex: yes",
+"Fact 4": "access: yes",
+"Source": "https://www.openstreetmap.org/way/1188191089",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2794475,
+39.626605
+]
+},
+"properties": {
+"Name": "Restroom near Miamisburg Mound Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "fee: no",
+"Fact 2": "access: yes",
+"Source": "https://www.openstreetmap.org/way/1209919305",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.163449,
+39.5394612
+]
+},
+"properties": {
+"Name": "Restroom near Field T",
+"Type": "Public restroom",
+"Accessibility": "Accessible",
+"Fact 1": "wheelchair: yes",
+"Fact 2": "unisex: yes",
+"Fact 3": "access: yes",
+"Source": "https://www.openstreetmap.org/way/1222777903",
+"marker-color": "#0072B2",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1343308,
+39.7855822
+]
+},
+"properties": {
+"Name": "Restroom near Eastwood MetroPark",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1616615,
+39.740185
+]
+},
+"properties": {
+"Name": "Restroom near Walnut Hills Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0205888,
+39.8178512
+]
+},
+"properties": {
+"Name": "Restroom near Central Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "access: yes",
+"Source": "https://www.openstreetmap.org/way/1313600491",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.8645336,
+39.7848964
+]
+},
+"properties": {
+"Name": "Restroom near Poplar Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "changing_table: yes",
+"Fact 2": "fee: no",
+"Fact 3": "access: yes",
+"Source": "https://www.openstreetmap.org/way/1396723873",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.0966985,
+39.6176485
+]
+},
+"properties": {
+"Name": "Restroom near Sugar Creek Church",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2067818,
+40.0485774
+]
+},
+"properties": {
+"Name": "Restroom near Troy Community Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2078028,
+40.0470342
+]
+},
+"properties": {
+"Name": "Restroom near Troy Community Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.2106968,
+40.0473421
+]
+},
+"properties": {
+"Name": "Restroom near Treasure Island Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.264481,
+39.7152306
+]
+},
+"properties": {
+"Name": "Restroom near Orange + Red + YellowTrail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1741129,
+39.6427176
+]
+},
+"properties": {
+"Name": "Restroom near Grant Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.3558096,
+39.5852974
+]
+},
+"properties": {
+"Name": "Restroom near Orange Bridle",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1920741,
+39.7329642
+]
+},
+"properties": {
+"Name": "Restroom near Old River Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"Fact 1": "access: no",
+"Source": "https://www.openstreetmap.org/way/1484402479",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-84.1805507,
+39.8419717
+]
+},
+"properties": {
+"Name": "Restroom near Montgomery County Bark Park",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.8691821,
+39.7906119
+]
+},
+"properties": {
+"Name": "Restroom near Powerline Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.8687538,
+39.7874228
+]
+},
+"properties": {
+"Name": "Restroom near Furnace Trail",
+"Type": "Public restroom",
+"Accessibility": "No information yet",
+"marker-color": "#8C8C8C",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+},
+{
+"type": "Feature",
+"geometry": {
+"type": "Point",
+"coordinates": [
+-83.8699592,
+39.8271752
+]
+},
+"properties": {
+"Name": "Restroom near Cowvin's Kiddie Corral",
+"Type": "Public restroom",
+"Accessibility": "Partly accessible",
+"Fact 1": "wheelchair: limited",
+"Fact 2": "access: customers",
+"Source": "https://www.openstreetmap.org/way/1535069927",
+"marker-color": "#E69F00",
+"marker-symbol": "toilet",
+"marker-size": "small"
+}
+}
+]
+}

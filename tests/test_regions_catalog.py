@@ -23,15 +23,14 @@ def by_id(cat):
 
 
 def test_order_keys_and_hidden(cat):
-    assert [r["id"] for r in cat] == ["cincinnati", "oxford", "dc", "dayton"]
+    assert [r["id"] for r in cat] == ["cincinnati", "oxford", "dc", "dayton", "baltimore"]
     assert all(set(r) == KEYS for r in cat)
-    assert "baltimore" not in by_id(cat)  # no cards: hidden
-    assert [r["tier"] for r in cat] == ["full", "full", "limited", "limited"]
+    assert [r["tier"] for r in cat] == ["full", "full", "limited", "limited", "limited"]  # a region with no cards is hidden
 
 
 def test_coverage_words(cat):
     c = by_id(cat)
-    assert c["cincinnati"]["coverage"] == "Places, ratings"
+    assert c["cincinnati"]["coverage"] == "Places, routes, ratings"
     assert c["oxford"]["coverage"] == "Places, routes, ratings"
     assert c["dc"]["coverage"] == "Places and curb ramps"
     assert c["dayton"]["coverage"] == "Places only"
@@ -54,7 +53,7 @@ def test_notice(cat):
     )
     assert regions.notice("dayton") == "Places only. Ratings not open yet. Routes are not available yet."
     assert regions.notice("oxford") == ""
-    assert regions.notice("baltimore") == ""
+    assert regions.notice("baltimore") == "Places only. Ratings not open yet. Routes are not available yet."
 
 
 def test_counts_and_detail(cat):
@@ -65,14 +64,14 @@ def test_counts_and_detail(cat):
     assert "dc_ada_curb_ramps" in c["dc"]["layers"] and c["dc"]["layers"] == sorted(c["dc"]["layers"])
 
 
-def test_yaml_keys_for_all_five():
+def test_yaml_keys_for_all_regions():
     cfg = config("regions")
-    assert set(cfg) == {"cincinnati", "oxford", "dc", "dayton", "baltimore"}
+    assert set(cfg) == {"cincinnati", "oxford", "dc", "dayton", "baltimore", "indianapolis"}
     for r in cfg.values():
         assert {"name", "short", "tier", "osm_relation", "buffer_km", "center", "bbox", "zoom"} <= set(r)
         assert r["tier"] in ("full", "limited")
-    assert [cfg[k]["tier"] for k in ("cincinnati", "oxford", "dc", "dayton", "baltimore")] == [
-        "full", "full", "limited", "limited", "limited",
+    assert [cfg[k]["tier"] for k in ("cincinnati", "oxford", "dc", "dayton", "baltimore", "indianapolis")] == [
+        "full", "full", "limited", "limited", "limited", "limited",
     ]  # fmt: skip
 
 
@@ -95,7 +94,7 @@ def test_center_inside_bbox_and_city_sized():
         (39.9612, -82.9988, None),  # Columbus
         (39.7589, -84.1916, "dayton"),
         (38.8977, -77.0365, "dc"),
-        (39.2904, -76.6122, None),  # Baltimore is hidden
+        (39.2904, -76.6122, "baltimore"),
     ],
 )
 def test_closest(cat, lat, lon, expected):

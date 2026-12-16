@@ -207,6 +207,27 @@ sequenceDiagram
   Rel-->>You: "What can the assistant answer here" report
 ```
 
+### 7b. Adding a city's map page (2026-11-29)
+
+A city gets a detailed map page by one line in `config/regions.yaml`: `map: true`. `crawler add "City, State"` does the whole registration, fetch and switch-on (D-118). The map build
+(`export_map.write`) loops over those cities; nothing in the code names a city any more.
+
+```mermaid
+flowchart LR
+  A["./crawler dayton<br/>fetch every source, log the run"] --> B["data/processed/dayton/*"]
+  C["regions.yaml<br/>map: true"] --> D["export_map.write()<br/>loops over map: true cities"]
+  B --> D
+  D --> E["dayton.html, dayton_atlas.geojson,<br/>places/dayton/*, city switcher entry"]
+  F["tier: full<br/>(curated place and trail matches)"] -.-> D
+```
+
+What a new city gets from open data alone: places (OSM + Overture), restrooms, entrances and tagged places,
+and "getting there" lines for whatever it has. A layer that has no data for the city (transit stops, slope)
+is left out and is **never** reported as "none nearby" (pages carry `transit_data: false`).
+Curated matching (`place_matches.yaml`, TrailLink lists) runs only for `tier: full` cities, because exact
+names would otherwise match another city's places. Directions (`ROUTING_REGIONS`) and ratings
+(`RATING_REGIONS`, tied to `supabase/ratings.sql`) stay explicit code lists, by owner decision.
+
 ## 8. Review states for a source
 
 ```mermaid
@@ -336,7 +357,7 @@ flowchart LR
 
 ## 12. Delivery: from build to what people use (Openway Assistant and routing)
 
-How the pieces fit from collecting data to the screen. **Green = exists today, blue = planned** (see [`routing_in_browser_plan.md`](routing_in_browser_plan.md), [`assistant_plan.md`](assistant_plan.md) and [`assistant_build_spec.md`](assistant_build_spec.md)). First scope: **Cincinnati and Oxford**; nothing is Ohio-specific in the code, regions come from `config/regions.yaml`, so more regions can be added later.
+How the pieces fit from collecting data to the screen. **Green = exists today, blue = planned** (see [`archive/routing_in_browser_plan.md`](archive/routing_in_browser_plan.md), [`archive/assistant_plan.md`](archive/assistant_plan.md) and [`assistant_build_spec.md`](assistant_build_spec.md)). First scope: **Cincinnati and Oxford**; nothing is Ohio-specific in the code, regions come from `config/regions.yaml`, so more regions can be added later.
 
 ```mermaid
 flowchart TD
@@ -396,7 +417,7 @@ Reading it:
 
 ## 13. UX flows (owner's 8 changes, 2026-11-23)
 
-Full reasoning in [`ux_brief.md`](ux_brief.md). **Green = exists today, blue = planned.**
+Full reasoning in [`archive/ux_brief.md`](archive/ux_brief.md). **Green = exists today, blue = planned.**
 
 ```mermaid
 flowchart TD
@@ -460,6 +481,7 @@ flowchart TD
   RT --> W["Walking graph in a Web Worker<br/>routing.js, directions.js"]:::built
   RT -.->|"graph file missing"| SR["Saved route of the place"]:::built
   RT --> NAV["Live navigation<br/>position, compass, step banner"]:::plan
+  NAV -->|"arrived: five faces, one tap"| FB[("Supabase route_feedback<br/>score, place, route length")]:::ext
   GPS["Phone location and compass<br/>stay on the device"]:::ext --> NAV
   APP -->|"atlas:open-report"| B2["B2 Report"]:::plan
   APP -->|"atlas:open-ask"| B3["B3 Chat"]:::plan
@@ -486,6 +508,28 @@ stateDiagram-v2
   IdleStop --> Locating: Resume
   Arrived --> [*]
   Denied --> [*]: steps by hand, Close
+```
+
+### 16.1 Phone: an open route fills the screen with the map (D-143, 2026-12-07)
+
+On a screen narrower than 900 px the route view hides the app bar, the search, the buttons, the Legend and the tab bar. The states are the same as above; this shows what is on screen in each. Wider screens keep the panel.
+
+```mermaid
+flowchart LR
+  CARD["Place card<br/>search, buttons, tab bar shown"]:::built -->|"Route here"| PREV["Preview<br/>whole route on the map<br/>slim card: time, bus stop, Start, Steps"]:::built
+  PREV -->|"Steps or handle"| PMORE["Rest of the sheet<br/>voice, all steps, notes"]:::built
+  PREV -->|"Start"| LIVE["Following<br/>banner on top: next step, then the one after<br/>bar below: Stop, time left, Steps"]:::built
+  LIVE -->|"Steps or handle"| LMORE["Rest of the sheet<br/>Previous, Next, voice, all steps"]:::built
+  LIVE -->|"map dragged"| FOLLOW["Round Follow me button"]:::built
+  FOLLOW -->|"tap"| LIVE
+  LIVE -->|"Stop"| STOP["Stopped<br/>Resume, All steps, Back"]:::built
+  STOP -->|"Resume"| LIVE
+  LIVE -->|"within 25 m"| ARR["You are here<br/>Details, Report, Back"]:::built
+  PREV -->|"Back"| CARD
+  STOP -->|"Back"| CARD
+  BUS["Bus operator's field<br/>wheelchair boarding 1, 2 or 0"]:::ext -.->|"badge: boarding, no boarding, not known"| PREV
+  classDef built fill:#d4edda,stroke:#2e7d32,color:#111
+  classDef ext fill:#eee,stroke:#888,color:#111
 ```
 
 ## 17. Rate or report (B2, 2026-11-24)
@@ -619,7 +663,315 @@ flowchart LR
 ```
 The worker and the model files are fetched only when the person turns the Natural voice on, from this site only, and cached in the browser. Choices (on, speed, natural) stay on the device in `atlas.voice`.
 
-## 21. Online model behind our own server (D-104, 2026-11-26, trial)
+
+## 21. The chat inside the map window (D-104, 2026-11-27)
+
+Green = exists, blue = planned. Ask no longer leaves the page.
+
+```mermaid
+flowchart LR
+  A["Ask button or tab"]:::ex --> E["atlas open-ask event"]:::ex
+  E --> M["Map page opens the chat panel"]:::ex
+  M -->|desktop| D["Chat is a right hand column, places panel stays on the left"]:::ex
+  M -->|phone| P["Chat is a full screen layer"]:::ex
+  C["Chat answer"]:::ex -->|Show on map| S["Map selects the place"]:::ex
+  C -->|Route here| R["Route steps in the left panel, chat stays open on desktop"]:::ex
+  X["Close or Escape"]:::ex --> B["Chat closes, focus on Ask"]:::ex
+  classDef ex fill:#d1fae5,stroke:#047857,color:#064e3b
+```
+
+
+## 22. Routing with city data (D-112, 2026-11-29, phases 0 to 11 built)
+
+Green = exists, blue = planned. Details and phases: [routing_data_plan.md](routing_data_plan.md).
+
+```mermaid
+flowchart LR
+  OSM["OSM walk network"]:::ex --> J["routing_evidence.py: ramps, sidewalks, signals and stairs built, rest planned"]:::plan
+  CITY["City ramps, sidewalks, signals and stairs (used)"]:::ex --> J
+  DEM["Two elevation models (used in Cincinnati)"]:::ex --> J
+  J --> P["routing.py penalty()"]:::plan --> X["graph.json v2"]:::plan --> B["Browser A* search"]:::ex
+  H["311 open reports"]:::ex --> O["hazards.json overlay: built weekly"]:::ex --> B
+  classDef ex fill:#d1fae5,stroke:#047857,color:#064e3b
+  classDef plan fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
+```
+
+
+## 23. All places on the map (D-128, 2026-11-30)
+
+The grey dots are background only. Atlas places (with ratings) stay the only things in the list.
+
+```mermaid
+flowchart LR
+  OV[Overture places file for the city]:::ext --> MK[make_place_tiles.py<br/>filter open and confident]:::done
+  MK --> TP[tippecanoe]:::ext --> PM[cincinnati_places.pmtiles<br/>11.9 MB on GitHub Pages]:::done
+  PM -- range requests --> RD[bundled PMTiles reader]:::done --> LY[grey dots layer in the map]:::done
+  AT[atlas places with ratings]:::done --> PIN[rated pins and the list]:::done
+  LY -. tap .-> CARD[full place card: rate, report, route<br/>id ov- plus Overture id]:::done
+  PM --> IX[cincinnati_places.json<br/>name index, loads on first typing]:::done --> SR[search: Other places in the city]:::done
+  classDef done fill:#d4edda,stroke:#2e7d32
+  classDef plan fill:#d6e6f8,stroke:#1565c0
+  classDef ext fill:#e6e6e6,stroke:#666
+```
+
+### 23.1 How the city-wide places are matched to other sources (D-133)
+
+```mermaid
+flowchart TD
+  OV[Overture place<br/>name, spot, no access facts]:::ext
+  AT[Atlas place<br/>rated, with facts and sources]:::done
+  OSM[OpenStreetMap place<br/>wheelchair tag]:::ext
+  OV --> M{same place?<br/>shared name words<br/>and within 60 m}:::done
+  AT --> M
+  OSM --> M
+  M -- "close and names agree: high" --> H[link kept]:::done
+  M -- "within 60 m, most words agree: medium" --> H
+  M -- "weaker" --> X[dropped: stays not known]:::grey
+  H --> F[places_links.json<br/>Overture id to atlas id or OSM tag]:::done
+  F --> P1[map draws the rating badge]:::done
+  F --> P2[tap opens the atlas place, or an OSM-rated card with a match note]:::done
+  P2 --> R[visitor stars and reports<br/>id ov- plus Overture id]:::done
+  classDef done fill:#d4edda,stroke:#2e7d32
+  classDef ext fill:#e6e6e6,stroke:#666
+  classDef grey fill:#f5f5f5,stroke:#999,color:#555
+```
+
+## 24. A map that shows more as you zoom in, and details that say who said what (D-135, D-151 to D-154; the live pages switched on 2026-12-09)
+
+Since 2026-12-09 (D-154) the six map pages run on the vector map: `map_app.render()` builds on MapLibre by default, and `engine="leaflet"` builds the map as it was (USGS picture tiles), kept as the way back. The app's own files are not edited; an adapter answers their Leaflet calls. Research and choices: [map_redesign_proposal.md](map_redesign_proposal.md); the earlier handout: [basemap_handout.md](basemap_handout.md).
+
+```mermaid
+flowchart LR
+  B[map_app.render<br/>engine maplibre, the default]:::done --> PG[index and five city pages]:::done
+  APP[map.js, nav.js, streets.js, report.js<br/>unchanged]:::done --> AD[engine-gl.js adapter<br/>answers the Leaflet calls]:::done
+  PG --> APP
+  AD --> ML[MapLibre GL JS 5.24.1<br/>file in data/map/vendor]:::done
+  LB[OpenFreeMap Liberty style]:::ext --> MS[make_map_style.py<br/>no place names, house numbers, dark copy]:::done --> ST[basemap light and dark]:::done --> ML
+  ML --> OF[OpenFreeMap tiles, fonts, icons]:::ext
+  OV[Overture places file]:::ext --> MK[make_place_tiles.py --v2<br/>tier by kind of place]:::done --> PM[region_places_v2.pmtiles]:::done
+  PM --> PL[places-gl.js<br/>more names with each zoom step]:::done --> ML
+  LK[link_places.py<br/>twins and wheelchair tags]:::done --> PL
+  AD -. no WebGL .-> LS[List, search and cards only]:::done
+  B -. way back: engine leaflet .-> OLD[Leaflet with USGS tiles]:::done
+  PG -. still to do .-> CHK[Checks on a real phone, Firefox,<br/>keyboard only, screen reader]:::plan
+  FACTS[facts in the page<br/>p.facts and p.keys]:::done --> SRC[sources.js<br/>answer rows, then one box per source]:::done --> APP
+  CR[crawler facts<br/>places_*.facts.parquet]:::done --> WF[web_facts.py<br/>keeps physical access only]:::done --> LKF[links file, key f]:::done --> FACTS
+  classDef done fill:#d4edda,stroke:#2e7d32
+  classDef plan fill:#d6e6f8,stroke:#1565c0
+  classDef ext fill:#e6e6e6,stroke:#666
+```
+
+What shows at each zoom (the app's zoom numbers; MapLibre's are one less):
+
+| Zoom | On the map |
+|---|---|
+| up to 13 | streets and town names; atlas places as counted groups |
+| 14 and 15 | landmarks by name (tier 1); atlas pins begin to stand alone |
+| 16 and 17 | places people visit by name (tier 2); every atlas pin alone and named |
+| 18 and closer | every place (tier 3), a dot for each even where names would overlap; house numbers |
+
+## 25. Reported problems on the place card, shown like reviews (D-136, 2026-12-07, published 2026-12-07, database script run)
+
+The card shows what visitors sent about a place the way a map app shows reviews: photos to swipe through and each person's
+note. A note or photo is public only when the form told its sender it would be shown. The card asks once per city, so the
+database is not told which place is opened.
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant C as Place card
+  participant F as Rate or report form
+  participant S as Supabase functions
+  participant T as Reports table
+  P->>C: Open a place
+  C->>S: place reports for the city
+  S->>T: open reports, last 180 days
+  T-->>S: place, type, date, public note, has public photo
+  S-->>C: list without contact or device
+  C-->>P: Photo strip and the newest report with its note
+  C->>S: place report photo for each tile near the screen
+  S-->>C: the photo, only if the report is public
+  P->>C: Tap a photo
+  C-->>P: Large photo with its note, Previous and Next
+  P->>C: See more
+  C-->>P: The rest of the reports, in the card
+  P->>F: Report a problem with a note or photo
+  F-->>P: Says it is shown on this place's page
+  F->>S: submit problem report
+  F->>S: publish report with report id and device id
+  S->>T: is public is true
+  F-->>C: report sent, ask again
+```
+
+```mermaid
+flowchart TD
+  FORM["Rate or report form<br/>says note and photo are shown"]:::plan -->|"submit_problem_report"| TAB["problem_reports table<br/>locked, contact private"]:::built
+  FORM -->|"publish_report<br/>only the sender"| FLAG["is_public"]:::plan
+  FLAG --> TAB
+  TAB -->|"place_reports by city"| RULE["Rule: no note with a web address,<br/>email or phone number"]:::plan
+  RULE -->|"type, date, note"| CARD["Place card<br/>photo strip, newest report"]:::plan
+  TAB -->|"place_report_photo<br/>only public photos"| CARD
+  CARD -->|"tap a photo"| VIEW["Large photo with its note"]:::plan
+  CARD -->|"See more"| REST["The rest of the reports,<br/>opened in the card"]:::plan
+  CARD -->|"More details"| DET["Place details<br/>every report"]:::plan
+  TEAM["Team in the dashboard<br/>status fixed, wont_fix or duplicate"]:::ext -->|"hides a report"| TAB
+  OLD["Reports sent before this change"]:::ext -->|"type and date only"| TAB
+  classDef built fill:#d4edda,stroke:#2e7d32,color:#111
+  classDef plan fill:#e0f2fe,stroke:#0369a1,color:#111
+  classDef ext fill:#eee,stroke:#888,color:#111
+```
+
+## 26. Street problems on the map and in routes (D-137 and D-138, 2026-12-07, published 2026-12-07, database script run)
+
+A visitor's street report becomes a sign on the map and a line in the route as soon as it is sent, with no checking step. The page asks once per city, the walking
+network is not changed (the reports are laid over it in the browser). A "can't get past" report closes its spot for routes, and
+of several reports about one spot the latest counts (D-138).
+
+```mermaid
+flowchart TD
+  F[Street problem form] -->|submit, public at once| DB[(street_reports<br/>locked table)]
+  DB -->|street_reports_open<br/>one request per city, again every 5 min| L[List of open reports<br/>kind, level, spot, date, note, photo count]
+  DB -->|street_report_photo<br/>only when opened| PH[Photo]
+  L --> K[Keep the latest report per spot<br/>same kind, within 10 m, an hour or more later]
+  K --> S[Signs on the map<br/>disc, triangle, diamond]
+  K --> ST[Street problems list on Start]
+  S --> C[Problem card<br/>photos and note]
+  ST --> C
+  PH --> C
+  K -->|kind, level, spot| B[Tie each report to its sidewalk<br/>within 30 m, same street within 12 m]
+  G[(Walking network file)] --> B
+  B --> P{Level and kind}
+  P -->|cannot get past: closed<br/>hard to get past: cost x1.5| R[Route search over the laid-over network]
+  P -->|annoying or caution kind| N[Named only]
+  R --> A{Another way exists?}
+  A -->|yes| AR[Goes around<br/>says what and how much longer<br/>button for the shorter way]
+  A -->|no, closed spot| NW[No way around notice<br/>route still shown]
+  A -->|no, costly spot| ON[Passes it<br/>named on the step and spoken]
+  NW --> ON
+  K -->|new report while a route is open| RE[Route found again<br/>while following only if it is ahead]
+  RE --> R
+  N --> ON
+  T[Is this still a problem?<br/>Yes or No, section 28] --> DB
+  classDef built fill:#d9f2e0,stroke:#2e7d4f,color:#10212b
+  classDef planned fill:#dbeafe,stroke:#1d4ed8,color:#10212b
+  classDef ext fill:#e5e7eb,stroke:#59646c,color:#10212b
+  class F,L,K,S,ST,C,PH,B,P,R,N,A,AR,NW,RE,ON,T built
+  class DB,G ext
+```
+
+Green is built (locally), blue is planned, grey is stored data. Files: `src/atlas/web/map/streets.js` (signs, list,
+card, route lines), `src/atlas/web/routereports.js` (tying reports to the network and the search, runs in the routing
+worker), `supabase/street_reports.sql` (the three public functions). Tests: `tests/test_street_map.py`,
+`tests/js/routereports.test.js`.
+
+## 27. A route that starts at a bus stop marked for wheelchair boarding (D-141, 2026-12-07, published)
+
+The stops come from the transit feed already collected for the city. Only stops the operator marks for wheelchair
+boarding are offered. The walking part uses the same route search as every other route, so visitors' street reports
+count here too. The bus ride itself is not planned.
+
+```mermaid
+flowchart TD
+  G[(Transit feed<br/>stops with a boarding code)] --> X[Keep stops coded 1<br/>marked for wheelchair boarding]
+  X --> D[(City map data<br/>boardable stops)]
+  D --> N{A marked stop within<br/>half a mile of the place?}
+  N -->|no| P[Route panel as before]
+  N -->|yes| C[Start from<br/>Where I am or Bus stop]
+  C -->|Bus stop| R[Step-free route search<br/>from the stop to the place]
+  SR[(Visitors street reports)] --> R
+  R --> O[Route steps, bus marker on the map<br/>From the stop name]
+  D --> DT[Place details<br/>nearest stop with wheelchair boarding]
+  T[Bus lines and times] -.-> C
+  classDef built fill:#d9f2e3,stroke:#1e7a46,color:#0d3b22
+  classDef planned fill:#dbeafe,stroke:#1d4ed8,color:#0b2a66
+  classDef ext fill:#eceff1,stroke:#59646c,color:#1f2a30
+  class X,N,P,C,R,O,DT built
+  class T planned
+  class G,D,SR ext
+```
+
+Green is built (locally), blue is not built, grey is stored data. Files: `boardable_stops` in `src/atlas/export_map.py`,
+the "Start from" choice in `src/atlas/web/map/nav.js`. Tests: `tests/test_bus_stop_start.py`.
+
+## 28. "Is this still a problem?" on street reports (D-144, 2026-12-08, published 2026-12-08, database script run)
+
+Any visitor can say whether a reported street problem is still there. The question is on the problem card and, when the
+device is within 30 m of a report, on a slim bar at the top of the map. Yes keeps the report; No takes it off the map and out of
+the routes at once, and an open route is found again. Only the report's code and the browser's random id are sent.
+
+```mermaid
+flowchart TD
+  C[Problem card<br/>question at the bottom] --> Q{Is this still a problem?}
+  POS[Device position<br/>following a route, Show my location, Near me] --> NEAR{Within 30 m of a report<br/>not asked today}
+  NEAR -->|yes| POP[Slim bar at the top of the map<br/>does not take the focus<br/>closes 80 m past the spot]
+  NEAR -->|no| NONE[Nothing shown]
+  POP --> Q
+  Q -->|Yes| A1[answer_street_report<br/>still_there]
+  Q -->|No| A2[answer_street_report<br/>gone]
+  Q -->|Not now| LATER[Asked again another day]
+  A1 --> DB[(street_reports and<br/>street_report_answers<br/>locked tables)]
+  A2 --> DB
+  DB -->|Yes| KEEP[Report stays<br/>still there today on the card<br/>kept 60 more days]
+  DB -->|No| CLOSE[Status fixed, row kept for the team<br/>older reports of the kind within 10 m close too]
+  CLOSE --> OFF[Sign leaves the map<br/>list count goes down]
+  CLOSE --> RT[Open route found again<br/>Route updated, a reported problem is gone]
+  CLOSE --> UNDO[Removed from the map, with Undo<br/>30 minutes]
+  UNDO -->|undo| DB
+  OTHER[Other open pages] -->|list asked again every 5 min| OFF
+  classDef built fill:#d9f2e0,stroke:#2e7d4f,color:#10212b
+  classDef ext fill:#e5e7eb,stroke:#59646c,color:#10212b
+  class C,Q,POS,NEAR,POP,NONE,A1,A2,LATER,KEEP,CLOSE,OFF,RT,UNDO,OTHER built
+  class DB ext
+```
+
+Green is built, grey is stored data. Files: `src/atlas/web/map/streets.js` (the question, the bar over the map, Undo),
+`src/atlas/web/map/nav.js` (`navReportsChanged`: the route when a report is gone), `supabase/street_reports.sql`
+(`answer_street_report`, table `street_report_answers`). Tests: `tests/test_street_still_there.py`.
+
+## 29. App feedback and the team dashboard (D-148 and D-149, published 2026-12-08; open to every visitor by D-157)
+
+Any visitor sends feedback about the app from the map page (D-157; a partner tester's feedback keeps its partner's code). The team reads that feedback, and the problems visitors
+reported on places and streets, in one page for every city. The page is static like the rest of the site: it gets in
+with a key per device, and the database checks the key on every call. Details: [`team_feedback.md`](team_feedback.md).
+
+```mermaid
+flowchart TD
+  VIS[Any visitor<br/>the open code everyone] --> PING{Code switched on}
+  PL[Partner link<br/>map page with a code] --> PING
+  PING -->|yes| BTN[Feedback button on the map]
+  PING -->|no| NOBTN[No button]
+  BTN --> FORM[One screen<br/>problem or idea, words, one photo]
+  FORM -->|submit_app_feedback| FB[(app_feedback<br/>locked table)]
+  FB -->|status and reply| MINE[Your feedback<br/>on the sender's device]
+
+  TL[Team link<br/>dashboard page with a key] --> KEY[Key kept in the browser<br/>removed from the address]
+  KEY --> CHECK{Hash of the key<br/>known and switched on}
+  CHECK -->|no| LOCK[This team link is switched off]
+  CHECK -->|yes| DASH[Team dashboard]
+  DEV[(team_devices<br/>hash only)] --> CHECK
+  FB -->|team_feedback_list| DASH
+  RP[(problem_reports and<br/>street_reports)] -->|team_reports_list| DASH
+  DASH --> TAB1[Map reports<br/>table or map]
+  DASH --> TAB2[App feedback<br/>To do, Working on it, Fixed]
+  TAB1 --> WIN[Details window<br/>fields, photos, spot, team note]
+  TAB2 --> WIN
+  WIN -->|Mark as resolved or Reopen| UPD1[team_report_update]
+  WIN -->|status, reply, note| UPD2[team_feedback_update]
+  UPD1 --> RP
+  UPD2 --> FB
+  RP -->|resolved reports leave| MAP[Public map and routes]
+  DASH --> EXP[CSV and Excel with photos<br/>made in the browser]
+  classDef built fill:#d9f2e0,stroke:#2e7d4f,color:#10212b
+  classDef ext fill:#e5e7eb,stroke:#59646c,color:#10212b
+  class PL,PING,BTN,NOBTN,FORM,MINE,TL,KEY,CHECK,LOCK,DASH,TAB1,TAB2,WIN,UPD1,UPD2,MAP,EXP built
+  class FB,DEV,RP ext
+```
+
+Green is built, grey is stored data. Files: `src/atlas/web/report/feedback.js` (the button and the form),
+`src/atlas/dashboard_page.py` and `src/atlas/web/dashboard/` (the page), `supabase/app_feedback.sql`,
+`supabase/team_dashboard.sql`. Tests: `tests/test_app_feedback.py`, `tests/test_team_dashboard.py`.
+
+## 30. Online model behind our own server (D-158, 2026-11-26, trial)
 
 Green = exists, grey = external. Setup and limits: [`hosted_backend.md`](hosted_backend.md).
 
@@ -639,7 +991,7 @@ flowchart LR
   class O,M ext
 ```
 
-What the server does with one message in model mode (D-105):
+What the server does with one message in model mode (D-159):
 
 ```mermaid
 flowchart TD

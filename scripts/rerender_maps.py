@@ -1,4 +1,4 @@
-"""Re-render the three map pages with the current page template, keeping the data already inside them.
+"""Re-render the map pages (the index and every city) with the current page template, keeping the data already inside them.
 
     python scripts/rerender_maps.py
 
@@ -10,10 +10,11 @@ import json
 import re
 from pathlib import Path
 
+from atlas import dashboard_page, maplibre
 from atlas.map_viewer import render
 
 ROOT = Path(__file__).resolve().parents[1]
-for name in ("index", "cincinnati", "oxford"):
+for name in ("index", "cincinnati", "oxford", "baltimore", "dayton", "indianapolis"):
     f = ROOT / "data" / "map" / f"{name}.html"
     old = f.read_text()
     title = re.search(r"<title>(.*?)(?: · Accessibility Map)?</title>", old).group(1)
@@ -27,3 +28,9 @@ for name in ("index", "cincinnati", "oxford"):
     new = render(data, title, nav)
     f.write_text(new)
     print(f"{name}.html: {len(old):,} -> {len(new):,} characters")
+
+# the map engine and the basemap styles the pages load from the folder beside them (D-151, D-154)
+print("vendor: " + ", ".join(p.name for p in maplibre.install(ROOT / "data" / "map")))
+
+# the team dashboard: one page for every city, with no data in it
+print(f"dashboard.html: {len(dashboard_page.write().read_text()):,} characters")

@@ -10,6 +10,9 @@
 --                            ignores robots (hidden field), and is safe to retry (same report id = same row).
 --   * problem_reports_review a view for the accessibility team in the Supabase dashboard (no photo bytes, so it is fast).
 --   * report_ping()          lets the page check that this script has been run before it shows the button.
+--   * place_reports          what everyone may see of a place's reports on the place card (D-136): the problem type and
+--                            the date, and the note when the sender's form said it would be shown (publish_report sets
+--                            is_public). place_report_photo gives one photo under the same rule. Never the contact.
 -- The photo is resized and stripped of location data in the visitor's browser, then stored in the row (JPEG, at most
 -- 250 KB). The team views photos with scripts/export_reports.py (see docs/problem_reports.md).
 -- No name, account or IP address is stored. The contact field is optional and only for follow-up questions.
@@ -39,15 +42,25 @@ create index if not exists problem_reports_created_idx on public.problem_reports
 create index if not exists problem_reports_place_idx on public.problem_reports (link_id);
 create index if not exists problem_reports_device_idx on public.problem_reports (device_id, created_at);
 
+-- Notes and photos sent before the form said "shown on this place's page" stay private: only publish_report sets this (D-136).
+alter table public.problem_reports add column if not exists is_public boolean not null default false;
+
+-- How severe the visitor says the problem is (D-139). Optional: reports sent before this, or without an answer, have none.
+alter table public.problem_reports add column if not exists severity text
+  check (severity is null or severity in ('low', 'moderate', 'high'));
+
 alter table public.problem_reports enable row level security;
 revoke all on public.problem_reports from anon, authenticated;
 
+-- The version without p_severity has to go first: a second function of the same name would make every call ambiguous.
+drop function if exists public.submit_problem_report(uuid, uuid, text, text, text, text, text, text, text, text, text, text);
 create or replace function public.submit_problem_report(
   p_report_id uuid, p_device_id uuid, p_category text, p_description text,
   p_link_id text default null, p_place_name text default null, p_region text default null,
   p_contact text default null, p_photo_b64 text default null,
   p_page_url text default null, p_user_agent text default null,
-  p_website text default null                                    -- hidden "honeypot" field: real people leave it empty
+  p_website text default null,                                   -- hidden "honeypot" field: real people leave it empty
+  p_severity text default null                                   -- 'low', 'moderate' or 'high'; a page from before D-139 sends none
 ) returns text
 language plpgsql security definer set search_path = public as $$
 declare
@@ -77,10 +90,10 @@ begin
       raise exception 'The photo must be a JPEG of at most 250 KB.';
     end if;
   end if;
-  insert into problem_reports (id, link_id, place_name, region, category, description, contact,
+  insert into problem_reports (id, link_id, place_name, region, category, severity, description, contact,
                                photo, device_id, page_url, user_agent)
   values (p_report_id, nullif(trim(p_link_id), ''), nullif(trim(p_place_name), ''), nullif(trim(p_region), ''),
-          p_category, trim(p_description), nullif(trim(p_contact), ''), v_photo, p_device_id,
+          p_category, nullif(trim(p_severity), ''), trim(p_description), nullif(trim(p_contact), ''), v_photo, p_device_id,
           left(p_page_url, 300), left(p_user_agent, 300))
   on conflict (id) do nothing;                                   -- a retry of the same report is not stored twice
   return upper(substr(p_report_id::text, 1, 8));                 -- the reference code shown to the visitor
@@ -99,6 +112,61 @@ begin
 end $$;
 revoke all on function public.delete_problem_report from public;
 grant execute on function public.delete_problem_report to anon, authenticated;
+
+-- Show my note and photo on the place's page. The form calls this right after a report about a place is saved, and only the
+-- form that tells the visitor they will be shown. Same proof as delete: the browser that sent the report knows both ids.
+create or replace function public.publish_report(p_report_id uuid, p_device_id uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  update problem_reports set is_public = true, updated_at = now()
+   where id = p_report_id and device_id = p_device_id and link_id is not null;
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+revoke all on function public.publish_report from public;
+grant execute on function public.publish_report to anon, authenticated;
+
+-- The reports everyone may see on the place cards of one city: open ones from the last 180 days, newest first.
+-- The place, the type and the date always; the note only when the report is public and it holds no web address, email
+-- address or phone number (nobody reads notes first, so those are kept back by rule). The contact, the device and the page
+-- address never leave the table. The team hides a report by setting its status to fixed, wont_fix or duplicate (a fixed
+-- problem also drops off the card this way).
+-- The page asks once for the whole city, not per place, so the database is not told which place a visitor opens.
+create or replace function public.place_reports(p_region text)
+returns table (link_id text, ref text, category text, created_at timestamptz, note text, has_photo boolean)
+language sql stable security definer set search_path = public as $$
+  select r.link_id, upper(substr(r.id::text, 1, 8)), r.category, r.created_at,
+         case when r.is_public
+               and r.description !~* '(https?://|www\.|[a-z0-9._%+-]+@[a-z0-9-]+\.[a-z]{2,}|[0-9][0-9 ().-]{7,}[0-9])'
+              then left(r.description, 600) end,
+         (r.photo is not null and r.is_public)
+    from problem_reports r
+   where r.region = p_region
+     and r.link_id is not null
+     and r.status not in ('fixed', 'wont_fix', 'duplicate')
+     and r.created_at > now() - interval '180 days'
+   order by r.created_at desc
+   limit 500
+$$;
+revoke all on function public.place_reports from public;
+grant execute on function public.place_reports to anon, authenticated;
+
+-- One public photo of a place, as base64 JPEG (null when there is none or it is not public). Same rules as place_reports.
+create or replace function public.place_report_photo(p_link_id text, p_ref text) returns text
+language sql stable security definer set search_path = public as $$
+  select encode(r.photo, 'base64')
+    from problem_reports r
+   where r.link_id = p_link_id
+     and upper(substr(r.id::text, 1, 8)) = upper(p_ref)
+     and r.photo is not null and r.is_public
+     and r.status not in ('fixed', 'wont_fix', 'duplicate')
+     and r.created_at > now() - interval '180 days'
+   order by r.created_at desc
+   limit 1
+$$;
+revoke all on function public.place_report_photo from public;
+grant execute on function public.place_report_photo to anon, authenticated;
 
 -- Retention: reports are kept for 24 months. Run now and then (SQL editor), or schedule it with pg_cron.
 create or replace function public.purge_old_reports(p_months int default 24) returns int
@@ -123,7 +191,7 @@ select
   upper(substr(id::text, 1, 8)) as ref,
   created_at, status, category, place_name, link_id, region, description, contact,
   (photo is not null) as has_photo, coalesce(octet_length(photo), 0) as photo_bytes,
-  team_notes, page_url, id
+  team_notes, page_url, id, is_public, severity
 from public.problem_reports
 order by created_at desc;
 revoke all on public.problem_reports_review from anon, authenticated;

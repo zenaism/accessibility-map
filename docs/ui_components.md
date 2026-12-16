@@ -26,7 +26,7 @@ atlasTheme.get();        // "light" | "dark"
 atlasTheme.set("dark");  // stores, applies, fires atlas:theme-changed; returns the theme now in use
 ```
 
-Anything other than `"dark"` means Light. If storage is blocked the choice lasts until the page closes. `ui.appearance_group()` is the Settings row (Light / Dark, native radios `name="atlas-theme"`); foundation.js keeps it in step with `atlasTheme`. The USGS basemap stays light in dark mode: `--map-*`, `--pin-*`, `--user-dot` and `--route` are the same in both themes, pins have a dark outline and a white halo.
+Anything other than `"dark"` means Light. If storage is blocked the choice lasts until the page closes. `ui.appearance_group()` is the Settings row (Light / Dark, native radios `name="atlas-theme"`); foundation.js keeps it in step with `atlasTheme`. The map pages' vector basemap has its own dark style (D-151); the USGS basemap of the other maps stays light in dark mode: `--map-*`, `--pin-*`, `--user-dot` and `--route` are the same in both themes, pins have a dark outline and a white halo.
 
 ## Events
 
@@ -135,4 +135,5 @@ Screen-specific CSS goes in the screen's own file, scoped under `.ax`, built fro
 - The report form (`report.js`) now runs on the map page and the chat page. A page without the map's data calls `AtlasReport.setPlaces([{id, name, region, rating, layer, pt}])`; `data-rp-inert` on an element tells the form to freeze that element (and only those) while it is open.
 - Leaflet is vendored: write `atlas.leaflet.head()` into a page head instead of linking a library from a CDN.
 - Theme button: `ui.theme_toggle()` is a sliding switch (sun left, moon right, `role=switch`, named "Dark theme") that sets `atlasTheme`; `foundation.js` keeps `aria-checked` in step with any change of theme. The desktop `ui.topbar()` includes it; pass `settings=False` where the page has no settings (the map).
+- Phone route view (D-143): `body.routing` hides the app bar, `.topstack`, the Legend button and the tab bar below 900 px; `#navtop` (banner over the map: `.navcard` = `.stepcard` + `.navthen`), `.navback`, `.navfab` (`#navvoice`, `#navfollow`), and in the sheet `.navsum`, `.busline`, `.navgo`, `.navbar`, `.navmore` (shown when `#panel.navopen`). Code: `nav.js` (`navTop`, `navFabs`, `navMore`, `navGrab`, `busLine`), rules at the end of `map.css`. No new icons or events.
 - Spoken directions (D-102): `#voicebox` in the route card (Voice on/off switch, Repeat, a Speed radio group, a Natural voice switch). Icons added to the foundation: `volume`, `mute`, `repeat` (Lucide, ISC). Code: `web/map/voice.js` (`AtlasVoice`), UI in `nav.js` (`voiceBox`, `paintVoice`). Events: none; the choices are in `localStorage` key `atlas.voice`.

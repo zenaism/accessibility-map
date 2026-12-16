@@ -51,7 +51,7 @@ def _rows(region: str):
                 "getting_there": json.dumps(gt),
                 "newest_source": p.get("newest_source"),
                 "contacts": json.dumps(p.get("contacts") or {}),
-                "page": f"{SITE}/places/{region}/{p['link_id']}.html",
+                "page": f"{SITE}/{region}.html#place={p['link_id']}",
                 "address": (p.get("details") or {}).get("address"),
                 "phone": (p.get("details") or {}).get("phone"),
                 "website": (p.get("details") or {}).get("website"),

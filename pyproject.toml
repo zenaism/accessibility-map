@@ -5,6 +5,7 @@ description = "Multi-source, provenance-tracked wheelchair accessibility data, s
 requires-python = ">=3.11"
 dependencies = [
   "geopandas>=1.0",
+  "openpyxl",
   "pyarrow",
   "pyyaml",
   "requests",
@@ -23,6 +24,7 @@ dev = ["pytest", "ruff"]
 
 [project.scripts]
 atlas = "atlas.cli:main"
+crawler = "atlas.city:main"
 
 [build-system]
 requires = ["setuptools>=68"]

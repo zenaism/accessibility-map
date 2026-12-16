@@ -805,8 +805,8 @@ def test_the_report_tab_opens_the_form_on_the_chat_page_and_the_other_tabs_stay_
     assert pg.evaluate("document.querySelector('.ch-col').inert") is True
     assert pg.evaluate("document.querySelector('.only-phone .tabbar').closest('[inert]') === null")
     assert pg.locator(".tabbar .tab[aria-current=page]").get_attribute("data-tab") == "report"
-    pg.get_by_role("button", name="Choose place").click()
-    assert pg.locator(".sheet.modal [data-pid]").count() >= 5  # the places come from the assistant's own data
+    pg.get_by_role("button", name="Choose where").click()
+    assert pg.locator("#rp-menu [data-pid]").count() >= 5  # the places come from the assistant's own data
     pg.keyboard.press("Escape")
     pg.get_by_role("button", name="Close").first.click()
     assert pg.locator(".rp").count() == 0 and pg.evaluate("document.querySelector('.ch-col').inert") is False

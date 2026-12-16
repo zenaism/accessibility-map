@@ -1,0 +1,59 @@
+{"source": "dc_ada_curb_ramps", "region": "dc", "type": "arcgis", "url": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_ADA_WebMercator/MapServer/3", "started": "2026-11-16T04:54:12+00:00", "status": "ok", "seconds": 47.5}
+{"source": "dc_ada_driveways", "region": "dc", "type": "arcgis", "url": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_ADA_WebMercator/MapServer/4", "started": "2026-11-16T04:55:02+00:00", "status": "ok", "seconds": 39.5}
+{"source": "dc_ada_audible_signals", "region": "dc", "type": "arcgis", "url": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_ADA_WebMercator/MapServer/0", "started": "2026-11-16T04:55:43+00:00", "status": "ok", "seconds": 12.6}
+{"source": "dc_ada_barriers", "region": "dc", "type": "arcgis", "url": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_ADA_WebMercator/MapServer/1", "started": "2026-11-16T04:55:58+00:00", "status": "error", "error": "DataSourceError: Failed to read GeoJSON data; JSON parsing error: continue (at offset 212062)", "seconds": 18.2}
+{"source": "dc_ada_bus_stops", "region": "dc", "type": "arcgis", "url": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_ADA_WebMercator/MapServer/2", "started": "2026-11-16T04:56:19+00:00", "status": "error", "error": "DataSourceError: Failed to read GeoJSON data; JSON parsing error: continue (at offset 9866)", "seconds": 4.0}
+{"source": "dc_ada_barriers", "region": "dc", "type": "arcgis", "url": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_ADA_WebMercator/MapServer/1", "started": "2026-11-16T04:56:34+00:00", "status": "ok", "seconds": 2.0}
+{"source": "dc_ada_bus_stops", "region": "dc", "type": "arcgis", "url": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Transportation_ADA_WebMercator/MapServer/2", "started": "2026-11-16T04:56:38+00:00", "status": "ok", "seconds": 3.9}
+{"source": "osm", "region": "dc", "type": "overpass", "url": "", "started": "2026-11-16T04:57:27+00:00", "status": "ok", "seconds": 186.4}
+{"source": "osm_destinations", "region": "dc", "type": "osm_destinations", "url": "", "started": "2026-11-16T05:00:36+00:00", "status": "ok", "seconds": 410.9}
+{"source": "osm_entrances", "region": "dc", "type": "osm_entrances", "url": "", "started": "2026-11-16T05:07:30+00:00", "status": "ok", "seconds": 44.8}
+{"source": "overture_places", "region": "dc", "type": "overture", "url": "", "started": "2026-11-16T05:08:17+00:00", "status": "ok", "seconds": 8.6}
+{"source": "osm", "region": "dayton", "type": "overpass", "url": "", "started": "2026-11-16T05:08:34+00:00", "status": "ok", "seconds": 131.1}
+{"source": "osm_destinations", "region": "dayton", "type": "osm_destinations", "url": "", "started": "2026-11-16T05:10:48+00:00", "status": "ok", "seconds": 261.8}
+{"source": "osm_entrances", "region": "dayton", "type": "osm_entrances", "url": "", "started": "2026-11-16T05:15:13+00:00", "status": "ok", "seconds": 33.9}
+{"source": "overture_places", "region": "dayton", "type": "overture", "url": "", "started": "2026-11-16T05:15:48+00:00", "status": "ok", "seconds": 4.8}
+{"source": "web_venues_cincinnati", "region": "cincinnati", "type": "web", "url": "", "started": "2026-11-19T20:08:10+00:00", "status": "ok", "seconds": 25.0}
+{"source": "osm", "region": "baltimore", "type": "overpass", "url": "", "started": "2026-11-29T16:52:02+00:00", "status": "error", "error": "RuntimeError: HTTP 406 for https://overpass-api.de/api/interpreter", "seconds": 0.5}
+{"source": "overture_places", "region": "baltimore", "type": "overture", "url": "", "started": "2026-11-29T16:52:02+00:00", "status": "ok", "seconds": 7.1}
+{"source": "osm_destinations", "region": "baltimore", "type": "osm_destinations", "url": "", "started": "2026-11-29T16:52:09+00:00", "status": "error", "error": "RuntimeError: HTTP 406 for https://overpass-api.de/api/interpreter", "seconds": 0.1}
+{"source": "osm_entrances", "region": "baltimore", "type": "osm_entrances", "url": "", "started": "2026-11-29T16:52:10+00:00", "status": "error", "error": "RuntimeError: HTTP 406 for https://overpass-api.de/api/interpreter", "seconds": 0.1}
+{"source": "events_ical_oxford", "region": "oxford", "type": "events_ical", "url": "", "started": "2026-11-29T17:00:22+00:00", "status": "ok", "seconds": 0.4}
+{"source": "events_ical_oxford", "region": "oxford", "type": "events_ical", "url": "", "started": "2026-11-29T17:46:45+00:00", "status": "ok", "seconds": 0.4}
+{"source": "osm", "region": "baltimore", "type": "overpass", "url": "", "started": "2026-11-29T17:57:46+00:00", "status": "ok", "seconds": 1793.9}
+{"source": "overture_places", "region": "baltimore", "type": "overture", "url": "", "started": "2026-11-29T18:27:39+00:00", "status": "ok", "seconds": 0.9}
+{"source": "osm_destinations", "region": "baltimore", "type": "osm_destinations", "url": "", "started": "2026-11-29T18:27:40+00:00", "status": "error", "error": "HTTPError: HTTP 504", "seconds": 1293.2}
+{"source": "osm", "region": "dayton", "type": "overpass", "url": "", "started": "2026-11-29T18:55:50+00:00", "status": "ok", "seconds": 0.4}
+{"source": "events_ical_oxford", "region": "oxford", "type": "events_ical", "url": "", "started": "2026-11-29T18:55:53+00:00", "status": "ok", "seconds": 0.4}
+{"source": "osm_destinations", "region": "baltimore", "type": "osm_destinations", "url": "", "started": "2026-11-29T19:06:36+00:00", "status": "ok", "seconds": 112.0}
+{"source": "osm_entrances", "region": "baltimore", "type": "osm_entrances", "url": "", "started": "2026-11-29T19:08:56+00:00", "status": "ok", "seconds": 19.0}
+{"source": "osm", "region": "oxford", "type": "overpass", "url": "", "started": "2026-11-29T20:37:47+00:00", "status": "ok", "seconds": 0.2}
+{"source": "gtfs_bcrta", "region": "oxford", "type": "gtfs", "url": "https://files.mobilitydatabase.org/mdb-240/latest.zip", "started": "2026-11-29T20:37:47+00:00", "status": "ok", "seconds": 0.0}
+{"source": "slope_3dep", "region": "oxford", "type": "slope", "url": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer", "started": "2026-11-29T20:37:47+00:00", "status": "ok", "seconds": 1.6}
+{"source": "slope_3dep_local", "region": "oxford", "type": "slope", "url": "https://www.usgs.gov/3d-elevation-program", "started": "2026-11-29T20:37:49+00:00", "status": "ok", "seconds": 2.5}
+{"source": "overture_places", "region": "oxford", "type": "overture", "url": "", "started": "2026-11-29T20:37:51+00:00", "status": "ok", "seconds": 0.1}
+{"source": "osm_destinations", "region": "oxford", "type": "osm_destinations", "url": "", "started": "2026-11-29T20:37:51+00:00", "status": "ok", "seconds": 0.0}
+{"source": "web_venues_oxford", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:37:51+00:00", "status": "ok", "seconds": 5.5}
+{"source": "web_trails_oxford", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:37:57+00:00", "status": "ok", "seconds": 0.2}
+{"source": "web_access_platforms", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:37:57+00:00", "status": "ok", "seconds": 0.0}
+{"source": "events_ical_oxford", "region": "oxford", "type": "events_ical", "url": "", "started": "2026-11-29T20:37:57+00:00", "status": "ok", "seconds": 0.2}
+{"source": "web_gov_oxford_rendered", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:37:57+00:00", "status": "ok", "seconds": 0.2}
+{"source": "web_metroparks", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:37:57+00:00", "status": "ok", "seconds": 0.4}
+{"source": "web_miami_maps", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:37:58+00:00", "status": "ok", "seconds": 0.3}
+{"source": "osm_entrances", "region": "oxford", "type": "osm_entrances", "url": "", "started": "2026-11-29T20:37:58+00:00", "status": "ok", "seconds": 0.0}
+{"source": "web_venues_3", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:37:58+00:00", "status": "ok", "seconds": 0.6}
+{"source": "web_disability_events", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:37:59+00:00", "status": "ok", "seconds": 0.1}
+{"source": "web_oxford_more", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:37:59+00:00", "status": "ok", "seconds": 80.4}
+{"source": "web_oxford_more_2", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:39:19+00:00", "status": "ok", "seconds": 28.2}
+{"source": "web_oxford_press", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:39:47+00:00", "status": "ok", "seconds": 18.6}
+{"source": "web_oxford_restaurants", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:40:06+00:00", "status": "ok", "seconds": 1.0}
+{"source": "web_oxford_retry", "region": "oxford", "type": "web", "url": "", "started": "2026-11-29T20:40:07+00:00", "status": "ok", "seconds": 90.7}
+{"source": "osm_walk_network", "region": "oxford", "type": "osm_walk_network", "url": "", "started": "2026-11-29T20:41:38+00:00", "status": "ok", "seconds": 1.1}
+{"source": "osm", "region": "indianapolis", "type": "overpass", "url": "", "started": "2026-11-30T15:46:54+00:00", "status": "ok", "seconds": 166.8}
+{"source": "overture_places", "region": "indianapolis", "type": "overture", "url": "", "started": "2026-11-30T15:49:43+00:00", "status": "ok", "seconds": 10.1}
+{"source": "osm_destinations", "region": "indianapolis", "type": "osm_destinations", "url": "", "started": "2026-11-30T15:49:54+00:00", "status": "error", "error": "HTTPError: HTTP 502", "seconds": 121.5}
+{"source": "osm_entrances", "region": "indianapolis", "type": "osm_entrances", "url": "", "started": "2026-11-30T15:51:57+00:00", "status": "ok", "seconds": 33.6}
+{"source": "osm_destinations", "region": "indianapolis", "type": "osm_destinations", "url": "", "started": "2026-11-30T16:02:09+00:00", "status": "error", "error": "ConnectTimeout: HTTPSConnectionPool(host='overpass-api.de', port=443): Max retries exceeded with url: /api/interpreter (Caused by ConnectTimeoutError(<HTTPSConnection(host='overpass-api.de', port=443) at 0x10ca1d670>, 'Connection to overpass-api.de timed out. (connect timeout=1200)'))", "seconds": 720.3}
+{"source": "osm_destinations", "region": "indianapolis", "type": "osm_destinations", "url": "", "started": "2026-11-30T16:14:53+00:00", "status": "error", "error": "HTTPError: HTTP 502", "seconds": 1049.0}
+{"source": "osm_destinations", "region": "indianapolis", "type": "osm_destinations", "url": "", "started": "2026-11-30T11:32:51-05:00", "status": "error", "error": "timed out after 20 min", "seconds": 1200.1}
+{"source": "osm_destinations", "region": "indianapolis", "type": "osm_destinations", "url": "", "started": "2026-11-30T16:53:27+00:00", "status": "ok", "seconds": 1163.8}

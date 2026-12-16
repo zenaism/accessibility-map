@@ -67,32 +67,40 @@ def _geom(el):
 def run(name: str, spec: dict, region: str) -> None:
     poly = area(region)
     xmin, ymin, xmax, ymax = poly.bounds
-    b = f"{ymin},{xmin},{ymax},{xmax}"
+    # a big city in one request makes Overpass answer 502; ask per 2x2 tile (duplicates are dropped by id below)
+    xs, ys = [xmin, (xmin + xmax) / 2, xmax], [ymin, (ymin + ymax) / 2, ymax]
+    tiles = [f"{ys[j]},{xs[i]},{ys[j + 1]},{xs[i + 1]}" for i in range(2) for j in range(2)]
     retrieved, rows = now(), {}
-    for layer, stmts in LAYERS.items():
-        # trails need line geometry; everything else a centre point
-        out = "out tags geom;" if layer == "trail" else "out tags center;"
-        q = f"[out:json][timeout:900];({stmts.format(b=b)});{out}"
-        for el in json.loads(fetch(URL, method="POST", data={"data": q}, timeout=1200))["elements"]:
-            eid = f"osm:{el['type']}/{el['id']}"
-            if eid in rows or (g := _geom(el)) is None:
-                continue
-            t = el.get("tags", {})
-            rows[eid] = {
-                "entity_id": eid,
-                "entity_type": layer,
-                "name": t.get("name", ""),
-                "category": next(
-                    (
-                        f"{k}={t[k]}"
-                        for k in ("route", "highway", "leisure", "amenity", "tourism", "boundary")
-                        if k in t
-                    ),
-                    "",
+
+    def _elements():
+        for layer, stmts in LAYERS.items():
+            # trails need line geometry; everything else a centre point
+            out = "out tags geom;" if layer == "trail" else "out tags center;"
+            for b in tiles:
+                q = f"[out:json][timeout:900];({stmts.format(b=b)});{out}"
+                for el in json.loads(fetch(URL, method="POST", data={"data": q}, timeout=1200))["elements"]:
+                    yield layer, el
+
+    for layer, el in _elements():
+        eid = f"osm:{el['type']}/{el['id']}"
+        if eid in rows or (g := _geom(el)) is None:
+            continue
+        t = el.get("tags", {})
+        rows[eid] = {
+            "entity_id": eid,
+            "entity_type": layer,
+            "name": t.get("name", ""),
+            "category": next(
+                (
+                    f"{k}={t[k]}"
+                    for k in ("route", "highway", "leisure", "amenity", "tourism", "boundary")
+                    if k in t
                 ),
-                "tags": json.dumps(t, sort_keys=True),
-                "geometry": g,
-            }
+                "",
+            ),
+            "tags": json.dumps(t, sort_keys=True),
+            "geometry": g,
+        }
     ent = gpd.GeoDataFrame(list(rows.values()), crs=WGS84)
     ent = ent[ent.intersects(poly)].copy()
     long = (

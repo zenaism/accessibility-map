@@ -29,7 +29,9 @@ import yaml
 from shapely.geometry import mapping
 from shapely.ops import unary_union
 
-from .core import METRIC, PROCESSED, ROOT, WGS84, area, fetch, log
+from . import maplibre
+from .core import METRIC, PROCESSED, ROOT, WGS84, area, config, fetch, log
+from .regions import curated_regions, map_regions
 
 MAP = ROOT / "data/map"
 TODAY = date.today().isoformat()
@@ -328,12 +330,12 @@ def norm_trail(s: str) -> str:
 
 def trail_features(matches, review):
     parts = []
-    for region in ("cincinnati", "oxford"):
+    for region in curated_regions():
         o = gpd.read_parquet(PROCESSED / region / "osm_destinations.entities.parquet")
         parts.append(o[(o.entity_type == "trail") & (o.name.fillna("") != "")])
     osm = pd.concat(parts, ignore_index=True).drop_duplicates("entity_id")
     osm["key"] = osm.name.map(norm_trail)
-    poly = unary_union([area("cincinnati"), area("oxford")])
+    poly = unary_union([area(r) for r in curated_regions()])
     aliases = {norm_trail(k): v for k, v in matches.get("_trail_aliases", {}).items()}
 
     def geometry_of(names):
@@ -567,7 +569,7 @@ def event_features(region, g, matches, facts_feats, review):
 
 # ---------------------------------------------------------------- output -------
 def region_of(geom) -> str | None:
-    hits = [r for r in ("cincinnati", "oxford") if area(r).intersects(geom)]
+    hits = [r for r in map_regions() if area(r).intersects(geom)]
     if len(hits) <= 1:
         return hits[0] if hits else None
     return max(hits, key=lambda r: area(r).intersection(geom).length or area(r).contains(geom))
@@ -591,18 +593,27 @@ def collection(region: str, feats: list) -> dict:
     }
 
 
+def _short(region: str) -> str:
+    return config("regions")[region].get("short") or region.title()
+
+
+def _and(names: list[str]) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
 def write() -> list[Path]:
     MAP.mkdir(parents=True, exist_ok=True)
     review, written, data = [], [], {}
-    g = pd.concat([gazetteer("cincinnati"), gazetteer("oxford")], ignore_index=True)
-    g = g.drop_duplicates("entity_id")
+    gaz = {r: gazetteer(r) for r in map_regions()}
+    g = pd.concat(list(gaz.values()), ignore_index=True).drop_duplicates("entity_id")
+    gc = pd.concat([gaz[r] for r in curated_regions()], ignore_index=True).drop_duplicates("entity_id")
     facts = pd.read_json(
         ROOT / "data/extracted/venue_facts.jsonl", lines=True, convert_dates=False, dtype=False
     )
     matches = yaml.safe_load((ROOT / "config/place_matches.yaml").read_text())
-    places = place_features(g, facts, matches, review)
+    places = place_features(gc, facts, matches, review)  # exact-name matching: curated cities only
     shared = places + trail_features(matches, review)
-    for region in ("cincinnati", "oxford"):
+    for region in map_regions():
         feats = [f for f in shared if region_of(f["geometry"]) == region]
         taken = {f["properties"]["matched_to"].split(" ")[0] for f in feats}
         by_eid = {f["properties"]["matched_to"].split(" ")[0]: f for f in feats}
@@ -631,6 +642,9 @@ def write() -> list[Path]:
             if seen[k] > 1:
                 f["properties"]["link_id"] = f"{k}-{seen[k]}"
         fc = collection(region, feats)
+        stops = boardable_stops(region)
+        if stops:
+            fc["boardable_stops"] = stops
         p = MAP / f"{region}_atlas.geojson"
         p.write_text(json.dumps(fc, ensure_ascii=False))
         written.append(p)
@@ -680,48 +694,22 @@ def write() -> list[Path]:
         for region, collection in data.items()
     }
 
-    # one page per city (for GitHub Pages links) + an index page with both
-    other = {"cincinnati": "oxford", "oxford": "cincinnati"}
+    # one map page per city (for GitHub Pages links) + an index page with all of them
     for region in map_data:
         page = MAP / f"{region}.html"
-        nav = (
-            f'<a href="places/{region}/index.html">All places A–Z (text only)</a>'
-            + (
-                f'<a href="places/{region}/shows.html">Accessible shows by date</a>'
-                if any(
-                    e.get("access")
-                    for f in map_data[region]["features"]
-                    for e in f["properties"].get("events") or []
-                )
-                else ""
-            )
-        )
-        page.write_text(
-            render(
-                {region: map_data[region]},
-                f"{region.title()} Accessibility Map",
-                nav,
-                (
-                    '<label class="vh" for="city">Switch map</label><select id="city" class="city">'
-                    f'<option value="{region}.html" selected>{region.title()}</option>'
-                    f'<option value="{other[region]}.html">{other[region].title()}</option></select>'
-                ),
-            )
-        )
+        page.write_text(render({region: map_data[region]}, f"{_short(region)} Accessibility Map"))
         written.append(page)
     (MAP / "index.html").write_text(
         render(
             map_data,
-            "Cincinnati and Oxford",
+            _and([_short(r) for r in map_data]),
         )
     )
+    maplibre.install(MAP)  # the map engine and the basemap styles the pages load from the folder beside them (D-154)
     old = MAP / "atlas_viewer.html"
     if old.exists():
         old.unlink()  # replaced by index.html
     written += write_github(map_data)
-    from .place_pages import write as write_places
-
-    written += write_places(map_data, MAP)
     return [*written, MAP / "review.csv", MAP / "index.html"]
 
 
@@ -1000,10 +988,7 @@ def enrich(feats: list, g: gpd.GeoDataFrame) -> None:
     pts = gpd.GeoDataFrame(named[["name"]], geometry=named.geometry.map(point), crs=WGS84).to_crs(METRIC)
 
     street_parts = []
-    for region in (
-        "cincinnati",
-        "oxford",
-    ):  # named streets and paths (city network) + named trails (wider area)
+    for region in map_regions():  # named streets and paths (city network) + named trails (wider area)
         for f, kind in (("osm", "path_segment"), ("osm_destinations", "trail")):
             x = gpd.read_parquet(
                 PROCESSED / region / f"{f}.entities.parquet", columns=["name", "entity_type", "geometry"]
@@ -1185,18 +1170,53 @@ def _metric(gdf):
     return gdf.to_crs(METRIC) if gdf.crs else gdf.set_crs(WGS84).to_crs(METRIC)
 
 
-def getting_there_layers(region: str) -> dict:
-    d, L = PROCESSED / region, {}
-    gt = "gtfs_metro" if region == "cincinnati" else "gtfs_bcrta"
-    s = gpd.read_parquet(d / f"{gt}.entities.parquet")
+def boardable_stops(region: str) -> dict | None:
+    """The bus stops the transit agency marks for wheelchair boarding (GTFS wheelchair_boarding = 1), for the route
+    panel's "Bus stop" start. None for a city without a feed or without a single marked stop. Stops coded 0 (no
+    information) or 2 are left out: the route panel only offers a stop the agency itself says can be boarded."""
+    feeds = sorted((PROCESSED / region).glob("gtfs_*.obs.parquet"))
+    if not feeds:
+        return None
+    o = pd.read_parquet(feeds[0])
+    o = o[(o["attribute"] == "wheelchair_boarding") & (o["value"].astype(str) == "1")].dropna(subset=["lat", "lon"])
+    if o.empty:
+        return None
+    seen, stops = set(), []
+    for r in o.sort_values(["name", "lat", "lon"]).itertuples():
+        k = (r.name, round(float(r.lat), 5), round(float(r.lon), 5))
+        if k not in seen:
+            seen.add(k)
+            stops.append({"name": _stop(str(r.name)), "lat": k[1], "lon": k[2]})
+    day = str(o["observed_at"].iloc[0])
+    return {
+        "source": str(o["source"].iloc[0]),
+        "feed_date": f"{day[:4]}-{day[4:6]}-{day[6:8]}" if len(day) == 8 and day.isdigit() else day[:10],
+        "stops": stops,
+    }
+
+
+def _transit_stops(d: Path):
+    """(stops in metres, feed name) from the city's GTFS feed, or (None, "") for a city without one."""
+    feeds = sorted(d.glob("gtfs_*.entities.parquet"))
+    if not feeds:
+        return None, ""
+    s = gpd.read_parquet(feeds[0])
     if "geometry" not in s or s.geometry.isna().all():
         s = gpd.GeoDataFrame(
             s, geometry=gpd.points_from_xy(s.stop_lon.astype(float), s.stop_lat.astype(float)), crs=WGS84
         )
-    L["stops"] = _metric(s[["stop_name", "wheelchair_boarding", "geometry"]].copy())
-    L["feed"] = gt
-    sl = gpd.read_parquet(d / "slope_3dep_local.entities.parquet")
-    L["steep"] = _metric(sl[sl.max_grade > STEEP][["max_grade", "geometry"]])
+    return _metric(s), feeds[0].name.split(".")[0]
+
+
+def getting_there_layers(region: str) -> dict:
+    d, L = PROCESSED / region, {}
+    stops, feed = _transit_stops(d)  # a city without a transit feed simply has no stop line
+    if stops is not None:
+        L["stops"] = stops[["stop_name", "wheelchair_boarding", "geometry"]]
+        L["feed"] = feed
+    if (d / "slope_3dep_local.entities.parquet").exists():  # no elevation data: say nothing about slope
+        sl = gpd.read_parquet(d / "slope_3dep_local.entities.parquet")
+        L["steep"] = _metric(sl[sl.max_grade > STEEP][["max_grade", "geometry"]])
     net = gpd.read_parquet(d / "osm.entities.parquet")
     net = net[net.entity_type == "path_segment"]
     steps = [net[net.tags.str.contains('"highway": "steps"')][["geometry"]]]
@@ -1230,8 +1250,8 @@ def add_getting_there(feats: list, region: str) -> None:
         here = gpd.GeoSeries([point(f["geometry"])], crs=WGS84).to_crs(METRIC).iloc[0]
         zone = here.buffer(NEAR_M)
         g = {}
-        st = L["stops"]
-        idx = list(st.sindex.query(here.buffer(800)))
+        st = L.get("stops")
+        idx = list(st.sindex.query(here.buffer(800))) if st is not None else []
         if idx:
             c = st.iloc[idx]
             dist = c.distance(here)
@@ -1241,9 +1261,10 @@ def add_getting_there(feats: list, region: str) -> None:
                 "metres": round(float(dist.min())),
                 "boarding": str(best.wheelchair_boarding),
             }
-        steep = L["steep"].iloc[list(L["steep"].sindex.query(zone, predicate="intersects"))]
-        g["steep_sections"] = len(steep)
-        g["steepest_pct"] = round(float(steep.max_grade.max()), 1) if len(steep) else None
+        if "steep" in L:
+            steep = L["steep"].iloc[list(L["steep"].sindex.query(zone, predicate="intersects"))]
+            g["steep_sections"] = len(steep)
+            g["steepest_pct"] = round(float(steep.max_grade.max()), 1) if len(steep) else None
         g["stairs"] = len(list(L["stairs"].sindex.query(zone, predicate="intersects")))
         if "ramps" in L:
             g["curb_ramps"] = len(list(L["ramps"].sindex.query(zone, predicate="intersects")))
@@ -1265,9 +1286,11 @@ def add_getting_there(feats: list, region: str) -> None:
                 else ""
             )
             parts.append(f"nearest bus stop {b['name']}, about {ft} ft{note}")
-        else:
+        elif "stops" in L:
             parts.append("no bus stop within half a mile")
-        if g["steep_sections"]:
+        if "steep_sections" not in g:
+            pass
+        elif g["steep_sections"]:
             parts.append(
                 f"{g['steep_sections']} path section{'s' if g['steep_sections'] > 1 else ''} steeper than "
                 f"8.33% within 500 ft (steepest {g['steepest_pct']}%, estimated from elevation data)"
@@ -1285,7 +1308,10 @@ def add_getting_there(feats: list, region: str) -> None:
                 f"{g['reports_12m']} sidewalk or curb problem report{'s' if g['reports_12m'] > 1 else ''} "
                 f"to 311 nearby in the past year ({g['reports_open']} still open)"
             )
-        g["text"] = "Getting there: " + "; ".join(parts) + "."
+        if parts:
+            g["text"] = "Getting there: " + "; ".join(parts) + "."
+        if "stops" not in L:
+            g["transit_data"] = False  # tells the pages not to claim "no bus stop nearby"
         p["getting_there"] = g
 
 
@@ -1327,13 +1353,7 @@ def add_arrival(feats: list, region: str) -> None:
     ent = _metric(ent[ent.wc.isin(["yes", "designated", "limited", "no"])])
     bld = d / "osm_entrances.entities.parquet"
     bld = _metric(gpd.read_parquet(bld)) if bld.exists() else None
-    gt = "gtfs_metro" if region == "cincinnati" else "gtfs_bcrta"
-    s = gpd.read_parquet(d / f"{gt}.entities.parquet")
-    if "geometry" not in s or s.geometry.isna().all():
-        s = gpd.GeoDataFrame(
-            s, geometry=gpd.points_from_xy(s.stop_lon.astype(float), s.stop_lat.astype(float)), crs=WGS84
-        )
-    stops = _metric(s)
+    stops, _ = _transit_stops(d)
     for f in feats:
         p = f["properties"]
         if p["layer"] in ("trail", "restroom", "event"):
@@ -1381,7 +1401,7 @@ def add_arrival(feats: list, region: str) -> None:
         if said:
             parts.append(f"The venue says: {said[0]['detail']}.")
         target = door_pt or here
-        idx = list(stops.sindex.query(target.buffer(800)))
+        idx = list(stops.sindex.query(target.buffer(800))) if stops is not None else []
         if idx:
             c = stops.iloc[idx]
             dist = c.distance(target)

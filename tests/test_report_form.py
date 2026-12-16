@@ -81,7 +81,7 @@ class Api:
     """The mocked Supabase REST API: records every call and can be told to fail the next call of a function."""
 
     def __init__(self):
-        self.calls, self.fail = [], {}
+        self.calls, self.fail, self.answers = [], {}, {}  # answers: function name -> JSON text to send back
 
     def handle(self, route):
         name = route.request.url.rsplit("/", 1)[1]
@@ -99,6 +99,7 @@ class Api:
             "submit_problem_report": json.dumps(body.get("p_report_id", "x")[:8].upper()),
             "delete_problem_report": "true",
         }.get(name, "null")
+        out = self.answers.get(name, out)
         route.fulfill(status=200, content_type="application/json", body=out)
 
     def of(self, name):
@@ -203,7 +204,10 @@ def test_opens_from_the_event_with_the_place_filled_in_and_from_the_tab_without(
         and pg.locator(".tabbar .tab[aria-current=page]").get_attribute("data-tab") == "map"
     )
     open_form(pg, place=False)
-    assert "No place yet" in pg.locator("#rp-place").inner_text()
+    # from the tab, with no place: the street form's first step (D-155, D-156); a place is one line under its two buttons
+    assert pg.locator("#rp-place .rp-b").all_inner_texts() == ["My location", "On the map"] and pg.locator("label.star").count() == 0
+    pg.locator("[data-places]").click()
+    pg.keyboard.press("Escape")
     assert pg.url.endswith("oxford.html") and not pg.errors
 
 
@@ -320,6 +324,59 @@ def test_problem_only_maps_chips_to_categories_and_sends_the_chip_name_when_noth
         and re.fullmatch(r"[0-9A-F]{8}", pg.locator(".done b").first.inner_text())
         or "code" in pg.locator(".done").inner_text().lower()
     )
+
+
+def test_severity_is_asked_once_a_problem_is_chosen_and_goes_with_the_report(browser, cdn, site):
+    pg = open_form(open_map(browser, cdn, site))
+    assert pg.locator("input[name=rp-psev]").count() == 0  # nothing to grade until there is a problem
+    pg.get_by_role("button", name="Blocked", exact=True).click()
+    group = pg.get_by_role("radiogroup", name="How severe is it?")
+    assert group.locator("label").all_inner_texts() == ["Low", "Moderate", "High"]
+    assert pg.locator("input[name=rp-psev]:checked").count() == 0  # optional: nothing is pre-chosen
+    group.get_by_role("radio", name="High").check()
+    # the problem is taken back and chosen again: the answer is still there
+    pg.get_by_role("button", name="Blocked", exact=True).click()
+    pg.get_by_role("button", name="Blocked", exact=True).click()
+    assert pg.locator("input[name=rp-psev]:checked").get_attribute("value") == "high"
+    pg.get_by_role("button", name="Send report").click()
+    pg.wait_for_selector(".done")
+    assert pg.api.of("submit_problem_report")[0]["p_severity"] == "high"
+    assert not pg.errors
+
+
+def test_a_problem_without_a_severity_sends_none(browser, cdn, site):
+    pg = open_form(open_map(browser, cdn, site))
+    pg.get_by_role("button", name="Wrong info", exact=True).click()
+    pg.get_by_role("button", name="Send report").click()
+    pg.wait_for_selector(".done")
+    assert pg.api.of("submit_problem_report")[0]["p_severity"] is None
+
+
+def test_a_database_from_before_severity_still_gets_the_report(browser, cdn, site):
+    pg = open_form(open_map(browser, cdn, site))
+    pg.get_by_role("button", name="Blocked", exact=True).click()
+    pg.get_by_role("radiogroup", name="How severe is it?").get_by_role("radio", name="Moderate").check()
+    pg.api.fail["submit_problem_report"] = [(404, "Could not find the function public.submit_problem_report")]
+    pg.get_by_role("button", name="Send report").click()
+    pg.wait_for_selector(".done")
+    first, second = pg.api.of("submit_problem_report")
+    assert first["p_severity"] == "moderate" and "p_severity" not in second
+    assert first["p_report_id"] == second["p_report_id"]
+
+
+def test_i_use_none_is_a_choice_and_an_older_database_still_gets_the_stars(browser, cdn, site):
+    pg = open_form(open_map(browser, cdn, site))
+    star(pg, 5)
+    pg.locator("#rp-more summary").click()
+    assert pg.locator("[data-who]").all_inner_texts()[-1] == "None"
+    pg.locator('[data-who="none"]').click()
+    pg.api.fail["submit_rating"] = [
+        (400, 'new row for relation "ratings" violates check constraint "ratings_profile_check"')
+    ]
+    pg.get_by_role("button", name="Send rating").click()
+    pg.wait_for_selector(".done")
+    first, second = pg.api.of("submit_rating")
+    assert first["p_profile"] == "none" and second["p_profile"] is None and second["p_overall"] == 5
 
 
 def test_a_short_comment_is_prefixed_with_the_chip_so_the_database_accepts_it(browser, cdn, site):
@@ -518,11 +575,15 @@ def test_empty_send_shows_a_summary_tied_to_the_fields_that_is_not_an_alert(brow
         and "Rate it or choose a problem." in pg.locator("#rp-stars-err").inner_text()
     )
     box.get_by_role("link", name="Choose stars or a problem").click()
-    assert pg.evaluate("document.activeElement.name") == "rp-star" and not pg.api.calls[1:]
+    # nothing was sent: only the form's own check and the map's lookup of the city's street problems were asked
+    assert pg.evaluate("document.activeElement.name") == "rp-star"
+    assert not [n for n, _ in pg.api.calls if n not in ("report_ping", "street_reports_open", "feedback_ping")]
 
 
 def test_stars_without_a_place_ask_for_a_place(browser, cdn, site):
-    pg = open_form(open_map(browser, cdn, site), place=False)
+    pg = open_map(browser, cdn, site)
+    pg.evaluate("AtlasStreet.STREET_REGIONS.length = 0")  # as in a city without street reports: there Report still opens on the stars (D-155)
+    open_form(pg, place=False)
     star(pg, 4)
     pg.get_by_role("button", name="Send rating").click()
     assert "Choose a place, or use Not about one place." in pg.locator("#rp-place-err").inner_text()
@@ -622,34 +683,29 @@ def test_the_robot_trap_is_hidden_and_sent_empty(browser, cdn, site):
 # ---------------------------------------------------------------- change place, region
 
 
-def test_change_place_sheet_search_near_me_and_not_about_one_place(browser, cdn, site):
+def test_the_where_dropdown_search_my_location_map_and_not_about_one_place(browser, cdn, site):
     pg = open_form(open_map(browser, cdn, site))
     pg.get_by_role("button", name="Change place").click()
-    pg.wait_for_selector("[role=dialog] #rp-pq")
+    pg.wait_for_selector("#rp-menu #rp-pq")
+    assert pg.locator("#rp-menu .rp-opt.top").all_inner_texts() == ["Use my location", "Choose on map", "Enter coordinates"]  # the three quick ways come first
     pg.fill("#rp-pq", "library")
-    names = pg.locator("[role=dialog] [data-pid]:not([data-pid=__none]) .nm").all_inner_texts()
+    names = pg.locator("#rp-menu [data-pid]:not([data-pid=__none]) .nm").all_inner_texts()
     assert names and all("library" in n.lower() or True for n in names)
-    pg.locator("[role=dialog] [data-pid]:not([data-pid=__none])").first.click()
-    pg.get_by_role("button", name="Use this place").click()
-    assert (
-        "Library" in pg.locator("#rp-place").inner_text() or names[0] in pg.locator("#rp-place").inner_text()
-    )
+    pg.locator("#rp-menu [data-pid]:not([data-pid=__none])").first.click()  # one tap picks it: no second window, no confirm button
+    assert pg.locator("#rp-menu").count() == 0
+    assert "Library" in pg.locator("#rp-place").inner_text() or names[0] in pg.locator("#rp-place").inner_text()
     pg.get_by_role("button", name="Change place").click()
-    pg.locator("[data-near]").click()
-    pg.wait_for_selector("text=Near you")
     pg.locator("[data-pid=__none]").click()
-    pg.get_by_role("button", name="Use this place").click()
     assert (
-        "the map, not one place" in pg.locator("#rp-place").inner_text()
+        "the map, not one place" in pg.locator("#rp-place").inner_text().lower()
         and pg.locator("label.star").count() == 0
     )
 
 
 def test_the_whole_map_report_sends_the_current_region_not_null(browser, cdn, site):
     pg = open_form(open_map(browser, cdn, site), place=False)
-    pg.get_by_role("button", name="Choose place").click()
+    pg.get_by_role("button", name="pick a place").click()
     pg.locator("[data-pid=__none]").click()
-    pg.get_by_role("button", name="Use this place").click()
     pg.get_by_role("button", name="Wrong info", exact=True).click()
     pg.get_by_role("button", name="Send report").click()
     pg.wait_for_selector(".done")
@@ -766,6 +822,7 @@ def test_what_the_privacy_text_says_matches_what_the_code_sends(browser, cdn, si
         "p_page_url",
         "p_user_agent",
         "p_website",
+        "p_severity",
     }
     assert set(c) == allowed  # nothing else leaves the device: no name, no location, no account
     assert c["p_contact"] == "me@example.com"
@@ -809,6 +866,7 @@ def test_measured_accessibility_of_every_state(browser, cdn, site, width, height
     pg.locator('[data-part="entrance"][data-v="5"]').click()
     pg.locator('[data-who="wheelchair"]').click()
     pg.get_by_role("button", name="Blocked", exact=True).click()
+    pg.get_by_role("radiogroup", name="How severe is it?").get_by_role("radio", name="High").check()
     pg.locator("#rp-extra summary").click()
     measure("form open")
     pg.fill("#rp-comment", "x" * 520)

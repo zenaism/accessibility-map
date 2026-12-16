@@ -1,6 +1,6 @@
 # Hosted backend for the assistant (trial)
 
-Status: **trial running on a shared university Linux server since 2026-11-26 (real model calls checked through the public address); not used by the public page yet.** Decision: [D-104](decisions.md). Diagram: [`architecture.md`](architecture.md) section 21.
+Status: **trial running on a shared university Linux server since 2026-11-26 (real model calls checked through the public address); not used by the public page yet.** Decision: [D-158](decisions.md). Diagram: [`architecture.md`](architecture.md) section 30.
 
 The public chat page answers in guided mode (rules and templates, in the browser). This adds an optional **online model** for free-text questions: the page calls our assistant server on a shared Linux machine, and that server calls a hosted model: Claude Haiku through the Claude API (the default), or any model through OpenRouter. It is a first, simple setup that can move to any other host.
 
@@ -21,9 +21,9 @@ Why a front door plus a server: on a shared machine the web server runs every us
 - **To the model service:** the message, the last six turns of this chat (each cut to 400 characters) and the place records the tools found. Never the location, the needs or saved places (D-43).
 - Guided mode is unchanged and sends nothing anywhere. Settings says which mode is on.
 
-## How the model is used (D-105)
+## How the model is used (D-159)
 
-One model call per message decides: **lookup** (slots, checked, then the normal plan, tools, cards and sources) or **talk** (a short reply in the assistant's own words, shown without cards and labelled "Assistant · not from the map data"). When a lookup finds places, a second call writes the main sentence about the first one. Safety and trust messages never reach the model. The persona and the rules it follows are `PERSONA` and `PLAN_SYSTEM` in `src/atlas/assistant/llm.py`. Picture: [`architecture.md`](architecture.md) section 21.
+One model call per message decides: **lookup** (slots, checked, then the normal plan, tools, cards and sources) or **talk** (a short reply in the assistant's own words, shown without cards and labelled "Assistant · not from the map data"). When a lookup finds places, a second call writes the main sentence about the first one. Safety and trust messages never reach the model. The persona and the rules it follows are `PERSONA` and `PLAN_SYSTEM` in `src/atlas/assistant/llm.py`. Picture: [`architecture.md`](architecture.md) section 30.
 
 To see what happened for a message, open the browser console: lines starting with `[Openway]` say whether a model was called and which steps it did. They never contain the message or the answer.
 

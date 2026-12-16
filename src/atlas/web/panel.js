@@ -78,6 +78,7 @@ const RouteUtil = (function () {
       'No stairs.',
       r.crossings_text,
       r.compared_with_shortest,
+      r.confidence_text || '',
       '',
       ...r.directions.map((d, i) => `${i + 1}. ${d}`),
       `${r.directions.length + 1}. Arrive at ${m.toName}.`,
@@ -235,6 +236,7 @@ self.onmessage = async (e) => {
       const json = await res.json();
       const t1 = performance.now();
       G = AtlasRoutingCore.loadGraph(json);
+      await AtlasRoutingCore.loadHazards(G, m.url);
       self.postMessage({type: 'ready', id: m.id, fetchParse: t1 - t0, build: performance.now() - t1, nodes: G.n, edges: G.m});
     } else if (m.type === 'route') {
       const t0 = performance.now();
@@ -268,6 +270,7 @@ self.onmessage = async (e) => {
         const json = await (await fetch(msg.url)).json();
         const t1 = performance.now();
         b.G = window.AtlasRoutingCore.loadGraph(json);
+        await window.AtlasRoutingCore.loadHazards(b.G, msg.url);
         return { type: 'ready', fetchParse: t1 - t0, build: performance.now() - t1, nodes: b.G.n, edges: b.G.m };
       }
       const t0 = performance.now();
@@ -362,16 +365,17 @@ self.onmessage = async (e) => {
     <p class="dp-ft" id="dp-fromto"></p>
     <ul class="dp-facts" id="dp-facts"></ul>
     <p class="dp-compare" id="dp-compare"></p>
+    <p class="dp-confidence" id="dp-confidence"></p>
     <p class="dp-note" id="dp-note"></p>
     <div class="dp-sheetbtns" id="dp-sheetbtns">
-      <button type="button" class="primary" id="dp-toggle-steps" aria-expanded="true">${svg('up')}<span>Steps</span></button>
       <button type="button" id="dp-change">Change</button>
       <button type="button" id="dp-expand" aria-pressed="false">Full list</button>
     </div>
+    <p class="dp-now" id="dp-now" aria-hidden="true"></p>
     <div class="dp-stepsbox" id="dp-stepsbox">
       <div class="dp-stepnav">
         <p id="dp-stepof" class="dp-stepof">Steps</p>
-        <div class="dp-btns"><button type="button" id="dp-prev" aria-label="Previous step">${svg('prev')}<span>Previous</span></button><button type="button" id="dp-next" aria-label="Next step">${svg('next')}<span>Next</span></button></div>
+        <div class="dp-btns"><button type="button" id="dp-prev" aria-label="Previous step">${svg('prev')}<span>Previous</span></button><button type="button" id="dp-next" aria-label="Next step">${svg('next')}<span>Next</span></button><button type="button" class="primary" id="dp-toggle-steps" aria-expanded="true">${svg('up')}<span>Steps</span></button></div>
       </div>
       <ol class="dp-steps" id="dp-steps" role="list"></ol>
       <p class="dp-doornote" id="dp-doornote" hidden></p>
@@ -836,8 +840,20 @@ self.onmessage = async (e) => {
   }
 
   // ---------------------------------------------------------------- the result
+  /** What the map build already knows about the accessible entrance, from the place's "getting there" text
+   *  (export_map.add_arrival): its first sentences, up to where the venue's own words or the bus stop begin. */
+  function entranceSentences(it) {
+    const a = (it.p.getting_there && it.p.getting_there.arrival) || '';
+    const cut = a.search(/ (The venue says:|From the |A step-free route|No step-free route)/);
+    const head = cut < 0 ? a : a.slice(0, cut);
+    return head.indexOf('A wheelchair-accessible') === 0 ? head : '';
+  }
   function doorNote() {
-    if (!S.to || S.to.kind !== 'place' || S.to.door) return '';
+    if (!S.to || S.to.kind !== 'place') return '';
+    if (S.to.door) {
+      const said = entranceSentences(S.to.it);
+      return said ? `The route ends at the accessible entrance. ${said}` : '';
+    }
     return S.to.noDoorKnown
       ? "The route ends at the building's mapped location; no accessible door is mapped. Check with the venue for an accessible entrance."
       : "The route ends at the place's mapped location. Check with the venue for an accessible entrance.";
@@ -866,6 +882,7 @@ self.onmessage = async (e) => {
     if (r.raised_kerbs) facts.push(`<li class="warn">${svg('warn')}<span><strong>Caution:</strong> ${r.raised_kerbs} raised curb${r.raised_kerbs > 1 ? 's' : ''} mapped on the way</span></li>`);
     el('dp-facts').innerHTML = facts.join('');
     el('dp-compare').textContent = r.compared_with_shortest;
+    el('dp-confidence').textContent = r.confidence_text || '';
     el('dp-note').innerHTML = `${esc(NOT_CHECKED)} <span class="dp-est">Time is an estimate at ${U.PACE_MPH} mph.</span>`;
     el('dp-steps').innerHTML =
       r.stepList
@@ -880,6 +897,7 @@ self.onmessage = async (e) => {
     dn.hidden = !note;
     dn.textContent = note;
     el('dp-stepof').textContent = `${r.stepList.length + 1} steps`;
+    el('dp-now').textContent = r.stepList.length ? r.stepList[0].text : '';
     el('dp-google').href = U.googleUrl(S.from.pt, S.to.pt);
     attachReport(el('dp-report-slot'));
     if (!S.keepHeight) S.height = PHONE.matches ? 'summary' : 'steps'; // phone: map first, steps one tap away
@@ -899,6 +917,7 @@ self.onmessage = async (e) => {
     if (S.profile === 'blind' && s.warnings.includes('crossing-not-audible')) labels.push('no audible signal');
     if (s.warnings.includes('steep')) labels.push('steep');
     if (s.warnings.includes('no-sidewalk')) labels.push('no sidewalk');
+    if (s.warnings.includes('reported-hazard')) labels.push('City report');
     return labels.length ? `<strong class="dp-caution">${svg('warn')}Caution: ${labels.join(', ')}.</strong> ` : '';
   }
   function selectStep(i, opts) {
@@ -913,6 +932,7 @@ self.onmessage = async (e) => {
     if (hlLine) hlLine.setLatLngs(pts);
     fit(pts, 18);
     el('dp-stepof').textContent = `Step ${i + 1} of ${n + 1}`;
+    el('dp-now').textContent = s.text;
     el('dp-prev').disabled = i === 0;
     el('dp-next').disabled = i === n - 1;
     if (!(opts && opts.quiet)) announce(`Step ${i + 1} of ${n + 1}: ${s.text}`);
@@ -939,6 +959,7 @@ self.onmessage = async (e) => {
     t.querySelector('svg').innerHTML = S.height === 'summary' ? ICON.up : ICON.down;
     el('dp-expand').setAttribute('aria-pressed', String(S.height === 'full'));
     el('dp-expand').textContent = S.height === 'full' ? 'Smaller list' : 'Full list';
+    if (PHONE.matches) map.invalidateSize();
     if (PHONE.matches && S.result) requestAnimationFrame(() => fit(S.result.line.map((c) => [c[1], c[0]])));
   }
   el('dp-toggle-steps').onclick = () => {
@@ -992,7 +1013,7 @@ self.onmessage = async (e) => {
     setSpeakUi();
     const toName = nameOf(S.to);
     const lines = [
-      { t: `Route from ${nameOf(S.from)} to ${toName}. About ${U.timeText(r.length_feet)}, ${r.length_feet} feet. No stairs. ${r.crossings_text} ${r.compared_with_shortest}` },
+      { t: `Route from ${nameOf(S.from)} to ${toName}. About ${U.timeText(r.length_feet)}, ${r.length_feet} feet. No stairs. ${r.crossings_text} ${r.compared_with_shortest} ${r.confidence_text || ''}` },
       ...r.stepList.map((st, i) => ({ t: `Step ${i + 1}. ${st.text}`, step: i })),
       { t: `You have arrived at ${toName}. ${doorNote()} ${NOT_CHECKED}`, last: true },
     ];
@@ -1169,6 +1190,7 @@ self.onmessage = async (e) => {
     root.classList.remove('editing');
     dirBtn.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('dp-open', 'dp-has-route');
+    map.invalidateSize();
     const side = document.getElementById('side');
     if (side) side.inert = false;
     layer.clearLayers();

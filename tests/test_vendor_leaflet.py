@@ -37,7 +37,7 @@ def test_the_map_loads_and_shows_markers_with_no_request_to_the_library_host(tmp
 
     from .test_map_app import PNG, _data
 
-    (tmp_path / "oxford.html").write_text(map_app.render(_data(), "Oxford"))
+    (tmp_path / "oxford.html").write_text(map_app.render(_data(), "Oxford", engine="leaflet"))
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(tmp_path))
     handler.log_message = lambda *a, **k: None
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
@@ -54,6 +54,8 @@ def test_the_map_loads_and_shows_markers_with_no_request_to_the_library_host(tmp
             "**/basemap.nationalmap.gov/**",
             lambda r: r.fulfill(status=200, content_type="image/png", body=PNG),
         )
+        # the page asks the reports database once for the city (D-136, D-137): answered here, nothing leaves the machine
+        pg.route("**/rest/v1/rpc/**", lambda r: r.fulfill(status=200, content_type="application/json", body="[]"))
         pg.goto(f"http://127.0.0.1:{port}/oxford.html")
         pg.wait_for_selector("html[data-map-ready]")
         pg.fill("#q", "library")
@@ -61,6 +63,7 @@ def test_the_map_loads_and_shows_markers_with_no_request_to_the_library_host(tmp
         pg.wait_for_selector("#rows")
         assert pg.locator(".leaflet-container").count() == 1
         assert pg.evaluate("typeof L.markerClusterGroup") == "function"
+        hosts = {h for h in hosts if not h.endswith(".supabase.co")}  # the reports lookup, answered above
         assert hosts <= {f"127.0.0.1:{port}", "basemap.nationalmap.gov"}, hosts
         b.close()
     srv.shutdown()

@@ -13,11 +13,10 @@ Four screens, all plain JavaScript (ES2019, no build step, no framework), each a
 | Map, Saved, place card, details, directions, city switcher | `index.html` (both cities), `cincinnati.html`, `oxford.html` | `src/atlas/map_app.py` through `map_viewer.render()` |
 | Assistant chat (voice, photo, settings, My needs) | `ask.html` (loads data files next to it), `ask-standalone.html` (everything inside) | `src/atlas/assistant/page.py` |
 | Rate or report form | opens inside the map page and the chat page | `src/atlas/report_form.py` plus `src/atlas/web/report/` |
-| Small text page per place | `data/map/places/<city>/<id>.html` | `src/atlas/export_map.py` (not redesigned) |
 
 Live address: `https://zenaism.github.io/accessibility-map/data/map/<file>`. GitHub Pages serves `data/map/` straight from `main`; push, then wait about a minute.
 
-The look is style **A Harbor** (teal, soft shapes, Figtree font, Lucide icons), Light by default with an optional Dark. The basemap is USGS The National Map only, and the map stays light in Dark mode.
+The look is style **A Harbor** (teal, soft shapes, Figtree font, Lucide icons), Light by default with an optional Dark. Since 2026-12-09 the map pages use a vector map (MapLibre with OpenFreeMap tiles, D-151 and D-154) that follows Dark mode; the report page, the dashboard and the legacy viewer still use Leaflet with USGS The National Map, which stays light.
 
 ## 2. Where everything lives
 
@@ -42,7 +41,7 @@ tests/    test_ui_foundation, test_map_app, test_chat_app, test_report_form, tes
 supabase/ problem_reports.sql, ratings.sql   (run once in the Supabase SQL editor; both are live)
 ```
 
-Design source files (frames, style tokens, the design board, the owner's answers) are on the local branch `design/frames`, in the worktree `../accessibility-map-design/docs/design/`. They are **not** in `main`. Key ones: `CHOSEN_DESIGN.md` (the owner's decisions, 99 of 99 screens), `style/tokens/style-a-harbor.css`, `board/index.html`, and `docs/session_prompts_build.md` (the build prompts).
+Design source files (frames, style tokens, the design board, the owner's answers) are on the local branch `design/frames`, and as a local, gitignored copy in `docs/design/` (the worktree was removed 2026-11-27; to get the branch's files back run `git worktree add ../accessibility-map-design design/frames`). They are **not** in `main`. Key ones: `CHOSEN_DESIGN.md` (the owner's decisions, 99 of 99 screens), `style/tokens/style-a-harbor.css`, `board/index.html`, and `docs/session_prompts_build.md` (the build prompts).
 
 ## 3. How a page is made
 
@@ -58,7 +57,7 @@ python -m atlas.assistant.page           # ask.html and ask-standalone.html
 
 `make map` rebuilds all data too and can change hundreds of files: use it only when the data changed. Then commit, push, wait a minute.
 
-Network: the pages contact only their own host, the USGS basemap and (only when someone sends or deletes a report) Supabase. A test fails if anything else is requested.
+Network: the pages contact only their own host, the basemap host (`tiles.openfreemap.org` on the map pages, USGS on the other maps) and Supabase (the city's reports, and when someone sends or deletes a report). A test fails if anything else is requested.
 
 ## 4. Rules a change must keep
 
@@ -71,7 +70,7 @@ Network: the pages contact only their own host, the USGS basemap and (only when 
 - **Do not hand-write colours into JS**, except the map pins, which use fixed colours with an outline in both themes.
 - Hard-won ones: do not put `<header>` twice on a page (one banner landmark); keep `ui.button(type="submit")` for form buttons; a hint that appears on focus must float (`position:absolute`) so it cannot shift the layout and swallow the tap; guard code that runs before markers exist (`markersReady`).
 
-More: the checklist in [ux_brief.md](ux_brief.md) section 6, the style guide in section 7.
+More: the checklist in [archive/ux_brief.md](archive/ux_brief.md) section 6, the style guide in section 7.
 
 ## 5. The foundation in one page
 
@@ -140,10 +139,10 @@ Commit as Mariam Zenaishvili `<zenaism@miamioh.edu>`, with no AI co-author line,
 | Topic | Document |
 |---|---|
 | Component and class list, event contracts, who owns which file, gaps found while building | [ui_components.md](ui_components.md) |
-| Users, ranked tasks, audit, research, requirements checklist, style guide | [ux_brief.md](ux_brief.md) |
+| Users, ranked tasks, audit, research, requirements checklist, style guide | [archive/ux_brief.md](archive/ux_brief.md) |
 | Flows, branch layout, foundation, map app, report, chat, city as a variable (sections 13 to 19) | [architecture.md](architecture.md) |
 | Why each choice was made (D-49 to D-101 are the UI) | [decisions.md](decisions.md) |
 | What was done when | [progress_log.md](progress_log.md) |
 | Reports: form, SQL, export for the team | [problem_reports.md](problem_reports.md) |
-| Routing in the browser | [routing_in_browser_plan.md](routing_in_browser_plan.md), [routing_usage.md](routing_usage.md) |
+| Routing in the browser | [archive/routing_in_browser_plan.md](archive/routing_in_browser_plan.md), [routing_usage.md](routing_usage.md) |
 | Whole system and data | [system_overview.md](system_overview.md) |

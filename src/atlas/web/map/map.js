@@ -150,6 +150,18 @@
     iconCreateFunction: (c) => L.divIcon({ className: 'pinwrap', iconSize: [44, 44], html: '<div class="cluster">' + c.getChildCount() + '</div>' }),
   }).addTo(map);
   const trails = L.layerGroup().addTo(map);
+  // All places in the city as grey dots (D-128): background context only, not part of the list or the ratings.
+  const places = window.AtlasPlaces ? window.AtlasPlaces(map, CFG.tiles, { open: (d) => openDot(d) }) : null;
+  if (places) {
+    const btn = $('#places-toggle'), PK = 'atlas.allplaces';
+    const apply = (v, say) => {
+      places.set(v);
+      if (btn) { btn.hidden = false; btn.setAttribute('aria-pressed', String(v)); btn.setAttribute('aria-label', v ? 'Hide all places' : 'Show all places'); btn.title = btn.getAttribute('aria-label'); btn.classList.toggle('on', v); }
+      if (say) toast(v ? 'Showing all places as grey dots. Zoom in to see them.' : 'All places hidden.');
+    };
+    apply(store.get(PK) !== '0', false);
+    if (btn) btn.onclick = () => { const v = !places.isOn(); store.set(PK, v ? '1' : '0'); apply(v, true); };
+  }
   const paneRoute = map.createPane('route'); paneRoute.style.zIndex = 450;
   const paneYou = map.createPane('you'); paneYou.style.zIndex = 650;
   let selected = null, shownKey = '', youMarker = null, youRing = null, routeLayers = [];
@@ -215,7 +227,7 @@
     if (acc) youRing = L.circle(pos, { radius: acc, color: '#B3167B', weight: 1.5, fillColor: '#B3167B', fillOpacity: 0.12, pane: 'you', interactive: false }).addTo(map);
   }
   $('#zin').onclick = () => map.zoomIn();
-  // Show my location: one tap puts your dot on the map and centres it. It does not change the list; Near me does that.
+  // Show my location: one tap puts your dot on the map and centres it. It does not change the list; "Places near me" in the search does that.
   $('#locate').onclick = () => {
     if (!navigator.geolocation) return toast('This browser cannot share a location.');
     say('Finding your location.');
@@ -224,6 +236,7 @@
       S.here = pos; drawYou(pos, p.coords.accuracy);
       map.setView(pos, Math.max(map.getZoom(), 16), { animate: !REDUCED.matches });
       say('Your location is on the map.');
+      strAskNear(pos, p.coords.accuracy);
     }, () => toast('Location not shared. Allow location in the browser to use this.'), { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 });
   };
   $('#zout').onclick = () => map.zoomOut();
@@ -245,13 +258,33 @@
     setTimeout(() => map.invalidateSize(), 50);
   }
   lcBtn.addEventListener('click', () => setLc(!mainEl.classList.contains('lc-closed')));
+  // Phone: any panel view can be minimized to its heading (tap or drag the handle) and opened again the same way.
+  function markKeep() {
+    [...body.children].forEach((c) => c.classList.remove('keep'));
+    const k = [...body.children].find((c) => c.querySelector('.phead, h2') || c.matches('h2, .phead'));
+    if (k) k.classList.add('keep');
+  }
+  const canMini = () => !!$('.keep', body);
+  function setMini(m) { panel.classList.toggle('mini', m && canMini()); }
+  panel.addEventListener('click', (e) => {
+    if (e.target.closest('.grab')) { if (typeof navGrab === 'function' && navGrab()) return; if (canMini() || panel.classList.contains('mini')) setMini(!panel.classList.contains('mini')); return; }
+    if (panel.classList.contains('mini') && e.target.closest('.keep')) setMini(false);
+  });
+  (function () {
+    const g = $('.grab', panel); if (!g) return; let y0 = null;
+    g.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+    g.addEventListener('touchend', (e) => { if (y0 === null) return; const dy = e.changedTouches[0].clientY - y0; y0 = null; if (typeof navGrab === 'function' && navGrab(dy > 30 ? false : dy < -30 ? true : null)) return; if (dy > 30) setMini(true); else if (dy < -30) setMini(false); });
+  })();
   function show(html, o) {
     o = o || {};
+    { const r = S.view === 'route'; if (document.body.classList.contains('routing') !== r) { document.body.classList.toggle('routing', r); map.invalidateSize(); } }   // phone: a route hides the search and the bars (map.css)
     if (mainEl.classList.contains('lc-closed')) setLc(false);
     body.innerHTML = html;
+    markKeep();
     const showBack = !(S.view === 'start' || S.view === 'results' && !S.prev.length);
     if (showBack) body.insertAdjacentHTML('afterbegin', '<div class="backrow only-desktop"><button type="button" class="btn btn-ghost" data-back>' + icon('back') + '<span>Back</span></button></div>');
     updateFilterBadge();
+    setMini(false);
     panel.classList.toggle('tall', !!o.tall);
     panel.setAttribute('aria-label', o.label || 'Places');
     $('#appbar-title').textContent = o.title || 'Accessibility Map';
@@ -270,9 +303,11 @@
   function back() {
     if (S.view === 'route' && typeof navLeave === 'function') navLeave();
     const p = S.prev.pop();
-    if (!p) { S.view = 'start'; S.q = ''; S.type = null; clearSel(); render(); return; }
+    if (!p) { S.view = 'start'; S.q = ''; S.type = null; clearSel(); strSelect(null); render(); return; }
     S.view = p.view; S.it = p.it; S.q = p.q; S.type = p.type; $('#q').value = S.q;
     if (S.view !== 'card' && S.view !== 'details' && S.view !== 'route') clearSel();
+    if (S.view !== 'street') strSelect(null);
+    if ((S.view === 'card' || S.view === 'details') && S.it) select(S.it);
     render();
   }
   function clearSel() { select(null); if (typeof navLeave === 'function') navLeave(); }
@@ -308,7 +343,7 @@
   }
   const fChip = (key, ic, label, on) => '<button type="button" class="chip" data-f="' + key + '" aria-pressed="' + on + '">' + icon(ic || 'check', ic ? '' : 'tick') + '<span>' + label + '</span></button>';
   function filterHtml() {
-    return '<div style="display:grid;gap:var(--s3)">'
+    return '<div class="filterform" style="display:grid;gap:var(--s3)">'
       + '<fieldset class="group"><legend>How accessible</legend><div class="chip-row wrap">' + ['yes', 'partial', 'no', 'unknown'].map((k) => fChip('r:' + k, k, RATE_LABEL[k], S.f.r.includes(k))).join('') + '</div></fieldset>'
       + '<fieldset class="group"><legend>Kind of place</legend><div class="chip-row wrap">' + TYPES.filter((t) => t.id !== 'open').map((t) => fChip('t:' + t.id, t.icon, t.label, S.type === t.id)).join('') + '</div></fieldset>'
       + '<fieldset class="group"><legend>Must have</legend><div class="chip-row wrap">' + NEEDS.map(([k, l]) => fChip('n:' + k, 'check', l, S.f.need.includes(k))).join('') + '</div></fieldset>'
@@ -320,7 +355,8 @@
     const node = document.createElement('div');
     const paint = () => { node.innerHTML = filterHtml(); const n = results().length; node.querySelector('[data-f-show]').textContent = n === 0 ? 'No places match' : 'Show ' + n + ' place' + (n === 1 ? '' : 's'); updateFilterBadge(); };
     paint();
-    const sh = ui.sheet.open({ title: 'Filter', node });
+    const sh = ui.sheet.open({ title: 'Filters', node });
+    sh.el.classList.add('filtersheet');   // D-107: a panel under the search box on desktop, a capped sheet on phones
     node.addEventListener('click', (e) => {
       const b = e.target.closest('[data-f],[data-f-reset],[data-f-show]');
       if (!b) return;
@@ -341,7 +377,7 @@
   // ------------------------------------------------------------------ search and results
   function results() {
     const t = S.q.trim().toLowerCase();
-    let list = ITEMS.filter((it) => it.p.region === S.region && (!S.type || TYPES.find((x) => x.id === S.type).test(it)) && (!t || t.split(/\s+/).every((w) => it.text.includes(w))));
+    let list = ITEMS.filter((it) => !it.p.dot && it.p.region === S.region && (!S.type || TYPES.find((x) => x.id === S.type).test(it)) && (!t || t.split(/\s+/).every((w) => it.text.includes(w))));
     list = list.filter(passFilters);
     if (S.here) list.forEach((it) => { it.dist = Math.min(...it.pts.map((p) => metres(S.here, p))); });
     const nameCmp = (a, b) => a.p.name.localeCompare(b.p.name, undefined, { sensitivity: 'base', numeric: true });
@@ -352,12 +388,11 @@
   }
   const rowSub = (it) => layerLabel(it) + (it.dist != null ? ' · ' + fmtDist(it.dist) + (S.near ? '' : ' straight line') : '');
   function viewStart() {
-    syncMap([]); $('#hint').hidden = false;
+    syncMap([]);
     show('<h2 class="vh" id="h-start" tabindex="-1">Start</h2>' + linkBannerHtml() + limitedNotice()
-      + '<a class="savedrow" href="#saved" data-go="saved">' + icon('save') + '<span>Saved places</span><span class="cnt">' + FAVS.length + ' saved</span>' + icon('right') + '</a>'
-      + '<p class="lead" style="font-size:var(--fs-body)">Search, or pick a type.</p>'
-      + '<div class="tile-grid three" role="group" aria-label="Place types">' + TYPES.map((t) => '<button type="button" class="tile sm" data-type="' + t.id + '">' + icon(t.icon) + '<span>' + t.label + '</span></button>').join('') + '</div>'
-      + '<button type="button" class="btn btn-ghost" data-az style="justify-self:start">Browse A to Z</button>', { label: 'Start', focus: false });
+      + streetsRowHtml()
+      + '<div class="pick-row"><p class="lead">Search, or pick a type.</p><button type="button" class="btn btn-ghost" data-az>Browse A to Z</button></div>'
+      + '<div class="tile-grid three" role="group" aria-label="Place types">' + TYPES.map((t) => '<button type="button" class="tile sm" data-type="' + t.id + '">' + icon(t.icon) + '<span>' + t.label + '</span></button>').join('') + '</div>', { label: 'Start', focus: false });
   }
   function activeFilters() {
     const on = [].concat(S.f.r.map((v) => ['r:' + v, RATE_LABEL[v]]), S.f.need.map((v) => ['n:' + v, NEEDS.find((n) => n[0] === v)[1]]), S.f.open ? [['open', 'Open now']] : [], S.f.near ? [['near', 'Within 1 mile']] : []);
@@ -365,7 +400,6 @@
     return '<div class="chip-row wrap" role="group" aria-label="Filters on">' + on.map(([k, l]) => '<button type="button" class="chip on" data-unf="' + k + '" aria-label="Remove filter: ' + esc(l) + '">' + esc(l) + icon('close') + '</button>').join('') + '<button type="button" class="chip" data-unf="all">Reset all</button></div>';
   }
   function viewResults() {
-    $('#hint').hidden = true;
     const list = results();
     syncMap(list);
     if (!list.length) {
@@ -389,6 +423,7 @@
 
   // ------------------------------------------------------------------ place card and details
   function sourceLine(it) {
+    if (window.AtlasSources) return window.AtlasSources.line(it);   // sources.js: "3 sources, newest Nov 2026"
     const hosts = [...new Set((it.p.facts || []).map((f) => host(f.source)).filter(Boolean))];
     const when = fmtMonth(it.p.newest_source);
     return hosts.length || when ? (hosts[0] || 'Sources') + ', ' + (when || 'no date given') : 'No source yet';
@@ -407,24 +442,65 @@
   const gmapsHref = (it) => 'https://www.google.com/maps/dir/?api=1&destination=' + it.pts[0][0] + ',' + it.pts[0][1] + '&travelmode=walking';
   // short label on a small button; the full words stay as the accessible name
   const gmapsBtn = (it, kind, wide) => '<a class="btn btn-' + (kind || 'secondary') + (wide ? ' block' : '') + '" target="_blank" rel="noopener" href="' + gmapsHref(it) + '" aria-label="Directions in Google Maps (opens in a new tab)">' + icon('route') + '<span>' + (wide ? 'Directions in Google Maps' : 'Google Maps') + '</span></a>';
-  const saveBtn = (it) => '<button type="button" class="btn btn-secondary" data-save="' + it.i + '" aria-pressed="' + isFav(it) + '">' + icon('save').replace('class="ic"', 'class="ic" ' + (isFav(it) ? 'style="fill:currentColor"' : '')) + '<span>' + (isFav(it) ? 'Saved' : 'Save') + '</span></button>';
+  const saveBtn = (it) => it.p.dot ? '' : '<button type="button" class="btn btn-secondary" data-save="' + it.i + '" aria-pressed="' + isFav(it) + '">' + icon('save').replace('class="ic"', 'class="ic" ' + (isFav(it) ? 'style="fill:currentColor"' : '')) + '<span>' + (isFav(it) ? 'Saved' : 'Save') + '</span></button>';
   // Rate or report from the card: a star or a problem chip opens the one-screen form with the place and your choice already set.
   const PROBS = [['blocked', 'Blocked', 'alert'], ['lift', 'Broken lift', 'door'], ['wrong', 'Wrong info', 'info'], ['other', 'Other', 'plus']];
-  const rateBlock = (it) => window.AtlasReport ? '<div class="rateblock" style="display:grid;gap:var(--s2)">'
-    + '<p class="lbl" id="rt-' + it.i + '">How was it? <span class="muted" style="font-weight:400">Tap to rate</span></p>'
-    + '<div class="stars" role="group" aria-labelledby="rt-' + it.i + '">' + [1, 2, 3, 4, 5].map((n) => '<button type="button" class="star" data-rate="' + n + '" data-for="' + it.i + '" aria-label="' + n + (n === 1 ? ' star' : ' stars') + '">' + icon('star') + '<span class="n">' + n + '</span></button>').join('') + '</div>'
-    + '<p class="lbl">Something wrong?</p>'
-    + '<div class="chip-row wrap" role="group" aria-label="Report a problem">' + PROBS.map(([k, l, ic]) => '<button type="button" class="chip" data-prob="' + k + '" data-for="' + it.i + '">' + icon(ic) + '<span>' + l + '</span></button>').join('') + '</div></div>' : '';
+  const rateBlock = (it) => window.AtlasReport ? '<div class="rateblock" style="display:grid;gap:0">'
+    + '<div class="rate-line"><p class="lbl" id="rt-' + it.i + '">How was it?</p>'
+    + '<div class="stars" role="group" aria-labelledby="rt-' + it.i + '">' + [1, 2, 3, 4, 5].map((n) => '<button type="button" class="star" data-rate="' + n + '" data-for="' + it.i + '" aria-label="' + n + (n === 1 ? ' star' : ' stars') + '">' + icon('star') + '</button>').join('') + '</div></div>'
+    + '<div class="rate-line wrong-line"><p class="lbl">Something wrong?</p><button type="button" class="linkbtn" data-report="' + it.i + '">Report' + icon('right') + '</button></div></div>' : '';
+  // A place from the city-wide list (grey dots, search) becomes a real place the first time it is opened: the same card, rating form,
+  // report form and route as any other. Its id is "ov-" and the first 12 characters of the Overture id; no access facts yet.
+  const dotNote = (it) => !it.p.dot ? '' : it.p.linked ? '<div class="banner info" role="note">' + icon('info') + '<span><b>Matched automatically</b><br>The place list is Overture Maps. The access tag is from OpenStreetMap and was matched by name and location, so it can be wrong. Rate it or report a problem if it is.</span></div>' : it.p.web ? '' : '<div class="banner info" role="note">' + icon('info') + '<span><b>No accessibility information yet</b><br>This place is from Overture Maps, a list of businesses and public places. Be the first to rate it or report a problem.</span></div>';
+  // Reported problems of the place (reports.js, D-136): an empty slot that fills when the database answers; nothing when there are none.
+  // The page asks for the reports of the whole city once, so opening a place still tells nobody which place it was.
+  const repSlot = () => window.AtlasPlaceReports ? '<div class="repslot" data-reps hidden></div>' : '';
+  const repFill = (it, max) => { if (window.AtlasPlaceReports) window.AtlasPlaceReports.mount($('[data-reps]', body), it.p.link_id, { region: it.p.region, i: it.i, max }); };
+  // Facts the crawler read on the place's own website (links file, key f; atlas.web_facts, D-153): added once, when the place opens.
+  function addWeb(p, fs) {
+    if (!fs || p.web) return;
+    p.web = true; p.facts = (p.facts || []).concat(fs); p.keys = (p.keys || []).slice();
+    fs.forEach((f) => {
+      const label = /entrance|door/i.test(f.attribute) ? 'Entrance' : /restroom/i.test(f.attribute) ? 'Restroom' : /parking/i.test(f.attribute) ? 'Parking' : null, v = { yes: 'yes', limited: 'partly', no: 'no' }[f.value];
+      if (!label || !v) return;
+      const k = p.keys.find((x) => x[0] === label);
+      if (!k) p.keys.push([label, v]); else if (k[1] === 'not known') k[1] = v;
+    });
+    if (f0(p) && (!p.newest_source || f0(p) > p.newest_source)) p.newest_source = f0(p);
+  }
+  const f0 = (p) => (p.facts || []).map((f) => (f.date || '').slice(0, 7)).sort().pop() || '';
+  function openDot(d) {
+    const lk = places.linkOf(d.id);
+    if (lk && lk.a && byId.get(lk.a)) { openPlace(byId.get(lk.a)); return; }   // the same place is already in the atlas: open that one
+    const id = 'ov-' + d.id;
+    let it = byId.get(id);
+    if (!it) {
+      const region = S.region || (window.atlasRegion && window.atlasRegion()) || Object.keys(DATA)[0];
+      const p = { link_id: id, name: d.n, layer: 'service', access_rating: 'unknown', summary: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), dot: true, region };
+      if (lk && lk.w) {   // an OpenStreetMap wheelchair tag matched to this place by name and location
+        p.access_rating = { partial: 'partial', no: 'not_accessible' }[lk.k] || 'unknown';
+        p.keys = [['Entrance', { yes: 'yes', designated: 'yes', limited: 'partly', no: 'no' }[lk.w] || 'not known']];
+        p.facts = [{ attribute: 'wheelchair', value: lk.w, detail: 'OpenStreetMap place "' + lk.n + '", matched to this place by name and location (' + (lk.m === 'h' ? 'close match' : 'likely match') + ')', quote: '', source: lk.u, date: '' }];
+        p.linked = true;
+      }
+      if (lk && lk.f) { addWeb(p, lk.f); if (p.access_rating === 'unknown') p.access_rating = { partial: 'partial', no: 'not_accessible' }[lk.k] || 'unknown'; }
+      addItems(region, { features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [d.lng, d.lat] }, properties: p }] });
+      it = byId.get(id);
+    }
+    cluster.addLayer(it.marker);
+    openPlace(it);
+  }
   function viewCard(it) {
-    $('#hint').hidden = true;
     const k = rating(it);
-    show(linkBannerHtml() + placeNotice(it) + '<div class="place">'
-      + '<div style="display:flex;gap:12px;align-items:center"><span class="ratetile ' + k + '">' + icon(k) + '</span><div style="display:grid;gap:6px;min-width:0"><h2 class="name" tabindex="-1" id="h-card">' + esc(it.p.name) + '</h2>' + badge(k) + '</div></div>'
+    show(linkBannerHtml() + placeNotice(it) + dotNote(it) + '<div class="place">'
+      + '<div class="phead" style="display:flex;gap:12px;align-items:center"><span class="ratetile ' + k + '">' + icon(k) + '</span><div style="display:grid;gap:6px;min-width:0"><h2 class="name" tabindex="-1" id="h-card">' + esc(it.p.name) + '</h2>' + badge(k) + '</div></div>'
       + '<div class="stat3">' + stat(it, 'Entrance', 'door', /entrance|door/i) + stat(it, 'Restroom', 'toilet', /restroom|toilet/i) + stat(it, 'Parking', 'parking', /parking/i) + '</div>'
       + '<p class="conf">' + icon('clock') + '<span>' + esc(sourceLine(it)) + '</span></p>'
+      + repSlot()
       + (routeOn(it) ? '<div class="rowbtns" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" class="btn btn-primary" data-route="' + it.i + '">' + icon('route') + '<span>Route here</span></button>' + gmapsBtn(it) + '</div>' : gmapsBtn(it, 'primary', true))
       + rateBlock(it)
       + '<div class="rowbtns" style="display:grid;grid-template-columns:1fr 1fr auto">' + saveBtn(it) + '<button type="button" class="btn btn-secondary" data-details="' + it.i + '">' + icon('info') + '<span>More details</span></button><button type="button" class="btn btn-secondary btn-icon" data-copy="' + it.i + '" aria-label="Copy link to ' + esc(it.p.name) + '">' + icon('share') + '</button></div></div>', { label: it.p.name });
+    repFill(it, 1);
   }
   function dfact(it, label, icn, re) {
     const f = factsFor(it, re)[0], k = keyVal(it, label.toLowerCase());
@@ -438,11 +514,12 @@
   function moreHtml(it) {
     const p = it.p, g = p.getting_there || {}, d = p.details || {};
     let h = '';
-    const other = (p.facts || []).filter((f) => !/entrance|door|restroom|toilet|parking/i.test(f.attribute));
+    const other = (p.facts || []).filter((f) => window.AtlasSources ? !window.AtlasSources.shown(f) : !/entrance|door|restroom|toilet|parking/i.test(f.attribute));
     if (other.length) h += '<h3 class="sec">Other facts</h3>' + other.map((f) => '<div class="dfact">' + icon('info') + '<div><div class="k">' + esc(f.attribute) + '</div><div class="v">' + esc(f.detail || f.value) + '</div></div><span></span>' + (f.source ? '<div class="q"><a href="' + esc(f.source) + '" target="_blank" rel="noopener">' + esc(host(f.source)) + '<span class="vh"> (opens in a new tab)</span></a>' + (f.date ? ', ' + esc(fmtMonth(f.date)) : '') + '</div>' : '') + '</div>').join('');
     const r = g.route;
     if (r && r.directions) h += '<h3 class="sec">Route steps from ' + esc(r.from) + '</h3><p class="muted small">About ' + r.length_feet.toLocaleString() + ' feet. ' + esc(r.compared_with_shortest || '') + '</p><ol class="routelist">' + r.directions.map((s) => '<li>' + esc(s) + '</li>').join('') + '</ol><p class="muted small">Suggested from map data, not checked on site.</p>';
-    if (g.arrival || g.bus_stop) h += '<h3 class="sec">Getting there</h3><ul class="plain">' + (g.arrival ? '<li>' + esc(g.arrival) + '</li>' : '') + (g.bus_stop ? '<li>Nearest bus stop: ' + esc(g.bus_stop.name) + ', about ' + Math.round(g.bus_stop.metres * 3.28084 / 50) * 50 + ' ft</li>' : '') + '</ul>';
+    const ns = nearStop(it);   // the nearest stop marked for wheelchair boarding (the route panel can start there)
+    if (g.arrival || g.bus_stop || ns) h += '<h3 class="sec">Getting there</h3><ul class="plain">' + (g.arrival ? '<li>' + esc(g.arrival) + '</li>' : '') + (g.bus_stop ? '<li>Nearest bus stop: ' + esc(g.bus_stop.name) + ', about ' + Math.round(g.bus_stop.metres * 3.28084 / 50) * 50 + ' ft</li>' : '') + (ns ? '<li>Nearest stop with wheelchair boarding: ' + esc(ns.name) + ', about ' + stopFeet(ns) + '</li>' : '') + '</ul>';
     const rows = [];
     if (d.address) rows.push('<li>Address: ' + esc(d.address) + '</li>');
     if (d.phone) rows.push('<li>Phone: <a href="tel:' + esc(String(d.phone).replace(/[^+\d]/g, '')) + '">' + esc(d.phone) + '</a></li>');
@@ -450,44 +527,67 @@
     if (d.hours) rows.push('<li>Hours: ' + esc(d.hours) + '</li>');
     if (rows.length) h += '<h3 class="sec">Address, phone and hours</h3><ul class="plain">' + rows.join('') + '</ul><p class="muted small">Check before you go.</p>';
     if (p.notice) h += '<div class="banner" role="note">' + icon('alert') + '<span>Notice: ' + esc(p.notice) + '</span></div>';
-    h += '<div class="rowbtns"><a class="btn btn-secondary" href="places/' + esc(p.region) + '/' + esc(p.link_id) + '.html">' + icon('list') + '<span>Text-only page</span></a><button type="button" class="btn btn-secondary" data-copy="' + it.i + '">' + icon('share') + '<span>Copy link</span></button></div>';
+    h += '<div class="rowbtns"><button type="button" class="btn btn-secondary" data-copy="' + it.i + '">' + icon('share') + '<span>Copy link</span></button></div>';
     return h;
   }
   function viewDetails(it) {
     const k = rating(it);
     show(linkBannerHtml() + placeNotice(it) + '<div style="display:flex;gap:12px;align-items:center"><span class="ratetile ' + k + '">' + icon(k) + '</span><div style="display:grid;gap:6px;min-width:0"><h2 class="name" tabindex="-1" id="h-det">' + esc(it.p.name) + '</h2>' + badge(k) + '</div></div>'
-      + (confLine(it) ? '<p class="conf">' + icon('check') + '<span>' + esc(confLine(it)) + '</span></p>' : '')
+      + (!window.AtlasSources && confLine(it) ? '<p class="conf">' + icon('check') + '<span>' + esc(confLine(it)) + '</span></p>' : '')
       + '<p class="conf">' + icon('clock') + '<span>' + esc(sourceLine(it)) + '</span></p>'
       + '<div class="rowbtns" style="display:grid;grid-template-columns:' + (routeOn(it) ? '1fr 1fr auto' : '1fr auto') + '">' + (routeOn(it) ? '<button type="button" class="btn btn-primary" data-route="' + it.i + '">' + icon('route') + '<span>Route here</span></button>' + gmapsBtn(it) : gmapsBtn(it, 'primary')) + saveBtn(it) + '</div>'
-      + '<h3 class="sec">Access facts</h3>' + dfact(it, 'Entrance', 'door', /entrance|door/i) + dfact(it, 'Restroom', 'toilet', /restroom|toilet/i) + dfact(it, 'Parking', 'parking', /parking/i)
+      + (window.AtlasSources ? window.AtlasSources.details(it)   // sources.js (D-152): answer rows, then one box per source
+        : '<h3 class="sec">Access facts</h3>' + dfact(it, 'Entrance', 'door', /entrance|door/i) + dfact(it, 'Restroom', 'toilet', /restroom|toilet/i) + dfact(it, 'Parking', 'parking', /parking/i))
       + '<button type="button" class="btn btn-secondary block" data-more-details aria-expanded="' + S.more + '" aria-controls="more-det">' + icon(S.more ? 'down' : 'plus') + '<span>' + (S.more ? 'Fewer details' : 'More details') + '</span></button>'
       + '<div id="more-det" class="stack3"' + (S.more ? '' : ' hidden') + '>' + (S.more ? moreHtml(it) : '') + '</div>'
+      + repSlot()
       + '<button type="button" class="btn btn-ghost" data-report="' + it.i + '" style="justify-self:start">' + icon('report') + '<span>Report a problem here</span></button>', { label: it.p.name + ' details', tall: true, title: 'Place details' });
+    repFill(it, 0);
   }
   function openPlace(it, o) {
     o = o || {};
     S.it = it; S.more = false;
+    if (places && !it.p.dot) addWeb(it.p, (places.linkOf('@' + it.p.link_id) || {}).f);
     select(it);
     if (o.centre !== false) centreOn(it);
     go(o.details ? 'details' : 'card');
   }
 
 /*__VOICE__*/
+/*__STREETS__*/
 /*__NAV__*/
 /*__REGION__*/
   // ------------------------------------------------------------------ legend
-  function viewLegend() {
-    const sample = (k, c) => '<div class="pinc ' + k + '" style="position:relative;flex:none"><span class="pk">' + icon(c || 'building') + '</span><span class="pr">' + icon(k) + '</span></div>';
-    show('<div class="head-row"><h2 id="h-leg" tabindex="-1">Legend</h2></div>'
-      + ['yes', 'partial', 'no', 'unknown'].map((k) => '<div class="legendrow"><div style="display:grid;place-items:center">' + sample(k) + '</div><div>' + badge(k) + '<div class="muted small">' + HELP[k] + '</div></div></div>').join('')
-      + '<p class="lead" style="font-size:var(--fs-body)">Kind of place, inside the circle</p>'
-      + '<div class="legendrow"><span class="ic-row" style="display:flex;gap:10px;flex-wrap:wrap">' + [['building', 'Building'], ['toilet', 'Restroom'], ['utensils', 'Food'], ['bed', 'Lodging'], ['map', 'Park'], ['route', 'Trail']].map(([ic, l]) => '<span style="display:inline-flex;gap:4px;align-items:center">' + icon(ic) + '<span class="small">' + l + '</span></span>').join('') + '</span></div>'
-      + '<div class="legendrow"><div class="cluster" style="position:relative">5</div><div>Group of nearby places. Zoom in to separate them.</div></div>'
-      + '<div class="legendrow"><div class="you" style="width:44px;height:30px;position:relative"><div class="dot" style="left:22px;top:15px"></div></div><div>Your location, only if you share it.</div></div>'
-      + '<div class="legendrow"><svg width="44" height="14" viewBox="0 0 44 14" aria-hidden="true"><g stroke-linecap="round"><circle cx="8" cy="7" r="5" fill="#8EC5FF" stroke="#1D4ED8" stroke-width="2"/><circle cx="22" cy="7" r="5" fill="#8EC5FF" stroke="#1D4ED8" stroke-width="2"/><circle cx="36" cy="7" r="5" fill="#8EC5FF" stroke="#1D4ED8" stroke-width="2"/></g></svg><div>Walking route, still ahead.</div></div>'
-      + '<div class="legendrow"><svg width="44" height="14" viewBox="0 0 44 14" aria-hidden="true"><circle cx="8" cy="7" r="4" fill="#59646C" stroke="#fff" stroke-width="1.5"/><circle cx="22" cy="7" r="4" fill="#59646C" stroke="#fff" stroke-width="1.5"/><circle cx="36" cy="7" r="4" fill="#59646C" stroke="#fff" stroke-width="1.5"/></svg><div>Grey dots: the part you walked.</div></div>'
-      + '<p class="muted small">Basemap: U.S. Geological Survey, The National Map. Data: OpenStreetMap, Overture Maps, venue and agency websites. Data last updated ' + esc(asOf) + '.</p>', { label: 'Legend', title: 'Legend', tall: true });
+  // A small pop-up over the map (the old compact legend): four ratings, kinds of place, groups. Opens from the Legend button.
+  let legendEl = null;
+  function closeLegend() {
+    if (!legendEl) return;
+    legendEl.remove(); legendEl = null;
+    const b = $('#legend-open'); if (b) { b.setAttribute('aria-expanded', 'false'); b.focus({ preventScroll: true }); }
   }
+  function openLegend() {
+    if (legendEl) { closeLegend(); return; }
+    const SYM = { yes: '\u2713', partial: '~', no: '\u2715', unknown: '?' };
+    const SHORT = { yes: 'Step-free entry, accessible restroom', partial: 'Some features stated', no: 'A source says so', unknown: 'No source yet' };
+    legendEl = document.createElement('div');
+    legendEl.className = 'legend-pop'; legendEl.setAttribute('role', 'dialog'); legendEl.setAttribute('aria-labelledby', 'legend-h'); legendEl.tabIndex = -1;
+    legendEl.innerHTML = '<div class="legend-head"><h2 id="legend-h">Legend</h2><button type="button" class="btn btn-icon btn-ghost" id="legend-x" aria-label="Close legend">' + icon('close') + '</button></div>'
+      + '<ul class="legend-list">' + ['yes', 'partial', 'no', 'unknown'].map((k) => '<li><span class="ld ' + k + '" aria-hidden="true">' + SYM[k] + '</span><b>' + WORD[k] + '</b><span class="muted small">' + SHORT[k] + '</span></li>').join('') + '</ul>'
+      + (SR.rows.length ? '<h3 class="legend-sub" id="legend-str-h">Street problems</h3><ul class="legend-list legend-str" aria-labelledby="legend-str-h">' + ['blocked', 'hard', 'annoying'].map((k) => '<li>' + strSign(k) + '<b>' + strSev(k) + '</b></li>').join('') + '</ul>' : '')
+      + '<button type="button" class="legend-toggle" id="legend-more-btn" aria-expanded="false" aria-controls="legend-more">More</button>'
+      + '<div class="legend-more" id="legend-more"><div class="legend-more-in">'
+      + '<ul class="legend-kinds" aria-label="Kinds of place">' + [['building', 'Building'], ['toilet', 'Restroom'], ['utensils', 'Food'], ['bed', 'Lodging'], ['map', 'Park'], ['route', 'Trail']].map(([ic, l]) => '<li>' + icon(ic) + '<span>' + l + '</span></li>').join('') + '</ul>'
+      + '<p class="legend-group"><span class="legend-c" aria-hidden="true">5</span><span>Group of places. Zoom in to separate.</span></p>'
+      + '<p class="legend-src">Map: ' + (L.atlasEngine ? 'OpenFreeMap, from OpenStreetMap' : 'USGS') + '. Data: OpenStreetMap, Overture Maps, venue and agency websites. Updated ' + esc(asOf) + '.</p></div></div>';
+    $('.mapwrap').appendChild(legendEl);
+    const b = $('#legend-open'); if (b) b.setAttribute('aria-expanded', 'true');
+    $('#legend-x', legendEl).onclick = closeLegend;
+    const mb = $('#legend-more-btn', legendEl);
+    mb.onclick = () => { const o = legendEl.classList.toggle('more-open'); mb.setAttribute('aria-expanded', String(o)); mb.textContent = o ? 'Less' : 'More'; };
+    legendEl.focus({ preventScroll: true });
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && legendEl) { e.preventDefault(); closeLegend(); } });
+  document.addEventListener('click', (e) => { if (legendEl && !e.target.closest('.legend-pop, #legend-open, [data-go=legend]')) closeLegend(); });
 
   // ------------------------------------------------------------------ saved places
   const cityTag = (id) => { const r = favRegion(id); return r ? '<span class="citytag">' + esc(cityName(r)) + '</span>' : ''; };
@@ -505,26 +605,22 @@
   }
   const isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
   function viewSaved() {
-    $('#hint').hidden = true;
     const cities = [...new Set(FAVS.map(favRegion).filter(Boolean))];
     const shownIds = S.savedFilter && S.region ? FAVS.filter((id) => favRegion(id) === S.region || !favRegion(id)) : FAVS, hiddenN = FAVS.length - shownIds.length;
     const look = shownIds.filter(lookReason), rest = shownIds.filter((id) => !look.includes(id));
     const link = readJson(LINK_KEY, null);
     let h = '<h2 class="vh" id="h-saved" tabindex="-1">Saved places</h2>';
-    if (!storageOk) h += '<div class="banner" role="status">' + icon('alert') + '<span>This browser would not keep your saved places. Copy your restore link.</span></div>';
-    else if (isSafari && FAVS.length) h += '<div class="banner" role="status">' + icon('alert') + '<span>Safari may clear saved places after 7 days away. Copy your link now.</span></div>';
+    if (!storageOk) h += '<div class="banner" role="status">' + icon('alert') + '<span>This browser would not keep your saved places.</span></div>';
+    else if (isSafari && FAVS.length) h += '<div class="banner" role="status">' + icon('alert') + '<span>Safari may clear saved places after 7 days away.</span></div>';
     if (!FAVS.length) {
-      h += ui_state('No saved places yet', 'Tap Save on a place to keep it here, on this device only.', 'save')
-        + '<div class="opt stack"><label class="lbl" for="rl">Have a restore link?</label><input class="input" id="rl" placeholder="Paste it here" autocomplete="off"><span class="hint">It stays on this device.</span><button type="button" class="btn btn-secondary" data-restore-paste>' + icon('check') + '<span>Restore</span></button></div>';
+      h += ui_state('No saved places yet', 'Tap Save on a place to keep it here, on this device only.', 'save');
     } else {
       h += '<p class="muted" role="status">' + (S.savedFilter && S.region ? shownIds.length + ' saved in ' + esc(cityName(S.region)) : FAVS.length + ' saved place' + (FAVS.length > 1 ? 's' : '') + (cities.length > 1 ? ' in ' + cities.length + ' cities' : '')) + '</p>';
       if (S.region && (cities.length > 1 || S.savedFilter)) h += '<div class="chip-row" role="group" aria-label="City filter"><button type="button" class="chip" data-saved-filter aria-pressed="' + S.savedFilter + '">' + icon('check', 'tick') + '<span>Show only ' + esc(cityName(S.region)) + '</span></button></div>';
       if (look.length) h += '<h3 class="groupt">' + icon('alert') + 'Needs a look · ' + look.length + '</h3><ul class="plain">' + look.map(favRow).join('') + '</ul>';
       h += '<h3 class="groupt">All places · ' + rest.length + '</h3><ul class="plain' + (FAVS.length > 12 ? ' compact' : '') + '">' + rest.map(favRow).join('') + '</ul>'
         + '<div class="rowbtns" style="display:grid;grid-template-columns:1fr 1fr"><button type="button" class="btn btn-secondary" data-edit aria-pressed="' + S.edit + '">' + icon(S.edit ? 'check' : 'list') + '<span>' + (S.edit ? 'Done' : 'Edit list') + '</span></button><button type="button" class="btn btn-secondary" data-sketch>' + icon('map') + '<span>Sketch map</span></button></div>'
-        + '<button type="button" class="btn btn-secondary block" data-copy-restore>' + icon('share') + '<span>Copy restore link</span></button>'
-        + (hiddenN ? '<p class="note">' + icon('info') + '<span>' + hiddenN + ' saved in another city ' + (hiddenN > 1 ? 'are' : 'is') + ' hidden.</span></p>' : '') + (cities.length > 1 || hiddenN ? '<p class="note">' + icon('info') + '<span>Open a place in another city and the map switches to that city.</span></p>' : '')
-        + (link ? '<p class="note">' + icon('clock') + '<span>Link last copied ' + ago(link.t) + '.' + (link.c ? ' ' + link.c + ' change' + (link.c > 1 ? 's' : '') + ' since.' : '') + '</span></p>' : '');
+        + (hiddenN ? '<p class="note">' + icon('info') + '<span>' + hiddenN + ' saved in another city ' + (hiddenN > 1 ? 'are' : 'is') + ' hidden.</span></p>' : '') + (cities.length > 1 || hiddenN ? '<p class="note">' + icon('info') + '<span>Open a place in another city and the map switches to that city.</span></p>' : '');
     }
     show(h, { label: 'Saved places', title: 'Saved places', tall: true });
     $('#back').hidden = false;
@@ -545,24 +641,39 @@
   // ------------------------------------------------------------------ suggestions (combobox)
   const q = $('#q'), sug = $('#sug');
   let sugIdx = -1, sugRows = [];
+  // "Places near me" is the first suggestion: when the field is empty (it opens on focus) and when the words typed fit it
+  const NEAR_ROW = { kind: 'near', label: 'Places near me', sub: 'Nearest first, from your location', icon: 'near' };
+  const nearFits = (t) => !t || ['places near me', 'near me', 'nearby', 'me', 'close to me', 'around me'].some((w) => w.startsWith(t));
   function suggest() {
     const t = q.value.trim().toLowerCase();
-    if (!t) return closeSug();
+    if (!t) { sugRows = [NEAR_ROW]; return drawSug(); }
     const types = TYPES.filter((x) => x.label.toLowerCase().includes(t)).map((x) => ({ kind: 'type', id: x.id, label: x.label, sub: ITEMS.filter((it) => it.p.region === S.region && x.test(it)).length + ' places', icon: x.icon }));
     const layers = [...new Set(ITEMS.filter((it) => it.p.region === S.region).map((it) => it.p.layer))].filter((l) => LAYER[l].toLowerCase().includes(t)).map((l) => ({ kind: 'layer', id: l, label: LAYER[l], sub: ITEMS.filter((it) => it.p.region === S.region && it.p.layer === l).length + ' places', icon: 'search' }));
-    const places = results().slice(0, 4).map((it) => ({ kind: 'place', it, label: it.p.name, sub: it.dist != null ? fmtDist(it.dist) : layerLabel(it), icon: 'pin' }));
-    sugRows = [...types, ...layers, ...places];
+    const places_ = results().slice(0, 4).map((it) => ({ kind: 'place', it, label: it.p.name, sub: it.dist != null ? fmtDist(it.dist) : layerLabel(it), icon: 'pin' }));
+    // other places in the city (grey dots with no accessibility facts), from the name index; loads on the first keystrokes
+    let dots = [];
+    if (places && t.length >= 2) {
+      if (!places.ready()) places.load().then(() => { if (q.value.trim().toLowerCase() === t) suggest(); });
+      else { const have = new Set(ITEMS.map((it) => it.p.name.toLowerCase())); const c = map.getCenter(); dots = places.search(t, c, 12, have).filter((d) => !(d.link && d.link.a)).slice(0, 4).map((d) => ({ kind: 'dot', d, label: d.n, sub: [places.human(d.c), d.a].filter(Boolean).join(' \u00b7 '), icon: 'pin' })); }
+    }
+    sugRows = [...(nearFits(t) ? [NEAR_ROW] : []), ...types, ...layers, ...places_, ...dots];
+    drawSug();
+  }
+  function drawSug() {
     if (!sugRows.length) return closeSug();
     sugIdx = 0;
-    const tp = sugRows.filter((r) => r.kind !== 'place'), pl = sugRows.filter((r) => r.kind === 'place');
-    const row = (r) => '<div class="opt-row" role="option" id="o' + sugRows.indexOf(r) + '" aria-selected="' + (sugRows.indexOf(r) === sugIdx) + '" data-sug="' + sugRows.indexOf(r) + '">' + icon(r.icon) + '<span><b>' + esc(r.label) + '</b><small>' + esc(r.sub) + '</small></span>' + (r.kind === 'place' ? badge(rating(r.it)) : '<span></span>') + '</div>';
-    sug.innerHTML = (tp.length ? '<div class="gh" role="presentation">Types</div>' + tp.map(row).join('') : '') + (pl.length ? '<div class="gh" role="presentation">Places</div>' + pl.map(row).join('') : '');
+    const nr = sugRows.filter((r) => r.kind === 'near');
+    const tp = sugRows.filter((r) => r.kind === 'type' || r.kind === 'layer'), pl = sugRows.filter((r) => r.kind === 'place'), od = sugRows.filter((r) => r.kind === 'dot');
+    const row = (r) => '<div class="opt-row" role="option" id="o' + sugRows.indexOf(r) + '" aria-selected="' + (sugRows.indexOf(r) === sugIdx) + '" data-sug="' + sugRows.indexOf(r) + '">' + icon(r.icon) + '<span><b>' + esc(r.label) + '</b><small>' + esc(r.sub) + '</small></span>' + (r.kind === 'place' ? badge(rating(r.it)) : r.kind === 'dot' && r.d.k && r.d.k !== 'unknown' ? badge(r.d.k) : '<span></span>') + '</div>';
+    sug.innerHTML = nr.map(row).join('') + (tp.length ? '<div class="gh" role="presentation">Types</div>' + tp.map(row).join('') : '') + (pl.length ? '<div class="gh" role="presentation">Places</div>' + pl.map(row).join('') : '') + (od.length ? '<div class="gh" role="presentation">Other places in the city</div>' + od.map(row).join('') : '');
     sug.hidden = false; q.setAttribute('aria-expanded', 'true'); q.setAttribute('aria-activedescendant', 'o' + sugIdx);
   }
   function closeSug() { sug.hidden = true; sug.innerHTML = ''; q.setAttribute('aria-expanded', 'false'); q.removeAttribute('aria-activedescendant'); sugRows = []; sugIdx = -1; }
   function chooseSug(i) {
     const r = sugRows[i]; if (!r) return;
     closeSug();
+    if (r.kind === 'near') { q.value = ''; $('#qclear').hidden = true; $('#filter').hidden = false; q.blur(); nearMe(); return; }
+    if (r.kind === 'dot') { q.value = r.label; S.q = ''; S.type = null; openDot(r.d); return; }
     if (r.kind === 'place') { q.value = r.label; S.q = r.label; S.type = null; openPlace(r.it); return; }
     if (r.kind === 'type') { S.type = r.id; S.q = ''; q.value = ''; } else { S.q = r.label.split(' ')[0]; q.value = S.q; }
     S.shown = 10; S.near = false; S.az = false; S.it = null; clearSel(); go('results'); fit(results());
@@ -572,6 +683,8 @@
     if (!S.q.trim()) { S.prev = []; go('start', { push: false }); return; }
     go('results', { push: false }); fit(results());
   }
+  q.addEventListener('focus', () => { if (!q.value.trim() && sug.hidden) suggest(); });
+  q.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== q) closeSug(); }, 0));
   q.addEventListener('input', () => { $('#qclear').hidden = !q.value; $('#filter').hidden = !!q.value; suggest(); });
   q.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -596,7 +709,7 @@
     // Near me asks before the map jumps to another city (the check is on this device)
     const check = (p) => {
       const c = AtlasRegion.closest(CATALOG, p.coords.latitude, p.coords.longitude);
-      if (c && c.id === S.region) return done([p.coords.latitude, p.coords.longitude], p.coords.accuracy, 'Measured from your location. Distances are straight lines.');
+      if (c && c.id === S.region) { done([p.coords.latitude, p.coords.longitude], p.coords.accuracy, 'Measured from your location. Distances are straight lines.'); strAskNear([p.coords.latitude, p.coords.longitude], p.coords.accuracy); return; }
       S.nearCity = c ? c.id : null; S.prevView = S.view; S.view = 'nearfar'; render();
     };
     if (!navigator.geolocation) return centre();
@@ -617,7 +730,8 @@
     else if (S.view === 'card' && it) viewCard(it);
     else if (S.view === 'details' && it) viewDetails(it);
     else if (S.view === 'route' && it) navRender();
-    else if (S.view === 'legend') viewLegend();
+    else if (S.view === 'streets') viewStreets();
+    else if (S.view === 'street' && S.street) viewStreet(S.street);
     else if (S.view === 'locating') viewLocating();
     else if (S.view === 'choose') viewChoose(S.chooseWhy);
     else if (S.view === 'usecity' && S.useCity) viewUseCity(S.useCity);
@@ -631,12 +745,11 @@
     (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(ok), () => toast('Copy this: ' + text));
   }
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-back],[data-go],[data-type],[data-az],[data-open],[data-open-saved],[data-saved-filter],[data-more],[data-clear],[data-save],[data-details],[data-route],[data-more-details],[data-report],[data-rate],[data-prob],[data-unf],[data-copy],[data-unsave],[data-edit],[data-sketch],[data-copy-restore],[data-restore-paste],[data-restore-do],[data-restore-cancel],#back,#settings,#near');
+    const t = e.target.closest('[data-back],[data-go],[data-type],[data-az],[data-open],[data-open-saved],[data-saved-filter],[data-more],[data-clear],[data-save],[data-details],[data-route],[data-more-details],[data-report],[data-rate],[data-prob],[data-unf],[data-copy],[data-unsave],[data-edit],[data-sketch],[data-copy-restore],[data-restore-paste],[data-restore-do],[data-restore-cancel],#back,#settings');
     if (!t) return;
     const d = t.dataset;
     if (t.id === 'back' || 'back' in d) { back(); return; }
-    if (t.id === 'near') { nearMe(); return; }
-    if ('go' in d) { e.preventDefault(); if (d.go === 'saved') S.edit = false; go(d.go); return; }
+    if ('go' in d) { e.preventDefault(); if (d.go === 'legend') { openLegend(); return; } if (d.go === 'saved') S.edit = false; go(d.go); return; }
     if ('type' in d) { S.type = S.type === d.type && S.view === 'results' ? null : d.type; S.shown = 10; S.az = false; S.near = false; S.q = ''; q.value = ''; clearSel(); go('results', { push: S.view !== 'results' }); fit(results()); return; }
     if ('az' in d) { S.az = true; S.type = null; S.q = ''; S.shown = 10; go('results'); return; }
     if ('open' in d) { const it = ITEMS[+d.open]; if (it.p.region !== S.region) { switchTo(it.p.region, { silent: true }).then(() => openPlace(it)); } else openPlace(it); return; }
@@ -649,9 +762,9 @@
     if ('details' in d) { S.it = ITEMS[+d.details]; S.more = false; go('details'); return; }
     if ('moreDetails' in d) { S.more = !S.more; viewDetails(S.it); const b = $('[data-more-details]'); if (b) b.focus(); return; }
     if ('route' in d) { navOpen(ITEMS[+d.route]); return; }
-    if ('rate' in d || 'prob' in d) { const it = ITEMS[+d.for]; atlas.emit('atlas:open-report', { placeId: it.p.link_id, region: it.p.region, stars: 'rate' in d ? +d.rate : undefined, problem: 'prob' in d ? d.prob : undefined }); return; }
+    if ('rate' in d || 'prob' in d) { const it = ITEMS[+d.for]; atlas.emit('atlas:open-report', { placeId: it.p.link_id, name: it.p.name, region: it.p.region, stars: 'rate' in d ? +d.rate : undefined, problem: 'prob' in d ? d.prob : undefined }); return; }
     if ('unf' in d) { clearFilter(d.unf); viewResults(); return; }
-    if ('report' in d) { atlas.emit('atlas:open-report', { placeId: ITEMS[+d.report].p.link_id, region: ITEMS[+d.report].p.region }); return; }
+    if ('report' in d) { atlas.emit('atlas:open-report', { placeId: ITEMS[+d.report].p.link_id, name: ITEMS[+d.report].p.name, region: ITEMS[+d.report].p.region }); return; }
     if ('copy' in d) { const it = ITEMS[+d.copy]; copyText(shareUrl(it), 'Link copied.'); return; }
     if ('edit' in d) { S.edit = !S.edit; viewSaved(); const b = $('[data-edit]'); if (b) b.focus(); return; }
     if ('sketch' in d) { const list = FAVS.map((id) => byId.get(id)).filter(Boolean); if (list.length) { fit(list, 16); say('Showing your saved places on the map.'); } return; }
@@ -662,19 +775,76 @@
   });
   document.addEventListener('atlas:open-saved', () => { S.edit = false; if (S.view !== 'saved') go('saved'); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !document.querySelector('.sheet.modal') && S.view !== 'start' && document.activeElement !== q && body.contains(document.activeElement)) { back(); } });
-  $('#legend-open') && ($('#legend-open').onclick = () => go('legend'));
+  $('#legend-open') && ($('#legend-open').onclick = openLegend);
   $('#asof').textContent = asOf;
 
   // ------------------------------------------------------------------ start
   function openFromHash(initial) {
     const h = location.hash;
     let m = /^#place=(.+)$/.exec(h);
-    if (m) { const it = byId.get(decodeURIComponent(m[1])); if (it) { S.prev = []; if (it.p.region !== S.region) switchTo(it.p.region, { save: false, silent: true, url: false }).then(() => openPlace(it, { details: true })); else openPlace(it, { details: true }); } return; }
+    if (m) {
+      const it = byId.get(decodeURIComponent(m[1]));
+      if (it) {
+        // a link to one place: the map shows that place's pin (the map of the start page is empty)
+        const open = () => { (it.p.layer === 'trail' ? trails : cluster).addLayer(it.marker); shownKey = '#' + it.i; openPlace(it, { details: true }); };
+        S.prev = [];
+        if (it.p.region !== S.region) switchTo(it.p.region, { save: false, silent: true, url: false }).then(open); else open();
+      }
+      return;
+    }
     if (h === '#saved' && initial === true) { S.prev = []; S.edit = false; go('saved', { push: false }); return; }   // the Saved tab of the other pages links here
     m = /^#saved=(.*)$/.exec(h);
     if (m) { const ids = parseRestore(h); if (ids && ids.length) { S.prev = [{ view: 'start' }]; S.view = 'restore'; viewRestore(ids); } }
   }
   window.addEventListener('hashchange', () => openFromHash());
+  // ------------------------------------------------------------------ chat in this window
+  // Ask opens the assistant in the same window (no page change). Desktop: a column on the right of the map, the places panel stays on the left.
+  // Phone: a full-screen layer. The chat code is already in the page; its data files load on the first open.
+  const dock = $('#chat-dock');
+  let chatApi = null, chatOpener = null;
+  const wide = window.matchMedia('(min-width: 900px)');
+  // what the open chat covers: nothing on desktop (it is a column on the right), everything on a phone (inert = no focus, not read out)
+  const setBehind = (on) => document.querySelectorAll('.phone-bar, .only-desktop, .topstack, #panel, .mapwrap, .only-phone').forEach((el) => { el.inert = on && !wide.matches; });
+  const resizeMap = () => setTimeout(() => map.invalidateSize(), 0);
+  const chatOpen = () => !!dock && !dock.hidden;
+  function openChat() {
+    if (!dock || chatOpen()) { if (chatApi) chatApi.focus(); return; }
+    chatOpener = document.activeElement;
+    closeLegend();
+    if (!chatApi && window.Openway && window.Openway.chat) chatApi = window.Openway.chat.mount(dock, { base: 'assistant/', keepPlaces: true });
+    dock.hidden = false; setBehind(true); resizeMap(); ui.setTab('ask');
+    if (chatApi) chatApi.focus();
+  }
+  function closeChat(o) {
+    if (!chatOpen()) return;
+    dock.hidden = true; setBehind(false); resizeMap(); ui.setTab(S.view === 'saved' ? 'saved' : 'map');
+    if (!(o && o.noFocus)) { const back = chatOpener && document.contains(chatOpener) && chatOpener.offsetParent !== null ? chatOpener : document.querySelector('[data-atlas-emit="atlas:open-ask"]'); if (back) back.focus({ preventScroll: true }); }
+  }
+  wide.addEventListener('change', () => { if (chatOpen()) setBehind(true); });
+  if (dock) {
+    atlas.on('atlas:open-ask', (d) => { if (chatOpen() && !(d && d.placeId)) closeChat(); else openChat(); });   // Ask again closes it
+    $('#ch-close', dock).addEventListener('click', () => closeChat());
+    dock.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('.sheet.modal')) { e.preventDefault(); closeChat(); } });
+    // the chat asks for these with cancelable window events; preventDefault tells it the map handled them (so it does not leave the page)
+    const showItem = (it, then) => { const go_ = () => { openPlace(it); then(); }; if (it.p.region !== S.region) switchTo(it.p.region, { silent: true }).then(go_); else go_(); };
+    window.addEventListener('atlas:show-places', (e) => {
+      const items = (((e.detail && e.detail.ids) || []).map((id) => byId.get(id))).filter(Boolean);
+      if (!items.length) return;
+      e.preventDefault();
+      if (items.length === 1) { showItem(items[0], () => { if (!wide.matches) closeChat({ noFocus: true }); }); return; }
+      if (items.every((it) => it.p.region !== S.region)) { switchTo(items[0].p.region, { silent: true }); }
+      syncMap(items); fit(items);
+      if (!wide.matches) closeChat({ noFocus: true });
+    });
+    window.addEventListener('atlas:route-to', (e) => {
+      const it = byId.get(e.detail && e.detail.placeId);
+      if (!it) return;
+      e.preventDefault();
+      if (!wide.matches) closeChat({ noFocus: true });   // on a phone the chat covers the route steps; on desktop they show on the left
+      showItem(it, () => { if (routeOn(it)) navOpen(it); });
+    });
+  }
+
   window.AtlasMap = { S, ITEMS, map, openPlace, go, results, openNow, nearMe, REG, CATALOG, switchTo, cityName };
   updateCityButtons();
   bootRegion().then(() => openFromHash(true));
