@@ -61,3 +61,6 @@ build/
 # Local-only extras (not part of the project record)
 eval/results/agent_*_rerun.md
 docs/work_logs/screens/annotated/
+
+# private settings of a shared-server install (deploy/shared_server/env.example is the template)
+deploy/shared_server/env

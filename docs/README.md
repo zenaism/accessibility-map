@@ -19,6 +19,7 @@ One topic per file. Where two files touch the same subject, the "owner" below is
 | [`crawler_plan.md`](crawler_plan.md) | Research and implementation plan for the web crawler (requirements, tool comparison, architecture, tests, phases) | how we fetch websites |
 | [`crawler_guide.md`](crawler_guide.md) | How to run the crawler, with a diagram, spec fields, example report, and where the data is saved | running the crawler |
 | [`assistant_build_spec.md`](assistant_build_spec.md) | Technical spec for Openway Assistant: pipeline, what we use ($0 stack), files, evaluation variants (built) | how the assistant will be built |
+| [`hosted_backend.md`](hosted_backend.md) | Trial setup for an online model: our server on a shared Linux machine, a hosted model behind it, what is sent, limits, install steps (D-158, proposed) | running the assistant for outside users |
 | [`data_needs.md`](data_needs.md) | All data we need: now, for computing, for prediction; what to keep from day one | data requirements and future use |
 | [`data_landscape.md`](data_landscape.md) | What users need and every way to get it, by acquisition method | acquisition strategy |
 | [`source_catalog.md`](source_catalog.md) | Researched candidate sources: what each adds, access, terms, priority | source reasoning |
